@@ -286,71 +286,71 @@ export default function OperationsStoragePage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-16">
-      {/* 1. Header & Navigation Context */}
-      <div className="bg-white border-b border-slate-200 sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2 text-xs text-slate-500 font-mono">
-                <span>PLANT OS</span>
-                <span>/</span>
-                <span>OPERATIONS COMMAND</span>
-                <span>/</span>
-                <span className="text-amber-800 font-bold">PLANT PICKUP STORAGE</span>
+      {/* 1. Header & Navigation Context (Clean, non-sticky mobile-first layout) */}
+      <div className="bg-white border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              {/* Category Kicker */}
+              <div className="flex items-center gap-1.5 text-[11px] font-sans text-slate-500 flex-wrap">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
+                <span className="font-bold text-amber-900 uppercase">Pickup Storage</span>
+                <span className="text-slate-300">•</span>
+                <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 font-bold text-[9px] border border-amber-200">
+                  OPERATIONS
+                </span>
               </div>
-              <div className="flex items-center gap-2.5 mt-1">
-                <div className="p-1.5 rounded-lg bg-amber-500 text-white shadow-xs">
-                  <RiStore2Line className="h-5 w-5" />
+
+              {/* Title with Icon */}
+              <div className="flex items-center gap-2 mt-1.5">
+                <div className="p-1.5 rounded-lg bg-amber-500 text-white shadow-xs shrink-0">
+                  <RiStore2Line className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
-                <div>
-                  <h1 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-                    Factory Plant Pickup Storage Counter
-                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
-                      OPERATIONAL MANAGER
-                    </span>
-                  </h1>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Storage depot for self-collection orders. Settle counter balances and handover to customer with live status updates.
-                  </p>
-                </div>
+                <h1 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-slate-900 tracking-tight leading-tight font-sans">
+                  Pickup Storage Counter
+                </h1>
               </div>
+
+              {/* Subtitle */}
+              <p className="text-xs sm:text-sm text-slate-500 mt-1 font-sans leading-relaxed">
+                Manage pickup orders and customer handovers.
+              </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={fetchStorageOrders}
-                disabled={loading}
-                className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl border border-slate-200 transition"
-              >
-                <RiRefreshLine className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-                <span>Refresh Queue</span>
-              </button>
-            </div>
+            {/* Refresh Queue Action */}
+            <button
+              onClick={fetchStorageOrders}
+              disabled={loading}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl border border-slate-200 transition shrink-0 mt-0.5 cursor-pointer shadow-2xs"
+              title="Refresh Queue"
+            >
+              <RiRefreshLine className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span className="hidden xs:inline sm:inline">Refresh</span>
+            </button>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4 sm:space-y-6">
         {/* Banner Alert */}
         {banner && (
           <div
-            className={`p-4 rounded-xl border flex items-center justify-between ${
-              banner.type === 'error'
+            className={`p-3.5 sm:p-4 rounded-xl border flex items-center justify-between gap-2 ${banner.type === 'error'
                 ? 'bg-rose-50 border-rose-200 text-rose-900'
                 : 'bg-emerald-50 border-emerald-200 text-emerald-900'
-            }`}
+              }`}
           >
-            <div className="flex items-center gap-2 text-xs font-bold">
+            <div className="flex items-center gap-2 text-xs font-bold min-w-0">
               {banner.type === 'error' ? (
                 <RiAlertLine className="h-4 w-4 text-rose-600 shrink-0" />
               ) : (
                 <RiCheckboxCircleLine className="h-4 w-4 text-emerald-600 shrink-0" />
               )}
-              <span>{banner.message}</span>
+              <span className="truncate">{banner.message}</span>
             </div>
             <button
               onClick={() => setBanner(null)}
-              className="text-slate-400 hover:text-slate-600 text-xs font-bold"
+              className="text-slate-400 hover:text-slate-600 text-xs font-bold p-1 shrink-0"
             >
               <RiCloseLine className="h-4 w-4" />
             </button>
@@ -358,138 +358,130 @@ export default function OperationsStoragePage() {
         )}
 
         {/* 2. KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {/* Card 1: Total Store Pickups */}
           <div
             onClick={() => setActiveTab('ALL')}
-            className={`p-4 rounded-2xl border transition cursor-pointer select-none ${
-              activeTab === 'ALL'
+            className={`p-3 sm:p-4 rounded-xl sm:rounded-2xl border transition cursor-pointer select-none ${activeTab === 'ALL'
                 ? 'bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-slate-900/30'
                 : 'bg-white text-slate-900 border-slate-200 hover:border-slate-300 shadow-2xs'
-            }`}
+              }`}
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-70">
+            <div className="flex items-start justify-between gap-1">
+              <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider opacity-70 leading-tight">
                 TOTAL STORE PICKUPS
               </span>
-              <RiStore2Line className={`h-4 w-4 ${activeTab === 'ALL' ? 'text-amber-400' : 'text-slate-500'}`} />
+              <RiStore2Line className={`h-4 w-4 shrink-0 mt-0.5 ${activeTab === 'ALL' ? 'text-amber-400' : 'text-slate-500'}`} />
             </div>
-            <div className="text-2xl font-black mt-2 font-mono">
+            <div className="text-xl sm:text-2xl font-black mt-1.5 sm:mt-2 font-mono">
               {metrics.total}
             </div>
-            <p className="text-[11px] opacity-75 mt-0.5 truncate">Factory self-collection orders</p>
+            <p className="text-[10px] sm:text-[11px] opacity-75 mt-0.5 truncate">Factory self-collection</p>
           </div>
 
           {/* Card 2: Ready in Storage */}
           <div
             onClick={() => setActiveTab('READY_IN_STORAGE')}
-            className={`p-4 rounded-2xl border transition cursor-pointer select-none ${
-              activeTab === 'READY_IN_STORAGE'
+            className={`p-3 sm:p-4 rounded-xl sm:rounded-2xl border transition cursor-pointer select-none ${activeTab === 'READY_IN_STORAGE'
                 ? 'bg-purple-600 text-white border-purple-700 shadow-md ring-2 ring-purple-600/30'
                 : 'bg-purple-50/60 text-purple-950 border-purple-200 hover:border-purple-300 shadow-2xs'
-            }`}
+              }`}
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-90">
+            <div className="flex items-start justify-between gap-1">
+              <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider opacity-90 leading-tight">
                 IN STORAGE COUNTER
               </span>
-              <RiBox3Line className="h-4 w-4 text-purple-600" />
+              <RiBox3Line className="h-4 w-4 text-purple-600 shrink-0 mt-0.5" />
             </div>
-            <div className="text-2xl font-black mt-2 font-mono text-purple-700">
+            <div className="text-xl sm:text-2xl font-black mt-1.5 sm:mt-2 font-mono text-purple-700">
               {metrics.ready}
             </div>
-            <p className="text-[11px] text-purple-800/80 mt-0.5 truncate">Packed & ready for pickup</p>
+            <p className="text-[10px] sm:text-[11px] text-purple-800/80 mt-0.5 truncate">Packed & ready for pickup</p>
           </div>
 
           {/* Card 3: Pending Balance */}
           <div
             onClick={() => setActiveTab('PAYMENT_PENDING')}
-            className={`p-4 rounded-2xl border transition cursor-pointer select-none ${
-              activeTab === 'PAYMENT_PENDING'
+            className={`p-3 sm:p-4 rounded-xl sm:rounded-2xl border transition cursor-pointer select-none ${activeTab === 'PAYMENT_PENDING'
                 ? 'bg-amber-600 text-white border-amber-700 shadow-md ring-2 ring-amber-600/30'
                 : 'bg-amber-50/60 text-amber-950 border-amber-200 hover:border-amber-300 shadow-2xs'
-            }`}
+              }`}
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-90">
+            <div className="flex items-start justify-between gap-1">
+              <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider opacity-90 leading-tight">
                 PENDING BALANCE
               </span>
-              <RiMoneyDollarCircleLine className="h-4 w-4 text-amber-600" />
+              <RiMoneyDollarCircleLine className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
             </div>
-            <div className="text-2xl font-black mt-2 font-mono text-amber-700">
+            <div className="text-xl sm:text-2xl font-black mt-1.5 sm:mt-2 font-mono text-amber-700">
               {metrics.pendingPayment}
             </div>
-            <p className="text-[11px] text-amber-800/80 mt-0.5 truncate">Collect counter balance</p>
+            <p className="text-[10px] sm:text-[11px] text-amber-800/80 mt-0.5 truncate">Collect counter balance</p>
           </div>
 
           {/* Card 4: Delivered */}
           <div
             onClick={() => setActiveTab('DELIVERED')}
-            className={`p-4 rounded-2xl border transition cursor-pointer select-none ${
-              activeTab === 'DELIVERED'
+            className={`p-3 sm:p-4 rounded-xl sm:rounded-2xl border transition cursor-pointer select-none ${activeTab === 'DELIVERED'
                 ? 'bg-emerald-600 text-white border-emerald-700 shadow-md ring-2 ring-emerald-600/30'
                 : 'bg-emerald-50/60 text-emerald-950 border-emerald-200 hover:border-emerald-300 shadow-2xs'
-            }`}
+              }`}
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-90">
-                HANDED OVER (DELIVERED)
+            <div className="flex items-start justify-between gap-1">
+              <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider opacity-90 leading-tight">
+                HANDED OVER
               </span>
-              <RiCheckboxCircleLine className="h-4 w-4 text-emerald-600" />
+              <RiCheckboxCircleLine className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
             </div>
-            <div className="text-2xl font-black mt-2 font-mono text-emerald-700">
+            <div className="text-xl sm:text-2xl font-black mt-1.5 sm:mt-2 font-mono text-emerald-700">
               {metrics.delivered}
             </div>
-            <p className="text-[11px] text-emerald-800/80 mt-0.5 truncate">Customer collected parcels</p>
+            <p className="text-[10px] sm:text-[11px] text-emerald-800/80 mt-0.5 truncate">Customer collected parcels</p>
           </div>
         </div>
 
         {/* 3. Search & Tab Filter Strip */}
-        <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col md:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto text-xs">
+        <div className="bg-white p-3 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x w-full md:w-auto text-xs pb-0.5 flex-nowrap">
             <button
               onClick={() => setActiveTab('ALL')}
-              className={`px-3 py-1.5 rounded-full font-bold transition whitespace-nowrap ${
-                activeTab === 'ALL'
+              className={`px-3 py-1.5 rounded-full font-bold transition whitespace-nowrap shrink-0 ${activeTab === 'ALL'
                   ? 'bg-slate-900 text-white'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
+                }`}
             >
               All Pickups ({metrics.total})
             </button>
             <button
               onClick={() => setActiveTab('READY_IN_STORAGE')}
-              className={`px-3 py-1.5 rounded-full font-bold transition whitespace-nowrap ${
-                activeTab === 'READY_IN_STORAGE'
+              className={`px-3 py-1.5 rounded-full font-bold transition whitespace-nowrap shrink-0 ${activeTab === 'READY_IN_STORAGE'
                   ? 'bg-purple-600 text-white'
                   : 'bg-purple-50 text-purple-900 border border-purple-200 hover:bg-purple-100'
-              }`}
+                }`}
             >
               In Storage ({metrics.ready})
             </button>
             <button
               onClick={() => setActiveTab('PAYMENT_PENDING')}
-              className={`px-3 py-1.5 rounded-full font-bold transition whitespace-nowrap ${
-                activeTab === 'PAYMENT_PENDING'
+              className={`px-3 py-1.5 rounded-full font-bold transition whitespace-nowrap shrink-0 ${activeTab === 'PAYMENT_PENDING'
                   ? 'bg-amber-600 text-white'
                   : 'bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100'
-              }`}
+                }`}
             >
               Pending Balance ({metrics.pendingPayment})
             </button>
             <button
               onClick={() => setActiveTab('DELIVERED')}
-              className={`px-3 py-1.5 rounded-full font-bold transition whitespace-nowrap ${
-                activeTab === 'DELIVERED'
+              className={`px-3 py-1.5 rounded-full font-bold transition whitespace-nowrap shrink-0 ${activeTab === 'DELIVERED'
                   ? 'bg-emerald-600 text-white'
                   : 'bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100'
-              }`}
+                }`}
             >
               Delivered ({metrics.delivered})
             </button>
           </div>
 
-          <div className="relative w-full md:w-80">
+          <div className="relative w-full md:w-80 shrink-0">
             <RiSearchLine className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
             <input
               type="text"
@@ -528,11 +520,11 @@ export default function OperationsStoragePage() {
               return (
                 <div
                   key={order.id}
-                  className="bg-white rounded-2xl border border-slate-200/90 hover:border-slate-300 p-5 shadow-2xs transition-all space-y-4"
+                  className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-slate-300 p-3.5 sm:p-5 shadow-2xs transition-all space-y-3.5 sm:space-y-4"
                 >
                   {/* Top Row: Order # + Status Badges + Financial Summary */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                    <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
+                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                       <span className="font-mono font-black text-sm text-slate-900">
                         #{order.orderNumber}
                       </span>
@@ -561,49 +553,54 @@ export default function OperationsStoragePage() {
                     </div>
 
                     {/* Financial Badge */}
-                    <div className="flex items-center gap-2">
+                    <div className="w-full sm:w-auto">
                       {isPendingPayment ? (
-                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
-                          <RiAlertLine className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                          <span className="text-xs font-bold">
-                            PENDING BALANCE: {formatCurrency(balance)}
-                          </span>
-                          <span className="text-[10px] font-mono text-slate-400">
+                        <div className="flex items-center justify-between sm:justify-start gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+                          <div className="flex items-center gap-1.5">
+                            <RiAlertLine className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                            <span className="text-xs font-bold">
+                              PENDING BALANCE: {formatCurrency(balance)}
+                            </span>
+                          </div>
+                          <span className="text-[10px] font-mono text-slate-500 ml-1">
                             (Total: {formatCurrency(order.totalAmount)})
                           </span>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold font-mono">
-                          <RiCheckboxCircleLine className="h-3.5 w-3.5 text-emerald-600" />
-                          <span>PAID IN FULL ({formatCurrency(order.totalAmount)})</span>
+                        <div className="flex items-center justify-between sm:justify-start gap-1 px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold font-mono">
+                          <div className="flex items-center gap-1">
+                            <RiCheckboxCircleLine className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                            <span>PAID IN FULL</span>
+                          </div>
+                          <span className="text-[10px] font-mono opacity-80">({formatCurrency(order.totalAmount)})</span>
                         </div>
                       )}
                     </div>
                   </div>
 
                   {/* Middle Row: Customer Info + Product Specs */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 text-xs">
                     {/* Customer Box */}
                     <div className="p-3 bg-slate-50/70 rounded-xl border border-slate-100 space-y-1">
                       <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                         Customer & Collection Contact
                       </div>
-                      <div className="font-bold text-slate-900 text-sm">
+                      <div className="font-bold text-slate-900 text-sm truncate">
                         {order.customer?.fullName || 'Customer'}
                       </div>
                       {order.customer?.companyName && (
-                        <div className="text-slate-600 font-medium">
+                        <div className="text-slate-600 font-medium truncate">
                           {order.customer.companyName}
                         </div>
                       )}
                       {order.customer?.phone && (
-                        <div className="flex items-center gap-2 pt-1">
+                        <div className="flex items-center gap-2 pt-1 flex-wrap">
                           <span className="font-mono font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200">
                             {order.customer.phone}
                           </span>
                           <a
                             href={`tel:${order.customer.phone}`}
-                            className="p-1 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 transition"
+                            className="p-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition"
                             title="Call Customer"
                           >
                             <RiPhoneLine className="h-3.5 w-3.5" />
@@ -612,7 +609,7 @@ export default function OperationsStoragePage() {
                             href={`https://wa.me/${order.customer.phone.replace(/[^0-9]/g, '')}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white transition"
+                            className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition"
                             title="WhatsApp Customer"
                           >
                             <RiWhatsappLine className="h-3.5 w-3.5" />
@@ -626,10 +623,10 @@ export default function OperationsStoragePage() {
                       <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                         Print Job & Run Specifications
                       </div>
-                      <div className="font-bold text-slate-900 text-sm">
+                      <div className="font-bold text-slate-900 text-sm truncate">
                         {item?.productName || 'Custom Print Job'}
                       </div>
-                      <div className="flex items-center gap-2 font-mono text-[11px] text-slate-600">
+                      <div className="flex items-center gap-2 font-mono text-[11px] text-slate-600 flex-wrap">
                         <span className="font-bold text-slate-900">Run: {item?.quantity?.toLocaleString() || 1} pcs</span>
                         <span>•</span>
                         <span>Shipping Fee: ₹0.00 (Self Pickup)</span>
@@ -651,19 +648,19 @@ export default function OperationsStoragePage() {
                   </div>
 
                   {/* Bottom Action Strip */}
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2.5 border-t border-slate-100">
                     <div className="text-[11px] text-slate-400 font-mono">
                       Created: {new Date(order.createdAt).toLocaleDateString()} at{' '}
                       {new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </div>
 
-                    <div className="flex items-center gap-2 w-full sm:w-auto">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
                       {/* Action 1: Collect Pending Balance */}
                       {isPendingPayment && !isDelivered && (
                         <button
                           type="button"
                           onClick={() => handleOpenPaymentModal(order)}
-                          className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs rounded-xl shadow-xs transition active:scale-95"
+                          className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs rounded-xl shadow-xs transition active:scale-95"
                         >
                           <RiHandCoinLine className="h-4 w-4" />
                           <span>Collect Balance ({formatCurrency(balance)})</span>
@@ -681,17 +678,16 @@ export default function OperationsStoragePage() {
                               ? `Cannot handover: Balance of ${formatCurrency(balance)} must be settled first.`
                               : 'Handover parcel to customer and mark DELIVERED'
                           }
-                          className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 font-black text-xs rounded-xl shadow-xs transition active:scale-95 ${
-                            isPendingPayment
-                              ? 'bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300'
+                          className={`w-full sm:w-auto flex items-center justify-center gap-1.5 px-4 py-2.5 font-black text-xs rounded-xl shadow-xs transition active:scale-95 ${isPendingPayment
+                              ? 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
                               : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-500/20'
-                          }`}
+                            }`}
                         >
                           <RiCheckboxCircleLine className="h-4 w-4" />
                           <span>Handover to Customer (Mark Delivered)</span>
                         </button>
                       ) : (
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
+                        <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200 w-full sm:w-auto">
                           <RiCheckboxCircleLine className="h-4 w-4 text-emerald-600" />
                           <span>Completed & Handed Over</span>
                         </div>
@@ -707,9 +703,9 @@ export default function OperationsStoragePage() {
 
       {/* ─── MODAL 1: COLLECT PENDING PAYMENT ────────────────────────────────────── */}
       {isPaymentModalOpen && selectedOrder && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
-            <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200 max-h-[92vh] flex flex-col">
+            <div className="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <RiHandCoinLine className="h-5 w-5 text-amber-400" />
                 <h3 className="text-sm font-black uppercase tracking-wide">
@@ -718,13 +714,13 @@ export default function OperationsStoragePage() {
               </div>
               <button
                 onClick={() => setIsPaymentModalOpen(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-slate-400 hover:text-white p-1"
               >
                 <RiCloseLine className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleConfirmPayment} className="p-5 space-y-4 text-xs">
+            <form onSubmit={handleConfirmPayment} className="p-4 sm:p-5 space-y-4 text-xs overflow-y-auto custom-scrollbar flex-1">
               <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 space-y-1">
                 <div className="font-bold">
                   Order #{selectedOrder.orderNumber} — {selectedOrder.customer?.fullName}
@@ -767,11 +763,10 @@ export default function OperationsStoragePage() {
                       key={m}
                       type="button"
                       onClick={() => setPaymentMethod(m)}
-                      className={`py-2 px-3 rounded-xl border text-xs font-bold transition ${
-                        paymentMethod === m
+                      className={`py-2 px-3 rounded-xl border text-xs font-bold transition ${paymentMethod === m
                           ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
                           : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
+                        }`}
                     >
                       {m}
                     </button>
@@ -828,9 +823,9 @@ export default function OperationsStoragePage() {
 
       {/* ─── MODAL 2: CONFIRM HANDOVER & MARK DELIVERED ───────────────────────────── */}
       {isHandoverModalOpen && selectedOrder && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
-            <div className="p-4 bg-emerald-700 text-white flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200 max-h-[92vh] flex flex-col">
+            <div className="p-3.5 sm:p-4 bg-emerald-700 text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <RiCheckboxCircleLine className="h-5 w-5" />
                 <h3 className="text-sm font-black uppercase tracking-wide">
@@ -839,13 +834,13 @@ export default function OperationsStoragePage() {
               </div>
               <button
                 onClick={() => setIsHandoverModalOpen(false)}
-                className="text-emerald-200 hover:text-white"
+                className="text-emerald-200 hover:text-white p-1"
               >
                 <RiCloseLine className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleConfirmHandover} className="p-5 space-y-4 text-xs">
+            <form onSubmit={handleConfirmHandover} className="p-4 sm:p-5 space-y-4 text-xs overflow-y-auto custom-scrollbar flex-1">
               <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-950 space-y-1">
                 <div className="font-bold text-xs">
                   Handing over Order #{selectedOrder.orderNumber}

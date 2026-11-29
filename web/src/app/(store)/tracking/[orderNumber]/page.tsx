@@ -6,7 +6,6 @@ import Link from 'next/link';
 import {
   CheckCircle2,
   Clock,
-  FileCheck,
   Package,
   Truck,
   ShieldCheck,
@@ -22,13 +21,12 @@ import {
   MapPin,
   Copy,
   RefreshCw,
-  Scale,
   Store,
-  History,
+  ArrowLeft,
 } from 'lucide-react';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
 import { api } from '@/lib/api';
-import { Button, Badge, StatusBadge, Card } from '@/components/ui';
+import { Button, StatusBadge } from '@/components/ui';
 
 interface Milestone {
   id: string;
@@ -37,24 +35,24 @@ interface Milestone {
 }
 
 const ROUTE_A_MILESTONES: Milestone[] = [
-  { id: 'CONFIRMED', label: 'Order Confirmed', description: 'Payment verified and order registered.' },
-  { id: 'ARTWORK_VERIFIED', label: 'Artwork Verified', description: 'Operational intake and artwork verified ready.' },
-  { id: 'PRODUCTION', label: 'Production', description: 'Press printing and finishing in progress.' },
-  { id: 'QUALITY_CHECK', label: 'Quality Check', description: 'Physical final inspection of finished goods.' },
-  { id: 'PACKING', label: 'Packing', description: 'Items boxed, weighed, and labeled.' },
-  { id: 'DISPATCH', label: 'Dispatched / Out for Delivery', description: 'Handed over to courier partner or ready for counter pickup.' },
-  { id: 'DELIVERED', label: 'Delivered', description: 'Order successfully delivered to customer.' },
+  { id: 'CONFIRMED', label: 'Order Confirmed', description: 'Payment verified and job registered.' },
+  { id: 'ARTWORK_VERIFIED', label: 'Artwork Verified', description: 'File resolution, bleed margins, and safe areas verified.' },
+  { id: 'PRODUCTION', label: 'Production', description: 'Offset/digital press run, coating, and finishing in progress.' },
+  { id: 'QUALITY_CHECK', label: 'Quality Check', description: '100% physical inspection and count audit completed.' },
+  { id: 'PACKING', label: 'Packing', description: 'Sealed securely in protective moisture-proof cartons.' },
+  { id: 'DISPATCH', label: 'Dispatched', description: 'Handed over to courier with live consignment tracking.' },
+  { id: 'DELIVERED', label: 'Delivered', description: 'Package successfully delivered to destination.' },
 ];
 
 const ROUTE_B_MILESTONES: Milestone[] = [
-  { id: 'CONFIRMED', label: 'Order Confirmed', description: 'Payment verified and design service queued.' },
-  { id: 'DESIGN_IN_PROGRESS', label: 'Design In Progress', description: 'Design team creating print-ready artwork.' },
-  { id: 'DESIGN_COMPLETED', label: 'Design Completed', description: 'Artwork completed and approved for production release.' },
-  { id: 'PRODUCTION', label: 'Production', description: 'Press printing and finishing in progress.' },
-  { id: 'QUALITY_CHECK', label: 'Quality Check', description: 'Physical final inspection of finished goods.' },
-  { id: 'PACKING', label: 'Packing', description: 'Items boxed, weighed, and labeled.' },
-  { id: 'DISPATCH', label: 'Dispatched / Out for Delivery', description: 'Handed over to courier partner or ready for counter pickup.' },
-  { id: 'DELIVERED', label: 'Delivered', description: 'Order successfully delivered to customer.' },
+  { id: 'CONFIRMED', label: 'Order Confirmed', description: 'Payment verified and design team assigned.' },
+  { id: 'DESIGN_IN_PROGRESS', label: 'Design In Progress', description: 'Designers preparing high-res artwork layouts.' },
+  { id: 'DESIGN_COMPLETED', label: 'Proof Approved', description: 'Digital proof approved and ready for press plates.' },
+  { id: 'PRODUCTION', label: 'Production', description: 'Offset/digital press run, coating, and finishing in progress.' },
+  { id: 'QUALITY_CHECK', label: 'Quality Check', description: '100% physical inspection and count audit completed.' },
+  { id: 'PACKING', label: 'Packing', description: 'Sealed securely in protective moisture-proof cartons.' },
+  { id: 'DISPATCH', label: 'Dispatched', description: 'Handed over to courier with live consignment tracking.' },
+  { id: 'DELIVERED', label: 'Delivered', description: 'Package successfully delivered to destination.' },
 ];
 
 export default function OrderTrackingPage() {
@@ -80,7 +78,6 @@ export default function OrderTrackingPage() {
         productName: 'Premium Visiting Cards',
         quantity: 500,
         artworkSource: 'CUSTOMER',
-        approvedArtworkVersionId: null,
       },
     ],
   });
@@ -90,6 +87,7 @@ export default function OrderTrackingPage() {
   const [isApproving, setIsApproving] = useState(false);
   const [proofApproved, setProofApproved] = useState(false);
   const [copiedAwb, setCopiedAwb] = useState(false);
+  const [copiedOrder, setCopiedOrder] = useState(false);
 
   const loadOrder = useCallback(async () => {
     setIsLoading(true);
@@ -109,7 +107,6 @@ export default function OrderTrackingPage() {
     loadOrder();
   }, [loadOrder]);
 
-  // Determine if Route B (Design Service) or Route A (Customer Artwork)
   const item = order.items?.[0];
   const isDesignRoute =
     order.workflowRoute === 'DESIGN_SERVICE' ||
@@ -117,12 +114,10 @@ export default function OrderTrackingPage() {
     item?.specifications?.workflowRoute === 'DESIGN_SERVICE';
 
   const milestones = isDesignRoute ? ROUTE_B_MILESTONES : ROUTE_A_MILESTONES;
-
   const effectiveStatus = (order.status || order.currentStatus || 'CONFIRMED').toUpperCase();
 
   const getActiveStep = () => {
     const status = effectiveStatus;
-
     if (isDesignRoute) {
       if (status === 'CONFIRMED' || status === 'PAYMENT_CONFIRMED' || status === 'PENDING_PAYMENT' || status === 'DRAFT') return 0;
       if (status === 'DESIGN_REQUIRED' || status === 'DESIGN_IN_PROGRESS' || status === 'ARTWORK_PENDING' || status === 'PREPRESS_REVIEW') return 1;
@@ -147,7 +142,6 @@ export default function OrderTrackingPage() {
 
   const currentStep = proofApproved ? getActiveStep() + 1 : getActiveStep();
 
-  // Extract shipment & package details populated by /dispatch/manifest
   const primaryPkg = order.packages?.[0];
   const shipment =
     order.packages?.find((p: any) => p.shipment)?.shipment ||
@@ -155,16 +149,17 @@ export default function OrderTrackingPage() {
     order.shipment ||
     null;
 
-  const totalWeightGrams =
-    order.packages?.reduce((sum: number, p: any) => sum + (Number(p.grossWeightGrams) || 0), 0) ||
-    primaryPkg?.grossWeightGrams ||
-    0;
-
   const handleCopyAwb = (awb: string) => {
     if (!awb) return;
     navigator.clipboard?.writeText(awb);
     setCopiedAwb(true);
     setTimeout(() => setCopiedAwb(false), 2000);
+  };
+
+  const handleCopyOrder = () => {
+    navigator.clipboard?.writeText(order.orderNumber || orderNumber);
+    setCopiedOrder(true);
+    setTimeout(() => setCopiedOrder(false), 2000);
   };
 
   const handleApproveProof = async () => {
@@ -198,327 +193,315 @@ export default function OrderTrackingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F8F8] pb-28 md:pb-24 w-full max-w-full overflow-x-hidden">
-      {/* Header */}
-      <div className="bg-white border-b border-[#E5E5E5] py-5 sm:py-7 px-4 sm:px-8">
-        <div className="mx-auto max-w-7xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#854D0E] bg-[#FEFCE8] px-2.5 py-0.5 rounded-[6px] border border-yellow-200 uppercase tracking-wider mb-1.5">
-              <Truck className="h-3.5 w-3.5 text-[#854D0E]" />
-              <span>
-                {isDesignRoute ? 'ROUTE B: DESIGN SERVICE TRACKING' : 'ROUTE A: CUSTOMER ARTWORK TRACKING'}
-              </span>
+    <div className="min-h-screen bg-[#F8F8F8] pb-24 md:pb-16 w-full max-w-full overflow-x-hidden font-sans">
+      
+      {/* ======================================================== */}
+      {/* 1. TOP HEADER WITH CLEAR READABLE TEXT                  */}
+      {/* ======================================================== */}
+      <div className="bg-white border-b border-slate-200/90 py-5 sm:py-6 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-5xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="space-y-1.5">
+            <Link
+              href="/tracking"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-black transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to Track Another Order</span>
+            </Link>
+
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5">
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                Order #{order.orderNumber || orderNumber}
+              </h1>
+              <button
+                type="button"
+                onClick={handleCopyOrder}
+                className="text-xs sm:text-sm font-semibold text-slate-600 hover:text-black transition-colors flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-[6px] cursor-pointer"
+                title="Copy Order ID"
+              >
+                {copiedOrder ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="text-emerald-700 font-bold">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
+              <StatusBadge status={effectiveStatus} className="text-xs sm:text-sm px-2.5 py-0.5" />
             </div>
-            <h1 className="text-[20px] sm:text-[24px] font-semibold text-black tracking-tight font-sans flex flex-wrap items-center gap-2 sm:gap-3">
-              <span>Order #{order.orderNumber || orderNumber}</span>
-              <StatusBadge status={effectiveStatus} />
-              {order.customerStatus && (
-                <span className="text-xs font-medium text-slate-600">
-                  — {order.customerStatus}
-                </span>
-              )}
-            </h1>
           </div>
 
+          {/* Right Action: Refresh & Print */}
           <div className="flex items-center gap-2.5 self-start sm:self-auto">
             <button
               type="button"
               onClick={loadOrder}
-              className="h-10 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition"
+              disabled={isLoading}
+              className="h-10 px-3.5 rounded-[8px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer shadow-2xs"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
             </button>
-            <Link href={`/invoices/${order.orderNumber || orderNumber}`}>
-              <Button variant="outline" size="sm" className="min-h-[40px]">
-                <FileText className="h-3.5 w-3.5 mr-1.5" />
-                <span>GST Tax Invoice</span>
-              </Button>
-            </Link>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="h-10 px-3.5 rounded-[8px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer shadow-2xs"
+            >
+              <Printer className="h-4 w-4" />
+              <span>Print</span>
+            </button>
           </div>
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column: Live Courier Card, Milestone Stepper & Activity Log */}
-          <div className="lg:col-span-8 space-y-6">
+      {/* ======================================================== */}
+      {/* 2. MAIN TRACKING CONTENT GRID                            */}
+      {/* ======================================================== */}
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+          
+          {/* Left Column: Progress Stepper, Courier Card, and Approval Gate */}
+          <div className="lg:col-span-8 space-y-5">
+            
             {/* CELEBRATORY DELIVERED BANNER */}
             {effectiveStatus === 'DELIVERED' && (
-              <div className="rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 text-white p-6 shadow-md border border-emerald-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="h-7 w-7 text-white" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-100 block">
-                      ORDER FULFILLMENT COMPLETED
-                    </span>
-                    <h2 className="text-lg font-black mt-0.5">
-                      Delivered to Customer
-                    </h2>
-                    <p className="text-xs text-emerald-100 mt-1">
-                      {shipment?.receiverName
-                        ? `Received by ${shipment.receiverName} via ${shipment.courierName || 'Courier Partner'}`
-                        : order.deliveryMethod === 'STORE_PICKUP'
-                        ? 'Collected directly from factory storage counter.'
-                        : `Delivered via ${shipment?.courierName || 'Courier Partner'}.`}
-                    </p>
-                  </div>
+              <div className="p-5 sm:p-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 flex items-center gap-4 shadow-2xs">
+                <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-7 h-7 text-emerald-700" />
                 </div>
-
-                <div className="text-right shrink-0">
-                  <span className="inline-block px-3 py-1.5 rounded-xl bg-white text-emerald-800 font-mono font-black text-xs shadow-xs">
-                    STATUS: DELIVERED
-                  </span>
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-emerald-950">
+                    Order Successfully Delivered!
+                  </h3>
+                  <p className="text-xs sm:text-sm text-emerald-800 mt-1">
+                    {shipment?.receiverName
+                      ? `Received by ${shipment.receiverName} via ${shipment.courierName || 'Courier Partner'}.`
+                      : order.deliveryMethod === 'STORE_PICKUP'
+                      ? 'Collected from store facility counter.'
+                      : 'Delivered to your registered shipping address.'}
+                  </p>
                 </div>
               </div>
             )}
 
-            {/* LIVE COURIER & SHIPMENT TRACKING BANNER (Populated by /dispatch/manifest) */}
+            {/* LIVE COURIER / DISPATCH BANNER */}
             {(shipment ||
               effectiveStatus === 'READY_FOR_DISPATCH' ||
               effectiveStatus === 'OUT_FOR_DELIVERY' ||
               effectiveStatus === 'DELIVERED') && (
-              <div className="bg-white rounded-xl border-2 border-slate-900 overflow-hidden shadow-card">
-                <div className="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <div className="p-1.5 rounded-lg bg-[#FFED00] text-slate-950">
+              <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-lg bg-[#FFED00] text-black">
                       {order.deliveryMethod === 'STORE_PICKUP' ? (
-                        <Store className="h-4 w-4" />
+                        <Store className="h-5 w-5" />
                       ) : (
-                        <Truck className="h-4 w-4" />
+                        <Truck className="h-5 w-5" />
                       )}
                     </div>
                     <div>
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-[#FFED00] font-bold block">
-                        LIVE DISPATCH & COURIER TRACKING
+                      <span className="text-xs uppercase font-bold text-slate-500 tracking-wider block">
+                        Fulfillment Details
                       </span>
-                      <h2 className="text-sm font-bold">
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">
                         {shipment?.courierName ||
-                          (order.deliveryMethod === 'STORE_PICKUP'
-                            ? 'Store Counter Pickup'
-                            : 'Courier Dispatch Assigned')}
-                      </h2>
+                          (order.deliveryMethod === 'STORE_PICKUP' ? 'Store Counter Pickup' : 'Courier Dispatch')}
+                      </h3>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`text-[10px] font-mono font-black uppercase px-2.5 py-1 rounded ${
-                        effectiveStatus === 'DELIVERED'
-                          ? 'bg-emerald-500 text-white'
-                          : 'bg-[#FFED00] text-slate-950'
-                      }`}
-                    >
-                      {effectiveStatus === 'DELIVERED'
-                        ? '✓ DELIVERED TO CUSTOMER'
-                        : effectiveStatus === 'OUT_FOR_DELIVERY'
-                        ? '● IN TRANSIT / OUT FOR DELIVERY'
-                        : 'MANIFESTED & READY'}
-                    </span>
-                  </div>
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 border border-slate-200">
+                    {effectiveStatus === 'DELIVERED'
+                      ? 'Delivered'
+                      : effectiveStatus === 'OUT_FOR_DELIVERY'
+                      ? 'In Transit'
+                      : 'Ready for Dispatch'}
+                  </span>
                 </div>
 
-                <div className="p-5 space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {/* Courier Partner */}
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <span className="text-[10px] font-mono font-bold uppercase text-slate-400 block">
-                        Courier / Mode
-                      </span>
-                      <div className="text-sm font-black text-slate-900 mt-0.5">
-                        {shipment?.courierName ||
-                          (order.deliveryMethod === 'STORE_PICKUP' ? 'Counter Pickup' : 'Standard Courier')}
-                      </div>
-                      <span className="text-[11px] text-slate-500 block mt-0.5">
-                        {order.packages?.length || 1} Parcel(s)
-                        {totalWeightGrams > 0 ? ` • ${totalWeightGrams}g Verified` : ''}
-                      </span>
-                    </div>
-
-                    {/* AWB / Consignment Number */}
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <span className="text-[10px] font-mono font-bold uppercase text-slate-400 block">
-                        AWB / Tracking Number
-                      </span>
-                      {shipment?.awbNumber ? (
-                        <div className="flex items-center justify-between gap-2 mt-0.5">
-                          <span className="font-mono text-sm font-black text-slate-900 truncate">
-                            {shipment.awbNumber}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyAwb(shipment.awbNumber)}
-                            className="p-1.5 rounded-md bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[10px] font-mono font-bold flex items-center gap-1 shrink-0"
-                            title="Copy AWB Number"
-                          >
-                            <Copy className="h-3 w-3" />
-                            <span>{copiedAwb ? 'Copied' : 'Copy'}</span>
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="text-xs font-semibold text-slate-600 mt-1">
-                          {order.deliveryMethod === 'STORE_PICKUP'
-                            ? 'Ready at Store Counter'
-                            : 'AWB Being Assigned'}
-                        </div>
-                      )}
-                      {primaryPkg?.barcode && (
-                        <span className="text-[10px] font-mono text-slate-500 block mt-1 truncate">
-                          Parcel ID: {primaryPkg.barcode}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Dispatch & Delivery Timestamps */}
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <span className="text-[10px] font-mono font-bold uppercase text-slate-400 block">
-                        Dispatch Timeline
-                      </span>
-                      {shipment?.deliveredAt ? (
-                        <div className="mt-0.5">
-                          <span className="text-xs font-bold text-emerald-700 block">
-                            Delivered on
-                          </span>
-                          <span className="text-[11px] font-mono text-slate-700">
-                            {formatDateTime(shipment.deliveredAt)}
-                          </span>
-                        </div>
-                      ) : shipment?.dispatchedAt || shipment?.manifestedAt ? (
-                        <div className="mt-0.5">
-                          <span className="text-xs font-bold text-slate-900 block">
-                            Dispatched on
-                          </span>
-                          <span className="text-[11px] font-mono text-slate-700">
-                            {formatDateTime(shipment.dispatchedAt || shipment.manifestedAt)}
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="text-xs font-medium text-slate-600 mt-1">
-                          Verified by Dispatch Team
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* External Courier Tracking Link + Destination */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
-                    {order.shippingAddress ? (
-                      <div className="flex items-start gap-2 text-xs text-slate-600">
-                        <MapPin className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
-                        <div>
-                          <span className="font-bold text-slate-900">
-                            {order.shippingAddress.recipientName}
-                          </span>{' '}
-                          • {order.shippingAddress.line1}, {order.shippingAddress.city},{' '}
-                          {order.shippingAddress.state} —{' '}
-                          <strong className="font-mono text-slate-900">
-                            {order.shippingAddress.postalCode}
-                          </strong>
-                        </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
+                  {/* AWB Number */}
+                  <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80">
+                    <span className="text-xs text-slate-500 font-semibold block">Tracking / AWB Number</span>
+                    {shipment?.awbNumber ? (
+                      <div className="flex items-center justify-between gap-2 mt-1">
+                        <span className="font-mono font-bold text-slate-900 text-sm sm:text-base">{shipment.awbNumber}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyAwb(shipment.awbNumber)}
+                          className="text-xs font-bold text-slate-700 hover:text-black transition-colors"
+                        >
+                          {copiedAwb ? 'Copied' : 'Copy'}
+                        </button>
                       </div>
                     ) : (
-                      <div className="text-xs text-slate-600 flex items-center gap-1.5">
-                        <Store className="h-4 w-4 text-slate-400" />
-                        <span>Store Counter Pickup — Bring Order Number #{order.orderNumber}</span>
-                      </div>
+                      <span className="font-semibold text-slate-700 mt-1 block">Awaiting Courier Scan</span>
                     )}
+                  </div>
 
+                  {/* External Tracking Link */}
+                  <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                      <span className="text-xs text-slate-500 font-semibold block">Courier Service</span>
+                      <span className="text-sm font-bold text-slate-900 mt-0.5 block">
+                        {shipment?.courierName || 'Express Partner'}
+                      </span>
+                    </div>
                     {shipment?.trackingUrl && (
                       <a
                         href={shipment.trackingUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-[#FFED00] text-xs font-bold shrink-0 transition shadow-2xs"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs sm:text-sm font-bold transition shadow-2xs"
                       >
-                        <span>Track on {shipment.courierName || 'Courier'}</span>
+                        <span>Track Online</span>
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
                     )}
                   </div>
                 </div>
+
+                {/* Shipping Destination */}
+                {order.shippingAddress && (
+                  <div className="flex items-start gap-2 pt-1 text-xs sm:text-sm text-slate-700">
+                    <MapPin className="h-4 w-4 text-slate-500 shrink-0 mt-0.5" />
+                    <p className="leading-relaxed">
+                      Delivery Address: <strong className="text-slate-950">{order.shippingAddress.recipientName}</strong>, {order.shippingAddress.city}, {order.shippingAddress.state} — {order.shippingAddress.postalCode}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* Customer Milestone Timeline */}
-            <div className="bg-white rounded-xl border border-slate-200/90 p-6 shadow-card space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-display flex items-center gap-2">
-                  {isDesignRoute ? (
-                    <>
-                      <Paintbrush className="h-4 w-4 text-amber-500" />
-                      <span>Design Service & Production Progress</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                      <span>Artwork & Production Progress</span>
-                    </>
-                  )}
+            {/* ACTION REQUIRED: PROOF APPROVAL GATE */}
+            {effectiveStatus === 'CUSTOMER_APPROVAL_REQUIRED' && !proofApproved && (
+              <div className="bg-amber-50/70 rounded-2xl border border-amber-300 p-5 sm:p-6 shadow-xs space-y-4">
+                <div className="flex items-center justify-between border-b border-amber-200 pb-3">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5 text-amber-600" />
+                    <h3 className="text-sm sm:text-base font-bold text-amber-950">
+                      Action Required: Proof Approval
+                    </h3>
+                  </div>
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-200 text-amber-900 border border-amber-300">
+                    Sign-Off Needed
+                  </span>
+                </div>
+
+                <p className="text-xs sm:text-sm text-amber-950 leading-relaxed">
+                  Our prepress unit has shared your calibrated digital proof. Please verify text, layout, and dimensions to authorize press production.
+                </p>
+
+                <div className="p-3.5 bg-white rounded-xl border border-amber-200 flex items-center justify-between gap-3 text-xs sm:text-sm">
+                  <div className="flex items-center gap-2.5 truncate">
+                    <FileText className="h-5 w-5 text-amber-600 shrink-0" />
+                    <span className="font-semibold text-slate-900 truncate">
+                      Proof_Preview_{orderNumber}.pdf
+                    </span>
+                  </div>
+                  <Link href={`/approvals/PROOF-${orderNumber}`}>
+                    <Button variant="outline" size="sm" className="h-9 px-3 text-xs sm:text-sm font-semibold shrink-0">
+                      <Eye className="h-4 w-4 mr-1.5" />
+                      <span>View Proof</span>
+                    </Button>
+                  </Link>
+                </div>
+
+                <label className="flex items-start gap-2.5 pt-1 cursor-pointer select-none text-xs sm:text-sm text-amber-950">
+                  <input
+                    type="checkbox"
+                    checked={declarationChecked}
+                    onChange={(e) => setDeclarationChecked(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-amber-300 text-black focus:ring-black"
+                  />
+                  <span>
+                    I confirm that spelling, bleed margins, and artwork details are accurate and authorize production.
+                  </span>
+                </label>
+
+                <Button
+                  variant="primary"
+                  size="md"
+                  className="w-full h-11 bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-sm rounded-[8px]"
+                  disabled={!declarationChecked || isApproving}
+                  isLoading={isApproving}
+                  onClick={handleApproveProof}
+                >
+                  <span>Approve Proof & Start Printing</span>
+                  <CheckCircle2 className="h-4 w-4 ml-1.5" />
+                </Button>
+              </div>
+            )}
+
+            {/* MILESTONE PROGRESS STEPPER WITH LARGE CLEAR LABELS */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-7 shadow-xs space-y-5">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
+                <h2 className="text-sm sm:text-base font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-slate-600" />
+                  <span>Production & Delivery Milestones</span>
                 </h2>
-                <span className="text-[11px] font-mono font-bold text-slate-400">
-                  {isDesignRoute ? 'ROUTE B' : 'ROUTE A'}
+                <span className="text-xs sm:text-sm font-semibold text-slate-600">
+                  Step {Math.min(currentStep + 1, milestones.length)} of {milestones.length}
                 </span>
               </div>
 
-              <div className="space-y-6 relative pl-2">
+              <div className="space-y-5 relative pl-1">
                 {milestones.map((ms, idx) => {
                   const isDone = idx < currentStep || effectiveStatus === 'DELIVERED';
                   const isCurrent = idx === currentStep && effectiveStatus !== 'DELIVERED';
 
                   return (
                     <div key={ms.id} className="relative flex items-start gap-4">
-                      {/* Vertical connector */}
+                      {/* Vertical Connecting Line */}
                       {idx < milestones.length - 1 && (
                         <div
-                          className={`absolute left-4 top-8 -bottom-4 w-0.5 ${
+                          className={`absolute left-4 top-8 -bottom-4 w-[2px] ${
                             isDone ? 'bg-emerald-500' : 'bg-slate-200'
                           }`}
                         />
                       )}
 
-                      {/* Icon Circle */}
+                      {/* Step Indicator Dot */}
                       <div
-                        className={`h-8 w-8 rounded-full flex items-center justify-center font-mono font-bold text-xs flex-shrink-0 z-10 ${
+                        className={`w-8 h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold shrink-0 z-10 transition-colors ${
                           isDone
-                            ? 'bg-emerald-500 text-white shadow-xs'
+                            ? 'bg-emerald-500 text-white shadow-2xs'
                             : isCurrent
-                            ? 'bg-[#FFED00] text-slate-950 ring-4 ring-amber-100 font-black border border-[#E3A008]/40'
-                            : 'bg-slate-100 text-slate-400 border border-slate-200'
+                            ? 'bg-[#FFED00] text-black border border-[#E3A008]/40 shadow-xs'
+                            : 'bg-slate-100 text-slate-500 border border-slate-200'
                         }`}
                       >
-                        {isDone ? <Check className="h-4 w-4 stroke-[3]" /> : idx + 1}
+                        {isDone ? <Check className="w-4 h-4 stroke-[3]" /> : idx + 1}
                       </div>
 
                       {/* Content */}
                       <div className="flex-1 min-w-0 pt-0.5">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <h4
-                            className={`text-xs font-bold ${
-                              isCurrent ? 'text-slate-900 font-black' : isDone ? 'text-slate-900' : 'text-slate-400'
+                            className={`text-sm sm:text-base font-bold ${
+                              isCurrent ? 'text-slate-950 font-extrabold' : isDone ? 'text-slate-900' : 'text-slate-400'
                             }`}
                           >
                             {ms.label}
                           </h4>
                           {isCurrent && (
-                            <span className="font-mono text-[9px] font-black uppercase bg-[#FFED00] text-slate-950 px-1.5 py-0.5 rounded border border-[#E3A008]/40">
-                              CURRENT STAGE
-                            </span>
-                          )}
-                          {effectiveStatus === 'DELIVERED' && idx === milestones.length - 1 && (
-                            <span className="font-mono text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-300 px-1.5 py-0.5 rounded flex items-center gap-1">
-                              <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-                              DELIVERED TO CUSTOMER
+                            <span className="text-xs font-bold uppercase bg-[#FFED00] text-black px-2.5 py-0.5 rounded-full border border-[#E3A008]/40">
+                              In Progress
                             </span>
                           )}
                           {isDone && (
-                            <span className="font-mono text-[9px] font-bold uppercase text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                              COMPLETED
+                            <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                              Completed
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">{ms.description}</p>
+                        <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                          {ms.description}
+                        </p>
                       </div>
                     </div>
                   );
@@ -526,185 +509,112 @@ export default function OrderTrackingPage() {
               </div>
             </div>
 
-            {/* LIVE DISPATCH & ORDER STATUS HISTORY LOG */}
+            {/* ACTIVITY LOG (IF AVAILABLE) */}
             {Array.isArray(order.statusHistory) && order.statusHistory.length > 0 && (
-              <div className="bg-white rounded-xl border border-slate-200/90 p-6 shadow-card space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-3.5">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 font-display flex items-center gap-2">
-                    <History className="h-4 w-4 text-slate-700" />
-                    <span>Live Dispatch & Order Activity Log</span>
+                  <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider text-slate-900">
+                    Activity History
                   </h3>
-                  <span className="text-[11px] font-mono text-slate-400">
-                    {order.statusHistory.length} updates
+                  <span className="text-xs sm:text-sm text-slate-500 font-medium">
+                    {order.statusHistory.length} events
                   </span>
                 </div>
 
-                <div className="space-y-3">
-                  {order.statusHistory.map((entry: any, idx: number) => (
+                <div className="space-y-2.5">
+                  {order.statusHistory.slice(0, 5).map((entry: any, idx: number) => (
                     <div
                       key={entry.id || idx}
-                      className={`p-3.5 rounded-xl border text-xs ${
-                        idx === 0
-                          ? 'bg-amber-50/50 border-amber-200'
-                          : 'bg-slate-50/70 border-slate-200/80'
-                      }`}
+                      className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-xs sm:text-sm flex items-center justify-between gap-2.5"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                        <div className="flex items-center gap-2">
-                          <StatusBadge status={entry.toStatus} />
-                          {idx === 0 && (
-                            <span className="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-slate-900 text-[#FFED00]">
-                              LATEST UPDATE
-                            </span>
-                          )}
-                        </div>
-                        <span className="font-mono text-[11px] text-slate-500">
-                          {formatDateTime(entry.createdAt)}
-                        </span>
+                      <div className="flex items-center gap-2.5 truncate">
+                        <StatusBadge status={entry.toStatus} />
+                        {entry.notes && (
+                          <span className="text-xs sm:text-sm text-slate-700 truncate">{entry.notes}</span>
+                        )}
                       </div>
-                      {entry.notes && (
-                        <p className="text-xs text-slate-700 mt-1 leading-relaxed">{entry.notes}</p>
-                      )}
+                      <span className="font-mono text-xs text-slate-500 shrink-0">
+                        {formatDateTime(entry.createdAt)}
+                      </span>
                     </div>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Proof Approval Gate (If Waiting) */}
-            {effectiveStatus === 'CUSTOMER_APPROVAL_REQUIRED' && !proofApproved && (
-              <div className="bg-white rounded-xl border-2 border-amber-300 p-6 shadow-card space-y-4">
-                <div className="flex items-center justify-between border-b border-amber-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <AlertTriangle className="h-5 w-5 text-amber-600" />
-                    <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 font-display">
-                      Action Required: Digital Proof Approval
-                    </h3>
-                  </div>
-                  <Badge variant="gold">SIGN-OFF NEEDED</Badge>
-                </div>
-
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Our prepress graphics unit has generated the calibrated digital PDF proof with bleed margins and color calibrations. Please review and provide sign-off to start press manufacturing.
-                </p>
-
-                <div className="p-4 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-slate-900 text-[#FFED00] rounded-lg">
-                      <FileText className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-bold text-slate-900 block">
-                        Digital_Proof_Approval_{orderNumber}.pdf
-                      </span>
-                      <span className="text-[10px] text-slate-500 font-mono">
-                        300 DPI CMYK • FOGRA39 Coated Profile • 3mm Bleed
-                      </span>
-                    </div>
-                  </div>
-
-                  <Link href={`/approvals/PROOF-${orderNumber}`}>
-                    <Button variant="outline" size="sm">
-                      <Eye className="h-3.5 w-3.5 mr-1" />
-                      <span>Inspect Proof</span>
-                    </Button>
-                  </Link>
-                </div>
-
-                <label className="flex items-start gap-2 pt-2 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={declarationChecked}
-                    onChange={(e) => setDeclarationChecked(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-                  />
-                  <span className="text-xs text-slate-700">
-                    I confirm that text spelling, layout dimensions, safety bleeds, and specifications are accurate. 
-                    I authorize PRINT BAZZAR to begin physical press production.
-                  </span>
-                </label>
-
-                <Button
-                  variant="primary"
-                  size="lg"
-                  className="w-full shadow-brand"
-                  disabled={!declarationChecked || isApproving}
-                  isLoading={isApproving}
-                  onClick={handleApproveProof}
-                >
-                  <span>Digitally Sign & Authorize Production Run</span>
-                  <CheckCircle2 className="h-4 w-4 ml-1.5" />
-                </Button>
-              </div>
-            )}
           </div>
 
-          {/* Right Column: Order Details & Shop-Floor Specs */}
-          <div className="lg:col-span-4 space-y-6">
-            <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-card space-y-4">
-              <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 font-display border-b border-slate-100 pb-3">
+          {/* Right Column: Order Summary with Large Readable Text */}
+          <div className="lg:col-span-4 space-y-5">
+            
+            {/* Order Summary Card */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4">
+              <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-3">
                 Order Summary
               </h3>
 
-              <div className="space-y-3 text-xs">
-                <div>
-                  <span className="text-slate-400 text-[10px] font-mono font-bold block">PRINT ITEM</span>
-                  <span className="font-bold text-slate-900">
-                    {order.items?.[0]?.productName || 'Visiting Cards'}
+              <div className="space-y-3 text-xs sm:text-sm">
+                {/* Product details */}
+                <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 space-y-1">
+                  <span className="text-xs uppercase font-bold text-slate-500 block">
+                    Product Item
                   </span>
+                  <p className="font-bold text-slate-950 text-sm sm:text-base leading-snug">
+                    {order.items?.[0]?.productName || 'Custom Print Product'}
+                  </p>
+                  <p className="text-xs sm:text-sm text-slate-600">
+                    Quantity: <span className="font-semibold text-slate-900">{order.items?.[0]?.quantity || 500} units</span>
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <span className="text-slate-400 text-[10px] font-mono font-bold block">QUANTITY</span>
-                    <span className="font-bold text-slate-900">{order.items?.[0]?.quantity || 500} pcs</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 text-[10px] font-mono font-bold block">ROUTE</span>
+                {/* Details Grid */}
+                <div className="space-y-2.5 pt-1 divide-y divide-slate-100">
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-slate-600">Delivery Method</span>
                     <span className="font-bold text-slate-900">
-                      {isDesignRoute ? 'Design Service' : 'Customer Artwork'}
+                      {order.deliveryMethod === 'STORE_PICKUP' ? 'Self Pickup' : 'Express Courier'}
                     </span>
                   </div>
-                </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <div>
-                    <span className="text-slate-400 text-[10px] font-mono font-bold block">DELIVERY MODE</span>
-                    <span className="font-bold text-slate-900">
-                      {order.deliveryMethod === 'STORE_PICKUP' ? 'Store Counter Pickup' : 'Courier Delivery'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 text-[10px] font-mono font-bold block">PAYMENT STATUS</span>
-                    <span className="font-bold text-emerald-700">
+                  <div className="flex items-center justify-between pt-2.5">
+                    <span className="text-slate-600">Payment Status</span>
+                    <span className="font-bold text-emerald-700 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
                       {order.paymentStatus || 'PAID'}
                     </span>
                   </div>
-                </div>
 
-                <div className="pt-2 border-t border-slate-100 flex justify-between items-baseline">
-                  <span className="text-xs font-bold text-slate-600">Total Amount</span>
-                  <span className="text-xl font-black text-slate-900 font-display">
-                    {formatCurrency(Number(order.totalAmount) || 1475)}
-                  </span>
+                  <div className="flex items-center justify-between pt-2.5">
+                    <span className="text-slate-700 font-semibold">Total Paid</span>
+                    <span className="text-base sm:text-lg font-bold font-mono text-slate-950">
+                      {formatCurrency(Number(order.totalAmount) || 1475)}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-2 text-xs">
-              <span className="font-mono text-[10px] font-bold text-slate-500 uppercase block">
-                PRESS PLANT & LOGISTICS SUPPORT
-              </span>
-              <p className="text-slate-600 leading-relaxed text-[11px]">
-                Need delivery assistance or dispatch updates? Reach our fulfillment desk directly:
+            {/* Support Box */}
+            <div className="bg-slate-50 rounded-2xl border border-slate-200/80 p-5 space-y-2 text-xs sm:text-sm">
+              <span className="font-bold text-slate-950 block text-sm">Need Help with this Order?</span>
+              <p className="text-slate-600 leading-relaxed">
+                Our customer desk is available to assist with proof changes, delivery timing, or invoices.
               </p>
-              <div className="font-mono text-slate-900 font-bold text-xs pt-1">
-                📞 +91 (022) 8940-2100 • Ext 4
+              <div className="pt-1.5">
+                <a
+                  href="mailto:support@printbazaar.com"
+                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-900 underline hover:text-black"
+                >
+                  <span>Email Support Desk ➔</span>
+                </a>
               </div>
             </div>
+
           </div>
+
         </div>
       </div>
+
     </div>
   );
 }

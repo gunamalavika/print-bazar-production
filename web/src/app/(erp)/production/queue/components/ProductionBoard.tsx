@@ -230,10 +230,10 @@ export function ProductionBoard() {
   return (
     <div className="mx-auto max-w-[1920px] space-y-5 select-none pb-12">
       {/* 1. Header & Live Telemetry Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/90 pb-4 bg-white p-5 rounded-2xl border shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/90 pb-4 bg-white p-4 sm:p-5 rounded-xl sm:rounded-2xl border shadow-xs">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="font-mono text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
+            <span className="font-mono text-[10.5px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               SHOP FLOOR PRODUCTION
             </span>
             <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
@@ -246,23 +246,23 @@ export function ProductionBoard() {
             </span>
           </div>
 
-          <h1 className="text-[22px] sm:text-[26px] font-bold text-slate-900 tracking-tight leading-tight">
+          <h1 className="text-xl sm:text-[26px] font-bold text-slate-900 tracking-tight leading-tight">
             Production Kanban Operating Board
           </h1>
-          <p className="text-[13px] text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-[13px] text-slate-500 mt-0.5">
             Real-time manufacturing stream • Machine press execution • QC release • Station handover
           </p>
         </div>
 
         {/* Top Control Actions */}
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
           {canManageBoard && (
             <>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setIsSettingsOpen(true)}
-                className="text-xs text-slate-700 bg-white"
+                className="text-xs text-slate-700 bg-white flex-1 xs:flex-initial justify-center"
               >
                 <RiSettings4Line className="h-3.5 w-3.5 mr-1 text-slate-500" />
                 <span>Board Settings</span>
@@ -272,7 +272,7 @@ export function ProductionBoard() {
                 variant="primary"
                 size="sm"
                 onClick={() => setIsAddColumnOpen(true)}
-                className="shadow-brand text-xs"
+                className="shadow-brand text-xs flex-1 xs:flex-initial justify-center"
               >
                 <RiAddLine className="h-4 w-4 mr-1" />
                 <span>Add Column</span>
@@ -285,7 +285,7 @@ export function ProductionBoard() {
             size="sm"
             onClick={() => loadBoard()}
             disabled={isRefreshing}
-            className="text-xs bg-white text-slate-700"
+            className="text-xs bg-white text-slate-700 flex-1 xs:flex-initial justify-center"
           >
             <RiRefreshLine
               className={`h-3.5 w-3.5 mr-1 ${isRefreshing ? 'animate-spin text-[#E3A008]' : ''}`}
@@ -348,8 +348,11 @@ export function ProductionBoard() {
           <span>INITIALIZING SHOP FLOOR PRODUCTION KANBAN...</span>
         </div>
       ) : boardData ? (
-        <div className="w-full overflow-x-auto pb-4 custom-scrollbar">
-          <div className="flex items-start gap-4 min-w-max pr-6">
+        <div
+          className="w-full overflow-x-auto pb-4 custom-scrollbar touch-pan-x -mx-3 sm:mx-0 px-3 sm:px-0"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          <div className="flex items-start gap-3 sm:gap-4 min-w-max pr-4 sm:pr-6">
             {boardData.columns
               .filter((column) => column.key !== 'READY_FOR_PRODUCTION')
               .map((column) => (

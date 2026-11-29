@@ -240,15 +240,14 @@ export default function AdminProductsPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-[1600px] mx-auto pb-12">
+    <div className="space-y-4 sm:space-y-6 max-w-[1600px] mx-auto px-2.5 sm:px-6 pb-12">
       {/* Toast Notification */}
       {notification && (
         <div
-          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold transition-all duration-300 animate-in fade-in slide-in-from-bottom-3 ${
-            notification.type === 'success'
+          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold transition-all duration-300 animate-in fade-in slide-in-from-bottom-3 ${notification.type === 'success'
               ? 'bg-slate-900 text-white border-slate-700 shadow-slate-900/20'
               : 'bg-rose-900 text-white border-rose-700 shadow-rose-900/20'
-          }`}
+            }`}
         >
           {notification.type === 'success' ? (
             <RiCheckLine className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -259,115 +258,106 @@ export default function AdminProductsPage() {
         </div>
       )}
 
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-[24px] sm:text-[28px] font-bold text-slate-900 tracking-tight leading-[1.2]">
-              Products Catalogue & Studio
-            </h1>
-            <span className="text-[11px] bg-amber-50 text-amber-900 border border-amber-300/80 px-2 py-0.5 rounded-md font-mono font-bold">
-              v2.0
-            </span>
+      {/* Page Header (Hidden when creating in Studio mode) */}
+      {!isCreatingProduct && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 bg-white p-4 sm:p-6 rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-xs">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-xl sm:text-[28px] font-bold text-slate-900 tracking-tight leading-[1.2]">
+                Products Catalogue &amp; Studio
+              </h1>
+              <span className="text-[11px] bg-amber-50 text-amber-900 border border-amber-300/80 px-2 py-0.5 rounded-md font-mono font-bold shrink-0">
+                v2.0
+              </span>
+            </div>
+            <p className="text-xs sm:text-[13px] text-slate-500 mt-1 max-w-2xl">
+              Configure printing products, custom option groups, preflight artwork rules, exact pricing matrices, and live customer visibility.
+            </p>
           </div>
-          <p className="text-[13px] text-slate-500 mt-1 max-w-2xl">
-            Configure printing products, custom option groups, preflight artwork rules, exact pricing matrices, and live customer visibility.
-          </p>
-        </div>
 
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setIsCreatingProduct(!isCreatingProduct)}
-            className="flex items-center gap-2 bg-[#FFED00] hover:bg-[#F2E100] text-slate-950 font-bold text-[13px] px-4 py-2.5 rounded-xl border border-amber-300 shadow-xs transition active:scale-95 cursor-pointer"
+          <div className="flex items-center gap-2.5 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setIsCreatingProduct(true)}
+              className="w-full sm:w-auto justify-center flex items-center gap-2 bg-[#FFED00] hover:bg-[#F2E100] text-slate-950 font-bold text-xs sm:text-[13px] px-4 py-2.5 rounded-xl border border-amber-300 shadow-xs transition active:scale-95 cursor-pointer"
+            >
+              <RiAddLine className="w-4 h-4" /> Create New Product
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Top Metrics Strip (Hidden when creating in Studio mode) */}
+      {!isCreatingProduct && (
+        <div className="flex sm:grid sm:grid-cols-5 gap-2 sm:gap-3 overflow-x-auto no-scrollbar scroll-smooth pb-1">
+          <div
+            onClick={() => { setSelectedStatusFilter('ALL'); setSelectedFeaturedFilter('ALL'); }}
+            className={`shrink-0 min-w-[125px] sm:min-w-0 bg-white p-2.5 sm:p-4 rounded-xl border transition cursor-pointer select-none ${selectedStatusFilter === 'ALL' && selectedFeaturedFilter === 'ALL'
+                ? 'border-slate-900 ring-1 ring-slate-900 shadow-xs'
+                : 'border-slate-200 hover:border-slate-300'
+              }`}
           >
-            {isCreatingProduct ? (
-              <>
-                <RiCloseLine className="w-4 h-4" /> Close Studio
-              </>
-            ) : (
-              <>
-                <RiAddLine className="w-4 h-4" /> Create New Product
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Top Metrics Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div
-          onClick={() => { setSelectedStatusFilter('ALL'); setSelectedFeaturedFilter('ALL'); }}
-          className={`bg-white p-4 rounded-xl border transition cursor-pointer ${
-            selectedStatusFilter === 'ALL' && selectedFeaturedFilter === 'ALL'
-              ? 'border-slate-900 ring-1 ring-slate-900 shadow-xs'
-              : 'border-slate-200 hover:border-slate-300'
-          }`}
-        >
-          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">All Products</div>
-          <div className="text-xl font-bold text-slate-900 mt-1">{stats.total}</div>
-        </div>
-
-        <div
-          onClick={() => { setSelectedStatusFilter('PUBLISHED'); setSelectedFeaturedFilter('ALL'); }}
-          className={`bg-white p-4 rounded-xl border transition cursor-pointer ${
-            selectedStatusFilter === 'PUBLISHED' && selectedFeaturedFilter === 'ALL'
-              ? 'border-emerald-500 ring-1 ring-emerald-500 shadow-xs'
-              : 'border-slate-200 hover:border-emerald-300'
-          }`}
-        >
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 uppercase tracking-wider">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            Live / Published
+            <div className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider">All Products</div>
+            <div className="text-base sm:text-xl font-bold text-slate-900 mt-0.5 sm:mt-1">{stats.total}</div>
           </div>
-          <div className="text-xl font-bold text-emerald-700 mt-1">{stats.published}</div>
-        </div>
 
-        <div
-          onClick={() => { setSelectedStatusFilter('DRAFT'); setSelectedFeaturedFilter('ALL'); }}
-          className={`bg-white p-4 rounded-xl border transition cursor-pointer ${
-            selectedStatusFilter === 'DRAFT' && selectedFeaturedFilter === 'ALL'
-              ? 'border-amber-500 ring-1 ring-amber-500 shadow-xs'
-              : 'border-slate-200 hover:border-amber-300'
-          }`}
-        >
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 uppercase tracking-wider">
-            <span className="w-2 h-2 rounded-full bg-amber-400" />
-            Drafts
+          <div
+            onClick={() => { setSelectedStatusFilter('PUBLISHED'); setSelectedFeaturedFilter('ALL'); }}
+            className={`shrink-0 min-w-[125px] sm:min-w-0 bg-white p-2.5 sm:p-4 rounded-xl border transition cursor-pointer select-none ${selectedStatusFilter === 'PUBLISHED' && selectedFeaturedFilter === 'ALL'
+                ? 'border-emerald-500 ring-1 ring-emerald-500 shadow-xs'
+                : 'border-slate-200 hover:border-emerald-300'
+              }`}
+          >
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold text-emerald-700 uppercase tracking-wider">
+              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+              <span className="truncate">Live / Published</span>
+            </div>
+            <div className="text-base sm:text-xl font-bold text-emerald-700 mt-0.5 sm:mt-1">{stats.published}</div>
           </div>
-          <div className="text-xl font-bold text-amber-700 mt-1">{stats.draft}</div>
-        </div>
 
-        <div
-          onClick={() => { setSelectedStatusFilter('ARCHIVED'); setSelectedFeaturedFilter('ALL'); }}
-          className={`bg-white p-4 rounded-xl border transition cursor-pointer ${
-            selectedStatusFilter === 'ARCHIVED' && selectedFeaturedFilter === 'ALL'
-              ? 'border-slate-400 ring-1 ring-slate-400 shadow-xs'
-              : 'border-slate-200 hover:border-slate-300'
-          }`}
-        >
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
-            <span className="w-2 h-2 rounded-full bg-slate-400" />
-            Archived
+          <div
+            onClick={() => { setSelectedStatusFilter('DRAFT'); setSelectedFeaturedFilter('ALL'); }}
+            className={`shrink-0 min-w-[110px] sm:min-w-0 bg-white p-2.5 sm:p-4 rounded-xl border transition cursor-pointer select-none ${selectedStatusFilter === 'DRAFT' && selectedFeaturedFilter === 'ALL'
+                ? 'border-amber-500 ring-1 ring-amber-500 shadow-xs'
+                : 'border-slate-200 hover:border-amber-300'
+              }`}
+          >
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold text-amber-700 uppercase tracking-wider">
+              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-400 shrink-0" />
+              Drafts
+            </div>
+            <div className="text-base sm:text-xl font-bold text-amber-700 mt-0.5 sm:mt-1">{stats.draft}</div>
           </div>
-          <div className="text-xl font-bold text-slate-700 mt-1">{stats.archived}</div>
-        </div>
 
-        <div
-          onClick={() => setSelectedFeaturedFilter((prev) => (prev === 'ALL' ? 'FEATURED' : 'ALL'))}
-          className={`bg-white p-4 rounded-xl border transition cursor-pointer col-span-2 sm:col-span-1 ${
-            selectedFeaturedFilter === 'FEATURED'
-              ? 'border-amber-500 ring-1 ring-amber-500 bg-amber-50/30 shadow-xs'
-              : 'border-slate-200 hover:border-amber-300'
-          }`}
-        >
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-900 uppercase tracking-wider">
-            <RiStarFill className="w-3.5 h-3.5 text-amber-500" />
-            Trending Showcase
+          <div
+            onClick={() => { setSelectedStatusFilter('ARCHIVED'); setSelectedFeaturedFilter('ALL'); }}
+            className={`shrink-0 min-w-[110px] sm:min-w-0 bg-white p-2.5 sm:p-4 rounded-xl border transition cursor-pointer select-none ${selectedStatusFilter === 'ARCHIVED' && selectedFeaturedFilter === 'ALL'
+                ? 'border-slate-400 ring-1 ring-slate-400 shadow-xs'
+                : 'border-slate-200 hover:border-slate-300'
+              }`}
+          >
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-slate-400 shrink-0" />
+              Archived
+            </div>
+            <div className="text-base sm:text-xl font-bold text-slate-700 mt-0.5 sm:mt-1">{stats.archived}</div>
           </div>
-          <div className="text-xl font-bold text-amber-900 mt-1">{stats.featured}</div>
+
+          <div
+            onClick={() => setSelectedFeaturedFilter((prev) => (prev === 'ALL' ? 'FEATURED' : 'ALL'))}
+            className={`shrink-0 min-w-[140px] sm:min-w-0 bg-white p-2.5 sm:p-4 rounded-xl border transition cursor-pointer select-none ${selectedFeaturedFilter === 'FEATURED'
+                ? 'border-amber-500 ring-1 ring-amber-500 bg-amber-50/30 shadow-xs'
+                : 'border-slate-200 hover:border-amber-300'
+              }`}
+          >
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold text-amber-900 uppercase tracking-wider">
+              <RiStarFill className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <span>Trending Showcase</span>
+            </div>
+            <div className="text-base sm:text-xl font-bold text-amber-900 mt-0.5 sm:mt-1">{stats.featured}</div>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Inline Product Setup Studio for Creating New Products */}
       {isCreatingProduct && (
@@ -386,7 +376,10 @@ export default function AdminProductsPage() {
         </div>
       )}
 
-      {/* Error Alert if Load Failed */}
+      {/* Catalogue List & Filters (Hidden when creating in Studio mode) */}
+      {!isCreatingProduct && (
+        <>
+          {/* Error Alert if Load Failed */}
       {loadError && (
         <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-rose-800 text-xs shadow-2xs">
           <div>
@@ -404,8 +397,8 @@ export default function AdminProductsPage() {
       )}
 
       {/* Filters Toolbar */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 shadow-xs">
-        <div className="relative flex-1 max-w-md">
+      <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 shadow-xs">
+        <div className="relative flex-1 w-full lg:max-w-md">
           <RiSearch2Line className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             type="text"
@@ -425,10 +418,10 @@ export default function AdminProductsPage() {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar scroll-smooth w-full lg:w-auto pt-1 lg:pt-0">
           {/* Category Dropdown */}
-          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1 text-xs">
-            <RiFolder2Line className="w-3.5 h-3.5 text-slate-400" />
+          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs shrink-0 whitespace-nowrap">
+            <RiFolder2Line className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <select
               value={selectedCategoryFilter}
               onChange={(e) => setSelectedCategoryFilter(e.target.value)}
@@ -444,8 +437,8 @@ export default function AdminProductsPage() {
           </div>
 
           {/* Status Dropdown */}
-          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1 text-xs">
-            <span className="text-slate-400 font-medium">Status:</span>
+          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs shrink-0 whitespace-nowrap">
+            <span className="text-slate-400 font-medium shrink-0">Status:</span>
             <select
               value={selectedStatusFilter}
               onChange={(e) => setSelectedStatusFilter(e.target.value)}
@@ -464,11 +457,10 @@ export default function AdminProductsPage() {
             onClick={() =>
               setSelectedFeaturedFilter((prev) => (prev === 'ALL' ? 'FEATURED' : 'ALL'))
             }
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 transition cursor-pointer ${
-              selectedFeaturedFilter === 'FEATURED'
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap ${selectedFeaturedFilter === 'FEATURED'
                 ? 'bg-amber-100 text-amber-900 border-amber-300 shadow-2xs'
                 : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-            }`}
+              }`}
           >
             <RiStarFill className={selectedFeaturedFilter === 'FEATURED' ? 'text-amber-600' : 'text-slate-400'} />
             <span>Trending ({stats.featured})</span>
@@ -483,7 +475,7 @@ export default function AdminProductsPage() {
                 setSelectedFeaturedFilter('ALL');
                 setSearchQuery('');
               }}
-              className="text-xs text-slate-500 hover:text-slate-900 underline font-semibold px-2 cursor-pointer"
+              className="text-xs text-slate-500 hover:text-slate-900 underline font-semibold px-2 cursor-pointer shrink-0 whitespace-nowrap"
             >
               Reset
             </button>
@@ -493,7 +485,7 @@ export default function AdminProductsPage() {
             type="button"
             onClick={loadData}
             title="Refresh catalogue list"
-            className="p-2 text-slate-500 hover:text-slate-900 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition cursor-pointer"
+            className="p-2 text-slate-500 hover:text-slate-900 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition cursor-pointer shrink-0 ml-auto lg:ml-0"
           >
             <RiRefreshLine className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -501,7 +493,7 @@ export default function AdminProductsPage() {
       </div>
 
       {/* Products Table Card */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+      <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl overflow-hidden shadow-xs">
         {isLoading ? (
           <div className="p-16 text-center text-slate-500 flex flex-col items-center justify-center gap-3">
             <RiLoader4Line className="w-8 h-8 animate-spin text-amber-500" />
@@ -544,248 +536,405 @@ export default function AdminProductsPage() {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-slate-50/90 text-[11px] text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
-                  <th scope="col" className="py-3.5 px-4 w-[60px] text-center">
-                    Trend
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 min-w-[280px]">
-                    Product
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 min-w-[120px]">
-                    SKU
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 min-w-[140px]">
-                    Category
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 min-w-[120px]">
-                    Option Groups
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 min-w-[110px]">
-                    Base Price
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 min-w-[150px]">
-                    Status
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 min-w-[200px] text-right pr-6">
-                    Studio & Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredProducts.map((prod) => {
-                  const primaryImg = prod.images?.find((img) => img.isPrimary) || prod.images?.[0];
-                  const groupsCount = prod.optionGroups?.length ?? (prod.fields?.length || 0);
-                  const isActionLoading = actionLoadingId === prod.id;
+          <>
+            {/* Mobile View: High-Density, Space-Efficient Product Cards */}
+            <div className="space-y-2 p-2 sm:p-3 bg-slate-50/60 md:hidden">
+              {filteredProducts.map((prod) => {
+                const primaryImg = prod.images?.find((img) => img.isPrimary) || prod.images?.[0];
+                const groupsCount = prod.optionGroups?.length ?? (prod.fields?.length || 0);
+                const isActionLoading = actionLoadingId === prod.id;
 
-                  return (
-                    <tr
-                      key={prod.id}
-                      className="hover:bg-slate-50/80 transition-colors group"
-                    >
-                      {/* Trend Star Button */}
-                      <td className="py-4 px-4 align-middle text-center">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleFeatured(prod.id)}
-                          disabled={isActionLoading}
-                          title={prod.isFeatured ? 'Trending on Home (Click to remove)' : 'Feature as Trending on Home Page'}
-                          className={`w-8 h-8 mx-auto rounded-xl flex items-center justify-center transition-all cursor-pointer border ${
-                            prod.isFeatured
-                              ? 'bg-amber-100 text-amber-700 border-amber-300 shadow-2xs hover:scale-105'
-                              : 'bg-white text-slate-300 border-slate-200 hover:text-amber-500 hover:border-amber-300'
-                          }`}
-                        >
-                          {prod.isFeatured ? (
-                            <RiStarFill className="w-4 h-4 text-amber-500" />
-                          ) : (
-                            <RiStarLine className="w-4 h-4" />
-                          )}
-                        </button>
-                      </td>
-
-                      {/* Product Thumbnail + Name + Slug */}
-                      <td className="py-4 px-4 align-middle">
-                        <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200/80 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs group-hover:border-slate-300 transition-colors">
-                            {primaryImg ? (
-                              <img
-                                src={resolveImageUrl(primaryImg.url)}
-                                alt={prod.name}
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                              />
-                            ) : (
-                              <span className="text-[10px] text-slate-400 font-semibold font-mono">NO IMG</span>
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="font-bold text-slate-900 group-hover:text-amber-700 transition-colors truncate text-[13px]">
-                              <Link href={`/admin/products/${prod.id}`} title={prod.name}>
-                                {prod.name}
-                              </Link>
-                            </div>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              <span className="text-[11px] text-slate-400 font-mono truncate" title={`/${prod.slug}`}>
-                                /{prod.slug}
-                              </span>
-                              <Link
-                                href={`/products/${prod.slug}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                title="Open live storefront product page in new tab"
-                                className="text-slate-400 hover:text-amber-600 transition-colors p-0.5"
-                              >
-                                <RiExternalLinkLine className="w-3 h-3" />
-                              </Link>
-                              {prod.keyPoints && prod.keyPoints.length > 0 && (
-                                <span className="text-[10px] text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded font-medium border border-emerald-200/60 hidden sm:inline-block">
-                                  {prod.keyPoints.length} points
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* SKU */}
-                      <td className="py-4 px-4 align-middle">
-                        <span className="inline-block px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 rounded-lg font-mono text-[11px] font-semibold tracking-tight">
-                          {prod.sku || 'NO-SKU'}
-                        </span>
-                      </td>
-
-                      {/* Category */}
-                      <td className="py-4 px-4 align-middle">
-                        <span className="inline-flex items-center gap-1.5 text-slate-700 text-xs font-medium">
-                          <RiFolder2Line className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="truncate max-w-[140px]" title={prod.category?.name || 'Unassigned'}>
-                            {prod.category?.name || 'Unassigned'}
-                          </span>
-                        </span>
-                      </td>
-
-                      {/* Option Groups Count */}
-                      <td className="py-4 px-4 align-middle whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${
-                            groupsCount > 0
-                              ? 'bg-amber-50 text-amber-900 border-amber-200/80'
-                              : 'bg-slate-50 text-slate-500 border-slate-200'
-                          }`}
-                        >
-                          <RiStackLine className="w-3.5 h-3.5 text-amber-600" />
-                          {groupsCount} {groupsCount === 1 ? 'group' : 'groups'}
-                        </span>
-                      </td>
-
-                      {/* Base Price */}
-                      <td className="py-4 px-4 align-middle font-mono font-bold text-slate-900 text-[13px] whitespace-nowrap">
-                        {formatCurrency(Number(prod.basePrice))}
-                      </td>
-
-                      {/* STATUS (Clean, dedicated column with direct status switcher) */}
-                      <td className="py-4 px-4 align-middle whitespace-nowrap">
-                        <div className="relative inline-block">
-                          <select
-                            value={prod.status}
-                            disabled={isActionLoading}
-                            onChange={(e) => handleUpdateStatus(prod.id, e.target.value as any)}
-                            className={`appearance-none text-xs font-bold pl-6 pr-6 py-1.5 rounded-xl border transition-all cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-amber-500/20 ${
-                              prod.status === 'PUBLISHED'
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100/70'
-                                : prod.status === 'DRAFT'
-                                ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100/70'
-                                : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200/70'
-                            }`}
-                          >
-                            <option value="PUBLISHED">Published</option>
-                            <option value="DRAFT">Draft</option>
-                            <option value="ARCHIVED">Archived</option>
-                          </select>
-
-                          {/* Status Dot Indicator */}
-                          <span
-                            className={`absolute left-2.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full pointer-events-none ${
-                              prod.status === 'PUBLISHED'
-                                ? 'bg-emerald-500 ring-2 ring-emerald-200'
-                                : prod.status === 'DRAFT'
-                                ? 'bg-amber-500 ring-2 ring-amber-200'
-                                : 'bg-slate-400'
-                            }`}
+                return (
+                  <div
+                    key={prod.id}
+                    className="p-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs space-y-2 hover:border-slate-300 transition"
+                  >
+                    {/* Top Row: Thumbnail + Title & Price + SKU/Category + Star */}
+                    <div className="flex items-center gap-2.5">
+                      {/* Compact Thumbnail (40x40) */}
+                      <div className="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200/80 overflow-hidden shrink-0 flex items-center justify-center">
+                        {primaryImg ? (
+                          <img
+                            src={resolveImageUrl(primaryImg.url)}
+                            alt={prod.name}
+                            className="w-full h-full object-cover"
                           />
+                        ) : (
+                          <span className="text-[9px] text-slate-400 font-bold font-mono">NO IMG</span>
+                        )}
+                      </div>
 
-                          {/* Dropdown Chevron */}
-                          <RiArrowDownSLine className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none opacity-60" />
-                        </div>
-                      </td>
-
-                      {/* STUDIO & ACTIONS */}
-                      <td className="py-4 px-4 text-right align-middle pr-6">
-                        <div className="flex items-center justify-end gap-1.5 font-sans whitespace-nowrap">
-                          {/* Primary Studio Button */}
+                      {/* Main Title, Price & Meta */}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1.5">
                           <Link
                             href={`/admin/products/${prod.id}`}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFED00] hover:bg-[#F2E100] text-slate-950 border border-amber-300 font-bold text-xs shadow-2xs transition active:scale-95"
-                            title="Open in Setup Studio"
+                            className="font-bold text-slate-900 text-xs hover:text-amber-700 transition-colors truncate leading-tight"
+                            title={prod.name}
                           >
-                            <RiSettings4Line className="w-3.5 h-3.5" />
-                            <span>Studio</span>
+                            {prod.name}
                           </Link>
+                          <span className="font-mono font-black text-slate-950 text-xs shrink-0">
+                            {formatCurrency(Number(prod.basePrice))}
+                          </span>
+                        </div>
 
-                          {/* Quick Storefront View */}
+                        <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-slate-500">
+                          <span className="px-1.5 py-0.2 bg-slate-100 text-slate-700 border border-slate-200 rounded font-mono text-[9px] font-semibold shrink-0">
+                            {prod.sku || 'NO-SKU'}
+                          </span>
+                          <span className="truncate max-w-[100px] text-slate-500">
+                            {prod.category?.name || 'Unassigned'}
+                          </span>
+                          {groupsCount > 0 && (
+                            <span className="text-[9px] text-amber-800 bg-amber-50 border border-amber-200 px-1 rounded font-semibold shrink-0">
+                              {groupsCount} {groupsCount === 1 ? 'grp' : 'grps'}
+                            </span>
+                          )}
                           <Link
                             href={`/products/${prod.slug}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="p-1.5 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-200 transition-colors"
+                            className="text-slate-400 hover:text-amber-600 shrink-0 ml-auto p-0.5"
                             title="Preview on Storefront"
                           >
-                            <RiEyeLine className="w-4 h-4" />
+                            <RiExternalLinkLine className="w-3 h-3" />
                           </Link>
-
-                          {/* Quick Edit Modal */}
-                          <button
-                            type="button"
-                            onClick={() => handleOpenQuickEdit(prod)}
-                            className="p-1.5 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-200 transition-colors cursor-pointer"
-                            title="Quick Edit basics"
-                          >
-                            <RiEditLine className="w-4 h-4" />
-                          </button>
-
-                          {/* Duplicate */}
-                          <button
-                            type="button"
-                            onClick={() => handleDuplicate(prod.id)}
-                            disabled={isActionLoading}
-                            className="p-1.5 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-200 transition-colors cursor-pointer disabled:opacity-40"
-                            title="Duplicate Product"
-                          >
-                            <RiFileCopyLine className="w-4 h-4" />
-                          </button>
-
-                          {/* Delete */}
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(prod.id, prod.name)}
-                            disabled={isActionLoading}
-                            className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer disabled:opacity-40"
-                            title="Delete Product"
-                          >
-                            <RiDeleteBin7Line className="w-4 h-4" />
-                          </button>
                         </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </div>
+
+                      {/* Star / Trending quick toggle */}
+                      <button
+                        type="button"
+                        onClick={() => handleToggleFeatured(prod.id)}
+                        disabled={isActionLoading}
+                        title={prod.isFeatured ? 'Trending' : 'Feature as Trending'}
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-all cursor-pointer ${prod.isFeatured
+                            ? 'bg-amber-100 text-amber-600 border-amber-300 shadow-2xs'
+                            : 'bg-white text-slate-300 border-slate-200 hover:text-amber-500'
+                          }`}
+                      >
+                        {prod.isFeatured ? (
+                          <RiStarFill className="w-3.5 h-3.5 text-amber-500" />
+                        ) : (
+                          <RiStarLine className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Bottom Row: Status Selector & Action Buttons */}
+                    <div className="flex items-center justify-between gap-1.5 pt-1.5 border-t border-slate-100">
+                      {/* Compact Status Selector */}
+                      <div className="relative inline-block">
+                        <select
+                          value={prod.status}
+                          disabled={isActionLoading}
+                          onChange={(e) => handleUpdateStatus(prod.id, e.target.value as any)}
+                          className={`appearance-none text-[10px] font-bold pl-4 pr-4 py-1 rounded-md border transition-all cursor-pointer ${prod.status === 'PUBLISHED'
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                              : prod.status === 'DRAFT'
+                                ? 'bg-amber-50 text-amber-800 border-amber-300'
+                                : 'bg-slate-100 text-slate-700 border-slate-300'
+                            }`}
+                        >
+                          <option value="PUBLISHED">Published</option>
+                          <option value="DRAFT">Draft</option>
+                          <option value="ARCHIVED">Archived</option>
+                        </select>
+                        <span
+                          className={`absolute left-1.5 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full pointer-events-none ${prod.status === 'PUBLISHED'
+                              ? 'bg-emerald-500'
+                              : prod.status === 'DRAFT'
+                                ? 'bg-amber-500'
+                                : 'bg-slate-400'
+                            }`}
+                        />
+                      </div>
+
+                      {/* Action Buttons: Studio + Edit + Clone + Delete */}
+                      <div className="flex items-center gap-1 ml-auto">
+                        <Link
+                          href={`/admin/products/${prod.id}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#FFED00] hover:bg-[#F2E100] text-slate-950 border border-amber-300 font-bold text-[11px]"
+                        >
+                          <RiSettings4Line className="w-3 h-3" />
+                          <span>Studio</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenQuickEdit(prod)}
+                          className="p-1 rounded-md text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition cursor-pointer"
+                          title="Quick Edit"
+                        >
+                          <RiEditLine className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDuplicate(prod.id)}
+                          disabled={isActionLoading}
+                          className="p-1 rounded-md text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition cursor-pointer disabled:opacity-40"
+                          title="Duplicate"
+                        >
+                          <RiFileCopyLine className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(prod.id, prod.name)}
+                          disabled={isActionLoading}
+                          className="p-1 rounded-md text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer disabled:opacity-40"
+                          title="Delete"
+                        >
+                          <RiDeleteBin7Line className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop & Tablet Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse min-w-[850px]">
+                <thead>
+                  <tr className="bg-slate-50/90 text-[11px] text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+                    <th scope="col" className="py-3.5 px-4 w-[60px] text-center">
+                      Trend
+                    </th>
+                    <th scope="col" className="py-3.5 px-4 min-w-[280px]">
+                      Product
+                    </th>
+                    <th scope="col" className="py-3.5 px-4 min-w-[120px]">
+                      SKU
+                    </th>
+                    <th scope="col" className="py-3.5 px-4 min-w-[140px]">
+                      Category
+                    </th>
+                    <th scope="col" className="py-3.5 px-4 min-w-[120px]">
+                      Option Groups
+                    </th>
+                    <th scope="col" className="py-3.5 px-4 min-w-[110px]">
+                      Base Price
+                    </th>
+                    <th scope="col" className="py-3.5 px-4 min-w-[150px]">
+                      Status
+                    </th>
+                    <th scope="col" className="py-3.5 px-4 min-w-[200px] text-right pr-6">
+                      Studio & Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredProducts.map((prod) => {
+                    const primaryImg = prod.images?.find((img) => img.isPrimary) || prod.images?.[0];
+                    const groupsCount = prod.optionGroups?.length ?? (prod.fields?.length || 0);
+                    const isActionLoading = actionLoadingId === prod.id;
+
+                    return (
+                      <tr
+                        key={prod.id}
+                        className="hover:bg-slate-50/80 transition-colors group"
+                      >
+                        {/* Trend Star Button */}
+                        <td className="py-4 px-4 align-middle text-center">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFeatured(prod.id)}
+                            disabled={isActionLoading}
+                            title={prod.isFeatured ? 'Trending on Home (Click to remove)' : 'Feature as Trending on Home Page'}
+                            className={`w-8 h-8 mx-auto rounded-xl flex items-center justify-center transition-all cursor-pointer border ${prod.isFeatured
+                                ? 'bg-amber-100 text-amber-700 border-amber-300 shadow-2xs hover:scale-105'
+                                : 'bg-white text-slate-300 border-slate-200 hover:text-amber-500 hover:border-amber-300'
+                              }`}
+                          >
+                            {prod.isFeatured ? (
+                              <RiStarFill className="w-4 h-4 text-amber-500" />
+                            ) : (
+                              <RiStarLine className="w-4 h-4" />
+                            )}
+                          </button>
+                        </td>
+
+                        {/* Product Thumbnail + Name + Slug */}
+                        <td className="py-4 px-4 align-middle">
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200/80 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs group-hover:border-slate-300 transition-colors">
+                              {primaryImg ? (
+                                <img
+                                  src={resolveImageUrl(primaryImg.url)}
+                                  alt={prod.name}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                />
+                              ) : (
+                                <span className="text-[10px] text-slate-400 font-semibold font-mono">NO IMG</span>
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="font-bold text-slate-900 group-hover:text-amber-700 transition-colors truncate text-[13px]">
+                                <Link href={`/admin/products/${prod.id}`} title={prod.name}>
+                                  {prod.name}
+                                </Link>
+                              </div>
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <span className="text-[11px] text-slate-400 font-mono truncate" title={`/${prod.slug}`}>
+                                  /{prod.slug}
+                                </span>
+                                <Link
+                                  href={`/products/${prod.slug}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  title="Open live storefront product page in new tab"
+                                  className="text-slate-400 hover:text-amber-600 transition-colors p-0.5"
+                                >
+                                  <RiExternalLinkLine className="w-3 h-3" />
+                                </Link>
+                                {prod.keyPoints && prod.keyPoints.length > 0 && (
+                                  <span className="text-[10px] text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded font-medium border border-emerald-200/60 hidden sm:inline-block">
+                                    {prod.keyPoints.length} points
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* SKU */}
+                        <td className="py-4 px-4 align-middle">
+                          <span className="inline-block px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 rounded-lg font-mono text-[11px] font-semibold tracking-tight">
+                            {prod.sku || 'NO-SKU'}
+                          </span>
+                        </td>
+
+                        {/* Category */}
+                        <td className="py-4 px-4 align-middle">
+                          <span className="inline-flex items-center gap-1.5 text-slate-700 text-xs font-medium">
+                            <RiFolder2Line className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span className="truncate max-w-[140px]" title={prod.category?.name || 'Unassigned'}>
+                              {prod.category?.name || 'Unassigned'}
+                            </span>
+                          </span>
+                        </td>
+
+                        {/* Option Groups Count */}
+                        <td className="py-4 px-4 align-middle whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${groupsCount > 0
+                                ? 'bg-amber-50 text-amber-900 border-amber-200/80'
+                                : 'bg-slate-50 text-slate-500 border-slate-200'
+                              }`}
+                          >
+                            <RiStackLine className="w-3.5 h-3.5 text-amber-600" />
+                            {groupsCount} {groupsCount === 1 ? 'group' : 'groups'}
+                          </span>
+                        </td>
+
+                        {/* Base Price */}
+                        <td className="py-4 px-4 align-middle font-mono font-bold text-slate-900 text-[13px] whitespace-nowrap">
+                          {formatCurrency(Number(prod.basePrice))}
+                        </td>
+
+                        {/* STATUS (Clean, dedicated column with direct status switcher) */}
+                        <td className="py-4 px-4 align-middle whitespace-nowrap">
+                          <div className="relative inline-block">
+                            <select
+                              value={prod.status}
+                              disabled={isActionLoading}
+                              onChange={(e) => handleUpdateStatus(prod.id, e.target.value as any)}
+                              className={`appearance-none text-xs font-bold pl-6 pr-6 py-1.5 rounded-xl border transition-all cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-amber-500/20 ${prod.status === 'PUBLISHED'
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100/70'
+                                  : prod.status === 'DRAFT'
+                                    ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100/70'
+                                    : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200/70'
+                                }`}
+                            >
+                              <option value="PUBLISHED">Published</option>
+                              <option value="DRAFT">Draft</option>
+                              <option value="ARCHIVED">Archived</option>
+                            </select>
+
+                            {/* Status Dot Indicator */}
+                            <span
+                              className={`absolute left-2.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full pointer-events-none ${prod.status === 'PUBLISHED'
+                                  ? 'bg-emerald-500 ring-2 ring-emerald-200'
+                                  : prod.status === 'DRAFT'
+                                    ? 'bg-amber-500 ring-2 ring-amber-200'
+                                    : 'bg-slate-400'
+                                }`}
+                            />
+
+                            {/* Dropdown Chevron */}
+                            <RiArrowDownSLine className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none opacity-60" />
+                          </div>
+                        </td>
+
+                        {/* STUDIO & ACTIONS */}
+                        <td className="py-4 px-4 text-right align-middle pr-6">
+                          <div className="flex items-center justify-end gap-1.5 font-sans whitespace-nowrap">
+                            {/* Primary Studio Button */}
+                            <Link
+                              href={`/admin/products/${prod.id}`}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFED00] hover:bg-[#F2E100] text-slate-950 border border-amber-300 font-bold text-xs shadow-2xs transition active:scale-95"
+                              title="Open in Setup Studio"
+                            >
+                              <RiSettings4Line className="w-3.5 h-3.5" />
+                              <span>Studio</span>
+                            </Link>
+
+                            {/* Quick Storefront View */}
+                            <Link
+                              href={`/products/${prod.slug}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="p-1.5 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-200 transition-colors"
+                              title="Preview on Storefront"
+                            >
+                              <RiEyeLine className="w-4 h-4" />
+                            </Link>
+
+                            {/* Quick Edit Modal */}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenQuickEdit(prod)}
+                              className="p-1.5 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-200 transition-colors cursor-pointer"
+                              title="Quick Edit basics"
+                            >
+                              <RiEditLine className="w-4 h-4" />
+                            </button>
+
+                            {/* Duplicate */}
+                            <button
+                              type="button"
+                              onClick={() => handleDuplicate(prod.id)}
+                              disabled={isActionLoading}
+                              className="p-1.5 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-200 transition-colors cursor-pointer disabled:opacity-40"
+                              title="Duplicate Product"
+                            >
+                              <RiFileCopyLine className="w-4 h-4" />
+                            </button>
+
+                            {/* Delete */}
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(prod.id, prod.name)}
+                              disabled={isActionLoading}
+                              className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer disabled:opacity-40"
+                              title="Delete Product"
+                            >
+                              <RiDeleteBin7Line className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
+      </>
+      )}
 
       {/* Quick Edit Modal */}
       {viewingProduct && (
@@ -837,15 +986,15 @@ export default function AdminProductsPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-slate-200">
               <Link
                 href={`/admin/products/${viewingProduct.id}`}
-                className="text-amber-800 hover:text-amber-900 hover:underline inline-flex items-center gap-1 font-bold text-xs"
+                className="text-amber-800 hover:text-amber-900 hover:underline inline-flex items-center justify-center sm:justify-start gap-1 font-bold text-xs"
               >
                 Open in Full Setup Studio <RiArrowRightLine className="w-3.5 h-3.5" />
               </Link>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 justify-end">
                 <Button variant="outline" size="sm" onClick={() => setViewingProduct(null)}>
                   Cancel
                 </Button>

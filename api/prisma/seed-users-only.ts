@@ -1,5 +1,4 @@
-import { PrismaClient, Department } from '@prisma/client';
-import { UserRole } from '../src/common/types/roles';
+import { PrismaClient, Department, UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import * as path from 'path';
 import * as dotenv from 'dotenv';
@@ -46,7 +45,15 @@ async function main() {
   const salt = await bcrypt.genSalt(10);
   const defaultPasswordHash = await bcrypt.hash('Admin@12345', salt);
 
-  const staffMembers = [
+  interface StaffMemberSeedItem {
+    email: string;
+    fullName: string;
+    role: any;
+    department: any;
+    phone?: string;
+  }
+
+  const staffMembers: StaffMemberSeedItem[] = [
     {
       email: 'admin@printbazzar.com',
       fullName: 'Vikram Mehta (Operations Director)',
@@ -154,8 +161,8 @@ async function main() {
       where: { email: s.email },
       update: {
         fullName: s.fullName,
-        role: s.role,
-        department: s.department,
+        role: s.role as any,
+        department: s.department as any,
         phone: s.phone || '+919800000000',
         isActive: true,
       },
@@ -164,8 +171,8 @@ async function main() {
         passwordHash: defaultPasswordHash,
         fullName: s.fullName,
         phone: s.phone || '+919800000000',
-        role: s.role,
-        department: s.department,
+        role: s.role as any,
+        department: s.department as any,
         isActive: true,
       },
     });

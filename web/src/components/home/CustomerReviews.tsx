@@ -166,15 +166,21 @@ export function CustomerReviews() {
   return (
     <section
       aria-label="Google Customer Reviews"
-      className="bg-white py-12 sm:py-16 lg:py-20 border-b border-neutral-200/70 w-full max-w-full overflow-hidden"
+      className="bg-white py-6 sm:py-8 lg:py-10 border-b border-neutral-200/70 w-full max-w-full overflow-hidden font-sans"
     >
       {/* Strictly Boxed Container (max-w-7xl, not full width) */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header: Title + Google Verified Rating badge on Left, 'View all reviews' on Right */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
           <div>
+            <span
+              className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase block mb-1 font-sans"
+              style={{ color: '#F2E100' }}
+            >
+              TESTIMONIALS
+            </span>
             <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-              <h2 className="text-xl sm:text-2xl lg:text-[26px] font-bold text-neutral-900 tracking-tight font-sans">
+              <h2 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-neutral-900 tracking-tight font-sans">
                 What Our Customers Say
               </h2>
               {/* Official Google Rating Pill */}
@@ -183,13 +189,13 @@ export function CustomerReviews() {
                 target="_blank"
                 rel="noopener noreferrer"
                 title="View verified 4.9/5.0 reviews for Print Bazzar on Google"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200/90 text-[11px] font-semibold text-neutral-800 transition-colors cursor-pointer border border-neutral-200/60"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200/90 text-[11px] font-semibold text-neutral-800 transition-colors cursor-pointer border border-neutral-200/60 font-sans"
               >
                 <GoogleGIcon className="w-3.5 h-3.5" />
                 <span>4.9 / 5.0 Rating</span>
               </a>
             </div>
-            <p className="text-xs sm:text-sm text-neutral-500 font-medium mt-1 font-sans">
+            <p className="text-xs sm:text-sm text-neutral-500 mt-1 max-w-2xl font-sans leading-relaxed">
               Real people. Real experiences. Verified on Google.
             </p>
           </div>
@@ -199,7 +205,7 @@ export function CustomerReviews() {
             href={GOOGLE_REVIEW_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-neutral-700 hover:text-black transition-colors self-start sm:self-auto"
+            className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-neutral-700 hover:text-black transition-colors self-start sm:self-auto font-sans"
           >
             <span>View all reviews</span>
             <ExternalLink className="w-3.5 h-3.5 stroke-[2] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

@@ -926,22 +926,22 @@ export function StudioTabRules({
       {/* ===================================================================== */}
       {/* 1. TOP HEADER & STUDIO CONTROLS                                       */}
       {/* ===================================================================== */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider font-display">
-              Option Dependencies & Conditional Rules
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h3 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wider font-display">
+              Option Dependencies &amp; Conditional Rules
             </h3>
-            <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-900 border border-amber-300">
+            <span className="text-[11px] sm:text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-900 border border-amber-300">
               {ruleStats.active} of {ruleStats.total} Rules Active
             </span>
           </div>
-          <p className="text-xs text-slate-500 max-w-2xl leading-relaxed">
+          <p className="text-[11px] sm:text-xs text-slate-500 max-w-2xl leading-relaxed">
             Guide customers seamlessly by defining when choices appear, restrict unavailable materials, enforce mandatory fields, or apply dynamic charges without manual code.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap shrink-0">
           <button
             type="button"
             onClick={() => setIsSandboxOpen(!isSandboxOpen)}

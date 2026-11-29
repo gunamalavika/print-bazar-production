@@ -32,6 +32,7 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  Layers,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import {
@@ -518,54 +519,181 @@ export default function AdminSiteSettingsPage() {
     (item) => item.isActive && item.text?.trim()
   );
 
+  // ───────────────────────────────────────────────────────────────────────────
+  // CATEGORIES FOR HOME PAGE SHOWCASE (Admin & OE Control)
+  // ───────────────────────────────────────────────────────────────────────────
+  const [availableCategories, setAvailableCategories] = useState<
+    Array<{ id: string; name: string; slug: string; description?: string }>
+  >([
+    {
+      id: 'visiting-cards',
+      name: 'Visiting Cards & Stationery',
+      slug: 'visiting-cards',
+      description: 'Corporate business cards, velvet touch, raised spot UV, and luxury metallic finishes.',
+    },
+    {
+      id: 'packaging',
+      name: 'Packaging & Rigid Boxes',
+      slug: 'packaging',
+      description: 'Luxury rigid presentation boxes, mono cartons, corrugated shippers, and custom inserts.',
+    },
+    {
+      id: 'signs-banners',
+      name: 'Signs & Banners',
+      slug: 'signs-banners',
+      description: 'Roll-up luxury standees, vinyl banners, acrylic signs, and promotional backdrops.',
+    },
+    {
+      id: 'marketing-materials',
+      name: 'Marketing Materials',
+      slug: 'marketing-materials',
+      description: 'Flyers, brochures, catalogues, folded leaflets, and direct mail inserts.',
+    },
+  ]);
+
+  useEffect(() => {
+    let isMounted = true;
+    api
+      .getCategories()
+      .then((cats) => {
+        if (!isMounted || !Array.isArray(cats)) return;
+        // Filter ONLY top-level main categories (!parentId)
+        const main = cats
+          .filter((c) => !c.parentId && c.isActive !== false)
+          .map((c) => ({
+            id: c.id,
+            name: c.name,
+            slug: c.slug,
+            description: c.description || '',
+          }));
+
+        if (main.length > 0) {
+          // Merge deduplicated slugs
+          const seen = new Set<string>();
+          const deduped: Array<{ id: string; name: string; slug: string; description?: string }> = [];
+          for (const item of main) {
+            if (!seen.has(item.slug)) {
+              seen.add(item.slug);
+              deduped.push(item);
+            }
+          }
+          setAvailableCategories(deduped);
+        }
+      })
+      .catch((err) => {
+        console.warn('Notice: Using default main categories for showcase settings:', err);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const handleToggleCategoryVisibility = (slug: string) => {
+    setSettings((prev) => {
+      const currentList = Array.isArray(prev.homeVisibleCategorySlugs)
+        ? prev.homeVisibleCategorySlugs
+        : ['visiting-cards', 'business-cards', 'packaging', 'signs-banners', 'marketing-materials'];
+      const isVisible = currentList.includes(slug);
+      let updated: string[];
+      if (isVisible) {
+        updated = currentList.filter(
+          (s) => s !== slug && (slug !== 'visiting-cards' || s !== 'business-cards')
+        );
+      } else {
+        updated = [...currentList, slug];
+        if (slug === 'visiting-cards' && !updated.includes('business-cards')) {
+          updated.push('business-cards');
+        }
+      }
+      return {
+        ...prev,
+        homeVisibleCategorySlugs: updated,
+      };
+    });
+  };
+
+  const handleSelectAllCategories = () => {
+    const allSlugs = availableCategories.map((c) => c.slug);
+    if (allSlugs.includes('visiting-cards') && !allSlugs.includes('business-cards')) {
+      allSlugs.push('business-cards');
+    }
+    setSettings((prev) => ({
+      ...prev,
+      homeVisibleCategorySlugs: allSlugs,
+    }));
+  };
+
+  const handleHideAllCategories = () => {
+    setSettings((prev) => ({
+      ...prev,
+      homeVisibleCategorySlugs: [],
+    }));
+  };
+
+  const handleResetDefaultCategories = () => {
+    setSettings((prev) => ({
+      ...prev,
+      homeVisibleCategorySlugs: [
+        'visiting-cards',
+        'business-cards',
+        'packaging',
+        'signs-banners',
+        'marketing-materials',
+      ],
+    }));
+  };
+
   return (
     <div className="space-y-6 pb-12">
       {/* 1. Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 bg-white p-5 rounded-xl border shadow-xs">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200 bg-white p-4 sm:p-5 rounded-xl border shadow-xs">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-mono font-bold text-slate-500 uppercase tracking-wider">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-sans font-bold text-slate-500 uppercase tracking-wider">
             <span className="px-2 py-0.5 rounded bg-[#FFED00] text-black border border-black/20">
               PLANT GOVERNANCE & ROLES
             </span>
             <span>•</span>
             <span className="text-slate-900">STOREFRONT SITE SETTINGS</span>
           </div>
-          <h1 className="text-[22px] sm:text-[26px] font-bold text-slate-900 tracking-tight leading-tight mt-1.5">
+          <h1 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-slate-900 tracking-tight leading-tight mt-1.5 break-words font-sans">
             Site Settings — Home Hero & Header Marquee
           </h1>
-          <p className="text-[13px] text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed font-sans">
             Upload and manage the Home Page Hero Section image(s) and customize the Header Marquee announcement points. Changes replicate live on the storefront.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <Link
-            href="/"
-            target="_blank"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs transition shadow-2xs"
-          >
-            <Eye className="h-3.5 w-3.5" />
-            <span>View Live Home Page</span>
-            <ExternalLink className="h-3 w-3 text-slate-400" />
-          </Link>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5 shrink-0 w-full lg:w-auto">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
+            <Link
+              href="/"
+              target="_blank"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs transition shadow-2xs text-center"
+            >
+              <Eye className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Live Store</span>
+              <ExternalLink className="h-3 w-3 text-slate-400 shrink-0" />
+            </Link>
 
-          <button
-            type="button"
-            onClick={handleResetDefaults}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 font-semibold text-xs transition cursor-pointer"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset Defaults</span>
-          </button>
+            <button
+              type="button"
+              onClick={handleResetDefaults}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 font-semibold text-xs transition cursor-pointer text-center"
+            >
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Reset</span>
+            </button>
+          </div>
 
           <button
             type="button"
             onClick={() => handlePersist(settings)}
             disabled={isSaving}
-            className="inline-flex items-center gap-2 bg-[#FFED00] hover:bg-[#F2DE00] text-black font-bold text-xs px-4 py-2.5 rounded-lg border border-black/20 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#FFED00] hover:bg-[#F2DE00] text-black font-bold text-xs px-4 py-2.5 rounded-lg border border-black/20 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50"
           >
-            <Save className="h-4 w-4" />
-            <span>{isSaving ? 'PUBLISHING...' : 'SAVE & PUBLISH TO HOME PAGE'}</span>
+            <Save className="h-4 w-4 shrink-0" />
+            <span>{isSaving ? 'PUBLISHING...' : 'SAVE & PUBLISH'}</span>
           </button>
         </div>
       </div>
@@ -590,22 +718,22 @@ export default function AdminSiteSettingsPage() {
       {/* ═══════════════════════════════════════════════════════════════════════ */}
       {/* SECTION 1: HEADER MARQUEE ANNOUNCEMENT POINTS                          */}
       {/* ═══════════════════════════════════════════════════════════════════════ */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-5">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
           <div className="flex items-center gap-2.5">
             <div className="h-9 w-9 rounded-lg bg-[#FFED00] border border-black/15 flex items-center justify-center text-black shrink-0">
               <Megaphone className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900">
                 1. Header Marquee Points (Top Announcement Bar)
               </h2>
               <p className="text-xs text-slate-500">
-                Set the scrolling promotional points displayed at the very top of the storefront header (`TopMarqueeBar`).
+                Set scrolling promotional points displayed at the storefront header (`TopMarqueeBar`).
               </p>
             </div>
           </div>
-          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+          <span className="self-start sm:self-center text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
             {activeMarqueeList.length} Active Point{activeMarqueeList.length === 1 ? '' : 's'}
           </span>
         </div>
@@ -615,13 +743,13 @@ export default function AdminSiteSettingsPage() {
           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
             LIVE HEADER MARQUEE PREVIEW
           </span>
-          <div className="w-full bg-[#111111] text-white rounded-lg border border-neutral-800 overflow-hidden py-2 px-4">
+          <div className="w-full bg-[#111111] text-white rounded-lg border border-neutral-800 overflow-hidden py-2 px-3 sm:px-4">
             {activeMarqueeList.length === 0 ? (
               <p className="text-xs text-neutral-400 text-center font-mono">
                 No active marquee points — Top marquee bar will be hidden on the storefront.
               </p>
             ) : (
-              <div className="flex items-center gap-8 overflow-x-auto no-scrollbar">
+              <div className="flex items-center gap-6 sm:gap-8 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x">
                 {activeMarqueeList.map((item) => (
                   <div key={item.id} className="flex items-center gap-2 shrink-0">
                     {renderMarqueeIcon(item.icon)}
@@ -636,15 +764,15 @@ export default function AdminSiteSettingsPage() {
         </div>
 
         {/* Add New Marquee Point Bar */}
-        <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+        <div className="p-3.5 sm:p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
           <span className="text-xs font-bold text-slate-800 block">
             Add New Header Marquee Point
           </span>
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5">
             <select
               value={newMarqueeIcon}
               onChange={(e) => setNewMarqueeIcon(e.target.value as MarqueeIconType)}
-              className="h-10 px-3 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+              className="h-10 px-3 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#FFED00] shrink-0"
             >
               {ICON_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -663,8 +791,8 @@ export default function AdminSiteSettingsPage() {
                   handleAddMarqueeItem();
                 }
               }}
-              placeholder="e.g., Free Shipping on Orders Over ₹999 • Same-Day Dispatch Available"
-              className="flex-1 h-10 px-3.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+              placeholder="e.g. Free Shipping on Orders Over ₹999 • Same-Day Dispatch Available"
+              className="flex-1 min-w-0 h-10 px-3.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
             />
 
             <button
@@ -684,14 +812,14 @@ export default function AdminSiteSettingsPage() {
           {(settings.marqueeItems || []).map((item, idx) => (
             <div
               key={item.id}
-              className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${
+              className={`p-3 sm:p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 transition ${
                 item.isActive
                   ? 'bg-white border-slate-200 shadow-2xs'
                   : 'bg-slate-50 border-slate-200/70 opacity-60'
               }`}
             >
-              <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                <span className="w-6 h-6 rounded-full bg-slate-900 text-[#FFED00] flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-2 sm:gap-2.5 flex-1 min-w-0 w-full">
+                <span className="w-7 h-7 rounded-full bg-slate-900 text-[#FFED00] flex items-center justify-center shrink-0">
                   {renderMarqueeIcon(item.icon)}
                 </span>
 
@@ -702,7 +830,7 @@ export default function AdminSiteSettingsPage() {
                       icon: e.target.value as MarqueeIconType,
                     })
                   }
-                  className="h-9 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+                  className="h-9 px-2 sm:px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#FFED00] shrink-0 max-w-[120px] sm:max-w-none"
                 >
                   {ICON_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -717,52 +845,56 @@ export default function AdminSiteSettingsPage() {
                   onChange={(e) =>
                     handleUpdateMarqueeItem(item.id, { text: e.target.value })
                   }
-                  className="flex-1 h-9 px-3 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FFED00] min-w-0"
+                  className="flex-1 min-w-0 h-9 px-2.5 sm:px-3 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
                 />
               </div>
 
-              <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
-                <button
-                  type="button"
-                  onClick={() => handleMoveMarqueeItem(idx, 'up')}
-                  disabled={idx === 0}
-                  title="Move up"
-                  className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-                >
-                  <ArrowUp className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleMoveMarqueeItem(idx, 'down')}
-                  disabled={idx === (settings.marqueeItems?.length || 0) - 1}
-                  title="Move down"
-                  className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-                >
-                  <ArrowDown className="h-3.5 w-3.5" />
-                </button>
+              <div className="flex items-center justify-between sm:justify-end gap-1.5 w-full sm:w-auto pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleMoveMarqueeItem(idx, 'up')}
+                    disabled={idx === 0}
+                    title="Move up"
+                    className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleMoveMarqueeItem(idx, 'down')}
+                    disabled={idx === (settings.marqueeItems?.length || 0) - 1}
+                    title="Move down"
+                    className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleUpdateMarqueeItem(item.id, { isActive: !item.isActive })
-                  }
-                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                    item.isActive
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                      : 'bg-slate-100 text-slate-500 border-slate-200'
-                  }`}
-                >
-                  {item.isActive ? 'Active' : 'Hidden'}
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleUpdateMarqueeItem(item.id, { isActive: !item.isActive })
+                    }
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                      item.isActive
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : 'bg-slate-100 text-slate-500 border-slate-200'
+                    }`}
+                  >
+                    {item.isActive ? 'Active' : 'Hidden'}
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleDeleteMarqueeItem(item.id)}
-                  title="Remove marquee point"
-                  className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteMarqueeItem(item.id)}
+                    title="Remove marquee point"
+                    className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           ))}
@@ -772,14 +904,14 @@ export default function AdminSiteSettingsPage() {
       {/* ═══════════════════════════════════════════════════════════════════════ */}
       {/* SECTION 2: HOME PAGE FULL-WIDTH HERO BANNER IMAGE                      */}
       {/* ═══════════════════════════════════════════════════════════════════════ */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-6">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-4">
           <div className="flex items-center gap-2.5">
             <div className="h-9 w-9 rounded-lg bg-[#FFED00] border border-black/15 flex items-center justify-center text-black shrink-0">
               <ImageIcon className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900">
                 2. Home Page Full-Width Hero Banner Image, Text & Buttons
               </h2>
               <p className="text-xs text-slate-500">
@@ -789,7 +921,7 @@ export default function AdminSiteSettingsPage() {
           </div>
 
           {/* 2-Button Mode Selector: Just Banner Only vs Banner + Text & Buttons */}
-          <div className="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1 self-start lg:self-center">
+          <div className="grid grid-cols-1 sm:grid-cols-2 w-full lg:w-auto bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1 self-start lg:self-center">
             <button
               type="button"
               onClick={() =>
@@ -798,7 +930,7 @@ export default function AdminSiteSettingsPage() {
                   showHeroTextOverlay: false,
                 })
               }
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+              className={`px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer text-center ${
                 settings.showHeroTextOverlay === false
                   ? 'bg-slate-900 text-[#FFED00] shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -814,7 +946,7 @@ export default function AdminSiteSettingsPage() {
                   showHeroTextOverlay: true,
                 })
               }
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+              className={`px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer text-center ${
                 settings.showHeroTextOverlay !== false
                   ? 'bg-[#FFED00] text-black border border-black/15 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -826,46 +958,46 @@ export default function AdminSiteSettingsPage() {
         </div>
 
         {/* Mobile Responsive Strategy Control Card */}
-        <div className="p-4 rounded-xl bg-gradient-to-r from-amber-50/70 via-yellow-50/40 to-slate-50 border border-amber-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="p-3.5 sm:p-4 rounded-xl bg-gradient-to-r from-amber-50/70 via-yellow-50/40 to-slate-50 border border-amber-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Smartphone className="h-4 w-4 text-amber-700" />
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <Smartphone className="h-4 w-4 text-amber-700 shrink-0" />
               <span className="text-xs font-bold font-mono uppercase text-slate-900">
                 Mobile Responsiveness & Banner Strategy
               </span>
               <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-mono font-bold">
-                {settings.mobileBannerMode === 'single' ? 'SINGLE BANNER (AUTO-SCALED)' : 'SEPARATE MOBILE BANNERS'}
+                {settings.mobileBannerMode === 'single' ? 'SINGLE BANNER' : 'SEPARATE MOBILE BANNERS'}
               </span>
             </div>
-            <p className="text-xs text-slate-600">
-              Decide whether to use a single banner automatically scaled for all devices, or upload dedicated mobile-optimized banners (e.g. 9:16 portrait or 1:1) per slide for smartphones.
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Decide whether to use a single banner automatically scaled for all devices, or upload dedicated mobile-optimized banners per slide for smartphones.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5 shrink-0 w-full md:w-auto">
             {/* Mode: Single banner vs Separate mobile banners */}
-            <div className="inline-flex items-center bg-white border border-slate-300 rounded-lg p-0.5 gap-0.5">
+            <div className="grid grid-cols-2 sm:flex sm:items-center bg-white border border-slate-300 rounded-lg p-0.5 gap-0.5">
               <button
                 type="button"
                 onClick={() => setSettings({ ...settings, mobileBannerMode: 'single' })}
-                className={`px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer text-center ${
                   settings.mobileBannerMode === 'single'
                     ? 'bg-slate-900 text-[#FFED00] shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Single Banner for Both
+                Single Banner
               </button>
               <button
                 type="button"
                 onClick={() => setSettings({ ...settings, mobileBannerMode: 'separate' })}
-                className={`px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer text-center ${
                   settings.mobileBannerMode !== 'single'
                     ? 'bg-[#FFED00] text-black border border-black/15 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Separate Mobile Banners
+                Separate Mobile
               </button>
             </div>
 
@@ -878,13 +1010,13 @@ export default function AdminSiteSettingsPage() {
                   hideHeroTextOnMobile: !settings.hideHeroTextOnMobile,
                 })
               }
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                 settings.hideHeroTextOnMobile
                   ? 'bg-slate-900 text-[#FFED00] border-slate-900 shadow-xs'
                   : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
               }`}
             >
-              <Eye className="h-3.5 w-3.5" />
+              <Eye className="h-3.5 w-3.5 shrink-0" />
               <span>
                 {settings.hideHeroTextOnMobile
                   ? 'Text Hidden on Mobile'
@@ -896,9 +1028,9 @@ export default function AdminSiteSettingsPage() {
 
         {/* Live Full-Width Hero Banner Preview with Desktop & Mobile Device Switcher */}
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex flex-col xs:flex-row items-start xs:items-center gap-2">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 shrink-0">
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                 <span>
                   LIVE PREVIEW ({previewSlides.length} SLIDE{previewSlides.length === 1 ? '' : 'S'})
@@ -906,35 +1038,35 @@ export default function AdminSiteSettingsPage() {
               </span>
 
               {/* Viewport Device Switcher */}
-              <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 gap-0.5">
+              <div className="grid grid-cols-2 xs:flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 gap-0.5 w-full xs:w-auto">
                 <button
                   type="button"
                   onClick={() => setPreviewDevice('desktop')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                     previewDevice === 'desktop'
                       ? 'bg-slate-900 text-[#FFED00] shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Monitor className="h-3.5 w-3.5" />
+                  <Monitor className="h-3.5 w-3.5 shrink-0" />
                   <span>Desktop (16:9)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewDevice('mobile')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                     previewDevice === 'mobile'
                       ? 'bg-slate-900 text-[#FFED00] shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Smartphone className="h-3.5 w-3.5" />
-                  <span>Mobile Phone (375px)</span>
+                  <Smartphone className="h-3.5 w-3.5 shrink-0" />
+                  <span>Mobile Phone</span>
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               {previewSlides.length > 1 && (
                 <span className="text-[10px] font-mono font-bold text-slate-700 bg-[#FEFCE8] border border-yellow-300 px-2 py-0.5 rounded inline-flex items-center gap-1">
                   <Clock className="h-3 w-3 text-amber-600" />
@@ -1143,8 +1275,8 @@ export default function AdminSiteSettingsPage() {
             </div>
           ) : (
             /* MOBILE PHONE PREVIEW CONTAINER */
-            <div className="w-full py-6 flex justify-center bg-slate-100/80 rounded-xl border border-slate-200">
-              <div className="relative w-[340px] h-[540px] rounded-[36px] border-[7px] border-slate-900 bg-neutral-900 overflow-hidden shadow-2xl flex flex-col">
+            <div className="w-full py-6 flex justify-center bg-slate-100/80 rounded-xl border border-slate-200 overflow-hidden">
+              <div className="relative w-full max-w-[340px] h-[520px] sm:h-[540px] rounded-[32px] sm:rounded-[36px] border-[6px] sm:border-[7px] border-slate-900 bg-neutral-900 overflow-hidden shadow-2xl flex flex-col mx-auto">
                 {/* Smartphone Dynamic Island / Speaker notch */}
                 <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-24 h-4 bg-slate-900 rounded-full z-40 flex items-center justify-center pointer-events-none">
                   <div className="w-2.5 h-2.5 rounded-full bg-slate-800 mr-2" />
@@ -1341,7 +1473,7 @@ export default function AdminSiteSettingsPage() {
 
         {/* Controllable Hero Text & CTA Buttons Editor */}
         {settings.showHeroTextOverlay === false ? (
-          <div className="p-4 bg-amber-50/60 border border-amber-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="p-3.5 sm:p-4 bg-amber-50/60 border border-amber-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div>
               <span className="text-xs font-bold text-slate-900 block">
                 Pure Full-Width Image Banner Mode Active
@@ -1350,7 +1482,7 @@ export default function AdminSiteSettingsPage() {
                 All text, headlines, and buttons are hidden. Only your full-width banner image is displayed on the Home Page.
               </p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 shrink-0 w-full sm:w-auto">
               <span className="text-[11px] font-mono font-bold text-slate-600 uppercase">
                 Banner Click Link:
               </span>
@@ -1361,13 +1493,13 @@ export default function AdminSiteSettingsPage() {
                   setSettings({ ...settings, heroBannerLinkHref: e.target.value })
                 }
                 placeholder="/products"
-                className="w-48 h-9 px-3 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+                className="w-full sm:w-48 h-9 px-3 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
               />
             </div>
           </div>
         ) : (
-          <div className="p-4 sm:p-5 bg-slate-50 border border-slate-200 rounded-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="p-3.5 sm:p-5 bg-slate-50 border border-slate-200 rounded-xl space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-3 gap-2">
               <div>
                 <h3 className="text-xs font-bold uppercase font-mono text-slate-800">
                   Hero Banner Text & CTA Button Controls
@@ -1384,7 +1516,7 @@ export default function AdminSiteSettingsPage() {
                     showHeroTextOverlay: false,
                   })
                 }
-                className="text-[11px] font-bold text-slate-600 hover:text-black underline cursor-pointer"
+                className="self-start sm:self-auto text-[11px] font-bold text-slate-600 hover:text-black underline cursor-pointer"
               >
                 Hide All Text & Show Banner Only
               </button>
@@ -2130,9 +2262,9 @@ export default function AdminSiteSettingsPage() {
 
         {/* Hero Images List + Sliding Interval Timing Controls */}
         <div className="space-y-3.5">
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-bold uppercase font-mono text-slate-900">
                   Configured Full-Width Hero Banners ({(settings.heroImages || []).length})
                 </span>
@@ -2146,38 +2278,59 @@ export default function AdminSiteSettingsPage() {
             </div>
 
             {/* Auto-Slide & Interval Timing Controls */}
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              {/* Auto-Slide ON/OFF Toggle */}
-              <button
-                type="button"
-                onClick={() =>
-                  setSettings({
-                    ...settings,
-                    heroAutoSlide: settings.heroAutoSlide === false ? true : false,
-                  })
-                }
-                className={`h-9 px-3 rounded-lg text-xs font-bold border inline-flex items-center gap-1.5 transition cursor-pointer ${
-                  isAutoSlideOn
-                    ? 'bg-emerald-50 text-emerald-900 border-emerald-300 shadow-2xs'
-                    : 'bg-white text-slate-600 border-slate-300'
-                }`}
-              >
-                {isAutoSlideOn ? (
-                  <>
-                    <Play className="h-3.5 w-3.5 text-emerald-600 fill-emerald-600" />
-                    <span>Auto-Slide: ON</span>
-                  </>
-                ) : (
-                  <>
-                    <Pause className="h-3.5 w-3.5 text-slate-500" />
-                    <span>Auto-Slide: PAUSED</span>
-                  </>
-                )}
-              </button>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 shrink-0 w-full lg:w-auto">
+              <div className="flex items-center gap-2">
+                {/* Auto-Slide ON/OFF Toggle */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSettings({
+                      ...settings,
+                      heroAutoSlide: settings.heroAutoSlide === false ? true : false,
+                    })
+                  }
+                  className={`flex-1 sm:flex-none h-9 px-3 rounded-lg text-xs font-bold border inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                    isAutoSlideOn
+                      ? 'bg-emerald-50 text-emerald-900 border-emerald-300 shadow-2xs'
+                      : 'bg-white text-slate-600 border-slate-300'
+                  }`}
+                >
+                  {isAutoSlideOn ? (
+                    <>
+                      <Play className="h-3.5 w-3.5 text-emerald-600 fill-emerald-600" />
+                      <span>Auto-Slide: ON</span>
+                    </>
+                  ) : (
+                    <>
+                      <Pause className="h-3.5 w-3.5 text-slate-500" />
+                      <span>Auto-Slide: PAUSED</span>
+                    </>
+                  )}
+                </button>
 
-              {/* Preset Interval Buttons */}
-              <div className="inline-flex items-center bg-white border border-slate-300 rounded-lg p-0.5 gap-0.5">
-                <span className="px-2 text-[10px] font-mono font-bold uppercase text-slate-500 flex items-center gap-1">
+                {/* Custom Interval Number Input */}
+                <div className="inline-flex items-center gap-1.5 bg-white border border-slate-300 rounded-lg px-2.5 h-9 shrink-0">
+                  <input
+                    type="number"
+                    min={1}
+                    max={60}
+                    value={slideIntervalSeconds}
+                    onChange={(e) => {
+                      const val = Math.max(1, Math.min(60, Number(e.target.value) || 5));
+                      setSettings({
+                        ...settings,
+                        heroSlideIntervalSeconds: val,
+                      });
+                    }}
+                    className="w-10 text-xs font-mono font-bold text-slate-900 text-center focus:outline-none"
+                  />
+                  <span className="text-[10px] font-mono text-slate-500 uppercase">sec</span>
+                </div>
+              </div>
+
+              {/* Preset Interval Buttons with smooth horizontal scroll */}
+              <div className="flex items-center bg-white border border-slate-300 rounded-lg p-0.5 gap-0.5 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x">
+                <span className="px-2 text-[10px] font-mono font-bold uppercase text-slate-500 flex items-center gap-1 shrink-0">
                   <Clock className="h-3 w-3 text-slate-500" />
                   <span>Interval:</span>
                 </span>
@@ -2192,7 +2345,7 @@ export default function AdminSiteSettingsPage() {
                         heroSlideIntervalSeconds: sec,
                       })
                     }
-                    className={`px-2 py-1 rounded-md text-[11px] font-mono font-bold transition cursor-pointer ${
+                    className={`px-2 py-1 rounded-md text-[11px] font-mono font-bold transition cursor-pointer shrink-0 ${
                       slideIntervalSeconds === sec && isAutoSlideOn
                         ? 'bg-[#FFED00] text-black border border-black/20 shadow-2xs'
                         : 'text-slate-600 hover:bg-slate-100'
@@ -2201,25 +2354,6 @@ export default function AdminSiteSettingsPage() {
                     {sec}s
                   </button>
                 ))}
-              </div>
-
-              {/* Custom Interval Number Input */}
-              <div className="inline-flex items-center gap-1.5 bg-white border border-slate-300 rounded-lg px-2.5 h-9">
-                <input
-                  type="number"
-                  min={1}
-                  max={60}
-                  value={slideIntervalSeconds}
-                  onChange={(e) => {
-                    const val = Math.max(1, Math.min(60, Number(e.target.value) || 5));
-                    setSettings({
-                      ...settings,
-                      heroSlideIntervalSeconds: val,
-                    });
-                  }}
-                  className="w-12 text-xs font-mono font-bold text-slate-900 text-center focus:outline-none"
-                />
-                <span className="text-[10px] font-mono text-slate-500 uppercase">sec</span>
               </div>
             </div>
           </div>
@@ -2315,36 +2449,36 @@ export default function AdminSiteSettingsPage() {
 
                     {/* Slide Information & Field Controls */}
                     <div className="flex-1 min-w-0 space-y-2 w-full">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         {isPrimary && (
-                          <span className="px-2 py-0.5 rounded bg-[#FFED00] text-black font-mono text-[9px] font-bold uppercase border border-black/20">
+                          <span className="px-2 py-0.5 rounded bg-[#FFED00] text-black font-mono text-[9px] font-bold uppercase border border-black/20 shrink-0">
                             SLIDE #1 (PRIMARY)
                           </span>
                         )}
                         <span
-                          className={`px-2 py-0.5 rounded font-mono text-[9px] font-bold ${
+                          className={`px-2 py-0.5 rounded font-mono text-[9px] font-bold shrink-0 ${
                             slide.mobileImageUrl?.trim()
                               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                               : 'bg-slate-100 text-slate-600 border border-slate-200'
                           }`}
                         >
                           {slide.mobileImageUrl?.trim()
-                            ? '📱 DEDICATED MOBILE BANNER'
-                            : '💻 SINGLE BANNER (BOTH DEVICES)'}
+                            ? '📱 DEDICATED MOBILE'
+                            : '💻 SINGLE BANNER'}
                         </span>
                         {slide.title && (
-                          <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-mono text-[9px] font-bold flex items-center gap-1">
-                            <span className="h-2 w-2 rounded-full border border-slate-400" style={{ backgroundColor: slide.titleColor || '#FFFFFF' }} />
-                            <span>H1: {slide.title}</span>
+                          <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-mono text-[9px] font-bold flex items-center gap-1 max-w-[180px] sm:max-w-[240px] truncate">
+                            <span className="h-2 w-2 rounded-full border border-slate-400 shrink-0" style={{ backgroundColor: slide.titleColor || '#FFFFFF' }} />
+                            <span className="truncate">H1: {slide.title}</span>
                           </span>
                         )}
                         {slide.primaryBtnText && (
-                          <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[9px] font-bold flex items-center gap-1">
-                            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: slide.primaryBtnBgColor || '#FFED00' }} />
-                            <span>Btn: {slide.primaryBtnText}</span>
+                          <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[9px] font-bold flex items-center gap-1 max-w-[160px] sm:max-w-[200px] truncate">
+                            <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: slide.primaryBtnBgColor || '#FFED00' }} />
+                            <span className="truncate">Btn: {slide.primaryBtnText}</span>
                           </span>
                         )}
-                        <span className="text-[11px] font-mono text-slate-400 truncate max-w-[280px]">
+                        <span className="text-[11px] font-mono text-slate-400 truncate max-w-[150px] sm:max-w-[280px]">
                           {slide.imageUrl}
                         </span>
                       </div>
@@ -2381,8 +2515,8 @@ export default function AdminSiteSettingsPage() {
                       </div>
 
                       {/* Mobile URL & Direct Mobile Upload Row */}
-                      <div className="flex items-center gap-2">
-                        <div className="relative flex-1">
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <div className="relative flex-1 min-w-0">
                           <input
                             type="text"
                             value={slide.mobileImageUrl || ''}
@@ -2399,7 +2533,7 @@ export default function AdminSiteSettingsPage() {
                             setTargetSlideIdForMobileUpload(slide.id);
                             slideMobileFileInputRef.current?.click();
                           }}
-                          className="h-8 px-2.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                          className="h-8 px-2.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
                         >
                           <Smartphone className="h-3 w-3 text-amber-700" />
                           <span>{slide.mobileImageUrl ? 'Change Mobile Image' : 'Upload Mobile Image'}</span>
@@ -2408,91 +2542,95 @@ export default function AdminSiteSettingsPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
-                    {/* Expand/Collapse Slide Typography & Styles Editor */}
-                    <button
-                      type="button"
-                      onClick={() => setExpandedSlideId(expandedSlideId === slide.id ? null : slide.id)}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer inline-flex items-center gap-1.5 ${
-                        expandedSlideId === slide.id
-                          ? 'bg-slate-900 text-[#FFED00] border-slate-900 shadow-xs'
-                          : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
-                      }`}
-                      title="Edit H1 title, fonts, description, and button colors for this slide"
-                    >
-                      <Sliders className="h-3.5 w-3.5" />
-                      <span>{expandedSlideId === slide.id ? 'Close Style Editor' : 'Edit Text & Buttons'}</span>
-                      {expandedSlideId === slide.id ? (
-                        <ChevronUp className="h-3 w-3" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3" />
+                  <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 w-full lg:w-auto pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100 shrink-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {/* Expand/Collapse Slide Typography & Styles Editor */}
+                      <button
+                        type="button"
+                        onClick={() => setExpandedSlideId(expandedSlideId === slide.id ? null : slide.id)}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer inline-flex items-center gap-1.5 ${
+                          expandedSlideId === slide.id
+                            ? 'bg-slate-900 text-[#FFED00] border-slate-900 shadow-xs'
+                            : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
+                        }`}
+                        title="Edit H1 title, fonts, description, and button colors for this slide"
+                      >
+                        <Sliders className="h-3.5 w-3.5" />
+                        <span>{expandedSlideId === slide.id ? 'Close Style' : 'Edit Style & Text'}</span>
+                        {expandedSlideId === slide.id ? (
+                          <ChevronUp className="h-3 w-3" />
+                        ) : (
+                          <ChevronDown className="h-3 w-3" />
+                        )}
+                      </button>
+
+                      {!isPrimary && (
+                        <button
+                          type="button"
+                          onClick={() => handleSetPrimaryHero(slide)}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#FEFCE8] hover:bg-[#FFED00] text-black border border-yellow-300 text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Check className="h-3 w-3" />
+                          <span>Set #1</span>
+                        </button>
                       )}
-                    </button>
 
-                    {(settings.heroImages?.length || 0) > 1 && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => handleMoveHeroSlide(idx, 'up')}
-                          disabled={idx === 0}
-                          title="Move slide earlier"
-                          className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-                        >
-                          <ArrowUp className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleMoveHeroSlide(idx, 'down')}
-                          disabled={idx === (settings.heroImages?.length || 0) - 1}
-                          title="Move slide later"
-                          className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-                        >
-                          <ArrowDown className="h-3.5 w-3.5" />
-                        </button>
-                      </>
-                    )}
-
-                    {!isPrimary && (
                       <button
                         type="button"
-                        onClick={() => handleSetPrimaryHero(slide)}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#FEFCE8] hover:bg-[#FFED00] text-black border border-yellow-300 text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1"
+                        onClick={() => handleToggleHeroActive(slide.id)}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                          slide.isActive
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : 'bg-slate-100 text-slate-500 border-slate-200'
+                        }`}
                       >
-                        <Check className="h-3 w-3" />
-                        <span>Set #1</span>
+                        {slide.isActive ? 'Active' : 'Hidden'}
                       </button>
-                    )}
+                    </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleToggleHeroActive(slide.id)}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                        slide.isActive
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                          : 'bg-slate-100 text-slate-500 border-slate-200'
-                      }`}
-                    >
-                      {slide.isActive ? 'Active' : 'Hidden'}
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {(settings.heroImages?.length || 0) > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleMoveHeroSlide(idx, 'up')}
+                            disabled={idx === 0}
+                            title="Move slide earlier"
+                            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
+                          >
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleMoveHeroSlide(idx, 'down')}
+                            disabled={idx === (settings.heroImages?.length || 0) - 1}
+                            title="Move slide later"
+                            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
+                          >
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      )}
 
-                    {(settings.heroImages?.length || 0) > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteHeroSlide(slide.id)}
-                        title="Delete hero banner"
-                        className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
+                      {(settings.heroImages?.length || 0) > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteHeroSlide(slide.id)}
+                          title="Delete hero banner"
+                          className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {/* EXPANDABLE SLIDE INLINE CUSTOMIZER */}
                   {expandedSlideId === slide.id && (
                     <div className="w-full pt-4 mt-2 border-t border-slate-200 space-y-4 bg-slate-50/70 p-4 rounded-xl">
-                      <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-200 pb-2">
                         <span className="text-xs font-bold uppercase font-mono text-slate-900 flex items-center gap-2">
-                          <Sliders className="h-3.5 w-3.5 text-amber-600" />
+                          <Sliders className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                           <span>Custom Typography & Buttons for Slide #{idx + 1}</span>
                         </span>
                         <span className="text-[11px] text-slate-500">
@@ -2705,69 +2843,153 @@ export default function AdminSiteSettingsPage() {
                       </div>
                     </div>
                   )}
-
-                  <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
-                    {(settings.heroImages?.length || 0) > 1 && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => handleMoveHeroSlide(idx, 'up')}
-                          disabled={idx === 0}
-                          title="Move slide earlier"
-                          className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-                        >
-                          <ArrowUp className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleMoveHeroSlide(idx, 'down')}
-                          disabled={idx === (settings.heroImages?.length || 0) - 1}
-                          title="Move slide later"
-                          className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
-                        >
-                          <ArrowDown className="h-3.5 w-3.5" />
-                        </button>
-                      </>
-                    )}
-
-                    {!isPrimary && (
-                      <button
-                        type="button"
-                        onClick={() => handleSetPrimaryHero(slide)}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#FEFCE8] hover:bg-[#FFED00] text-black border border-yellow-300 text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1"
-                      >
-                        <Check className="h-3 w-3" />
-                        <span>Set #1</span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggleHeroActive(slide.id)}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                        slide.isActive
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                          : 'bg-slate-100 text-slate-500 border-slate-200'
-                      }`}
-                    >
-                      {slide.isActive ? 'Active' : 'Hidden'}
-                    </button>
-
-                    {(settings.heroImages?.length || 0) > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteHeroSlide(slide.id)}
-                        title="Delete hero banner"
-                        className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
                 </div>
               );
             })}
           </div>
+        </div>
+      </div>
+
+      {/* ═══════════════════════════════════════════════════════════════════════ */}
+      {/* SECTION 3: HOME PAGE CATEGORY SHOWCASE (ADMIN & OE CONTROL)            */}
+      {/* ═══════════════════════════════════════════════════════════════════════ */}
+      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-lg bg-[#F2E100] border border-black/15 flex items-center justify-center text-black shrink-0 font-bold">
+              <Layers className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                  3. Home Page Category Visibility (Admin & OE Control)
+                </h2>
+                <span className="text-[10px] font-mono font-bold bg-[#F2E100] text-black px-2 py-0.5 rounded border border-black/10">
+                  STOREFRONT LIVE
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Select which main product categories appear in the 5.5-card carousels on the storefront Home Page.
+              </p>
+            </div>
+          </div>
+
+          {/* Quick Action Buttons */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSelectAllCategories}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
+            >
+              Show All
+            </button>
+            <button
+              type="button"
+              onClick={handleResetDefaultCategories}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
+            >
+              Default Core
+            </button>
+            <button
+              type="button"
+              onClick={handleHideAllCategories}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
+            >
+              Hide All
+            </button>
+          </div>
+        </div>
+
+        {/* Live visibility status alert */}
+        <div className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono">
+          <span className="text-slate-600">
+            Visible Categories on Home Page:{' '}
+            <strong className="text-black font-bold">
+              {
+                availableCategories.filter((c) =>
+                  (settings.homeVisibleCategorySlugs || []).includes(c.slug)
+                ).length
+              }{' '}
+              of {availableCategories.length} Active
+            </strong>
+          </span>
+          <span className="text-[11px] text-slate-500">
+            Click card to toggle category visibility
+          </span>
+        </div>
+
+        {/* Categories List Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {availableCategories.map((cat) => {
+            const isVisible = (settings.homeVisibleCategorySlugs || []).includes(cat.slug);
+
+            return (
+              <div
+                key={cat.id || cat.slug}
+                onClick={() => handleToggleCategoryVisibility(cat.slug)}
+                className={`p-4 rounded-xl border transition-all cursor-pointer select-none flex items-start justify-between gap-3 ${
+                  isVisible
+                    ? 'bg-amber-50/40 border-amber-300 shadow-2xs ring-1 ring-amber-300/60'
+                    : 'bg-slate-50/60 border-slate-200 opacity-60 hover:opacity-90'
+                }`}
+              >
+                <div className="space-y-1 min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded bg-[#F2E100] text-black font-extrabold text-[10px] tracking-wider uppercase border border-black/10">
+                      CATEGORY
+                    </span>
+                    <h3 className="font-bold text-slate-900 text-sm truncate">
+                      {cat.name}
+                    </h3>
+                  </div>
+                  <p className="text-xs text-slate-500 line-clamp-2">
+                    {cat.description || 'Main catalog product category'}
+                  </p>
+                  <div className="text-[10px] font-mono text-slate-400">
+                    Slug: <code className="text-slate-600">/{cat.slug}</code>
+                  </div>
+                </div>
+
+                {/* Toggle Switch */}
+                <div className="flex flex-col items-end shrink-0 pt-0.5">
+                  <div
+                    className={`w-11 h-6 rounded-full transition-colors relative flex items-center px-0.5 ${
+                      isVisible ? 'bg-emerald-500' : 'bg-slate-300'
+                    }`}
+                  >
+                    <div
+                      className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform ${
+                        isVisible ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </div>
+                  <span
+                    className={`text-[10px] font-bold mt-1.5 uppercase ${
+                      isVisible ? 'text-emerald-700' : 'text-slate-400'
+                    }`}
+                  >
+                    {isVisible ? 'Visible' : 'Hidden'}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Bottom Save Bar for Quick Publishing */}
+        <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+          <p className="text-xs text-slate-500">
+            Remember to click <strong>SAVE & PUBLISH</strong> to push changes live to the storefront.
+          </p>
+          <button
+            type="button"
+            onClick={() => handlePersist(settings)}
+            disabled={isSaving}
+            className="inline-flex items-center gap-2 bg-[#FFED00] hover:bg-[#F2DE00] text-black font-bold text-xs px-4 py-2 rounded-lg border border-black/20 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50"
+          >
+            <Save className="h-4 w-4" />
+            <span>{isSaving ? 'PUBLISHING...' : 'SAVE & PUBLISH'}</span>
+          </button>
         </div>
       </div>
     </div>

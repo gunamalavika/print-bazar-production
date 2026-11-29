@@ -108,6 +108,8 @@ export interface KanbanCard {
   allowedActions: string[];
   holdReason?: string;
   isHeld: boolean;
+  isRework?: boolean;
+  reworkReason?: string;
   version: number;
   artwork?: {
     id: string;
@@ -223,6 +225,7 @@ export class ProductionBoardService {
         },
         machine: true,
         operator: true,
+        qcChecklists: true,
         issues: {
           where: { isResolved: false },
           orderBy: { createdAt: 'desc' },
@@ -410,6 +413,27 @@ export class ProductionBoardService {
         }
       }
 
+      const isRework = Boolean(
+        job.order.qcChecklists?.some((q: any) => q.outcome === 'FAIL') ||
+        (job as any).qcChecklists?.some((q: any) => q.outcome === 'FAIL') ||
+        job.issues?.some((i: any) => i.issueType === 'QC_DEFECT' || i.description?.toLowerCase().includes('rework')) ||
+        job.status === JobCardStatus.FAILED_REWORK ||
+        job.currentStation === 'REWORK' ||
+        job.order.internalNotes?.toLowerCase().includes('rework') ||
+        job.order.internalNotes?.toLowerCase().includes('defect') ||
+        Boolean((specs as any)?.isRework) ||
+        Boolean((rawSpecs as any)?.isRework)
+      );
+
+      const reworkReason = isRework
+        ? ((job as any).qcChecklists?.find((q: any) => q.outcome === 'FAIL')?.notes ||
+           job.order.qcChecklists?.find((q: any) => q.outcome === 'FAIL')?.notes ||
+           job.issues?.find((i: any) => i.issueType === 'QC_DEFECT')?.description ||
+           (specs as any)?.reworkReason ||
+           job.order.internalNotes ||
+           'QC defect flagged in inspection. Repress / rework required.')
+        : undefined;
+
       mappedCards.push({
         id: job.id,
         jobNumber: job.jobNumber,
@@ -461,6 +485,8 @@ export class ProductionBoardService {
         allowedActions,
         holdReason: isHeld ? latestIssue?.description || 'Job placed on hold' : undefined,
         isHeld,
+        isRework,
+        reworkReason,
         version: job.updatedAt.getTime(),
         artwork,
         artworks,

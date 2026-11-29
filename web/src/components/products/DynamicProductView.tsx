@@ -38,6 +38,8 @@ import {
   RiArrowDownSLine,
   RiCheckboxCircleFill,
   RiCheckboxBlankCircleLine,
+  RiHeartLine,
+  RiHeartFill,
 } from 'react-icons/ri';
 import {
   api,
@@ -52,8 +54,10 @@ import { formatCurrency } from '@/lib/utils';
 import { CartDrawer, CartDrawerItem } from '@/components/cart/CartDrawer';
 import { CustomerAuthModal } from '@/components/auth/CustomerAuthModal';
 import { useAuth } from '@/lib/auth-context';
+import { useWishlist } from '@/lib/wishlist';
 import { resolveArtworkConditions } from '@/lib/artwork-rule-resolver';
 import { evaluateProductConfiguration, ConfigurationEvaluationResult } from '@/lib/product-rules-engine';
+import { ProductDetailsAndRelated } from './ProductDetailsAndRelated';
 
 interface PresetDimension {
   id: string;
@@ -194,6 +198,8 @@ interface DynamicProductViewProps {
 export function DynamicProductView({ product }: DynamicProductViewProps) {
   const router = useRouter();
   const { user } = useAuth();
+  const { isWishlisted, toggleWishlist } = useWishlist();
+  const wishlisted = isWishlisted(product.id, product.slug);
 
   // Check if product specifically has dimensional input fields configured in DB or is custom rigid box
   const hasDimensionalInputs = useMemo(() => {
@@ -753,7 +759,7 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       if (valid.length > 0) return valid;
     }
     return [
-      'Calibrated commercial-grade substrates & vibrant inks',
+      'High quality materials & vibrant inks',
       'Multiple sizes, styles & customization formats',
       'Custom finishes: matte, gloss, UV, foil stamping',
       'Precision die-cut trims & reinforced hardware',
@@ -1674,20 +1680,41 @@ function detectIsDesignServiceSelected(
             {/* Header Title & Badges */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="bg-[#FFED00] text-black text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full border border-amber-300">
+                <span
+                  className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase block font-sans"
+                  style={{ color: '#F2E100' }}
+                >
                   {product.category?.name?.toUpperCase() || 'COMMERCIAL PRINT'}
                 </span>
-                <span className="text-xs font-mono font-medium text-slate-400">
-                  SKU: {product.sku || 'PRD-PRINT-001'}
+                <span className="text-xs font-sans font-medium text-slate-400">
+                  • SKU: {product.sku || 'PRD-PRINT-001'}
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight font-display">
-                {product.name}
-              </h1>
+              <div className="flex items-start justify-between gap-3">
+                <h1 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-neutral-900 tracking-tight font-sans">
+                  {product.name}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => toggleWishlist(product.id, product.slug)}
+                  aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                  className={`p-2 sm:px-3 sm:py-1.5 rounded-xl border transition-all cursor-pointer shrink-0 shadow-2xs active:scale-95 flex items-center gap-1.5 ${
+                    wishlisted
+                      ? 'bg-rose-50 border-rose-200 text-rose-600'
+                      : 'bg-white border-slate-200 text-slate-500 hover:text-black hover:border-slate-300'
+                  }`}
+                  title={wishlisted ? 'Saved in wishlist' : 'Save to wishlist'}
+                >
+                  <RiHeartFill className={`w-4 h-4 sm:w-4.5 sm:h-4.5 ${wishlisted ? 'text-rose-500' : 'text-slate-400'}`} />
+                  <span className="text-xs font-semibold hidden sm:inline">
+                    {wishlisted ? 'Saved' : 'Wishlist'}
+                  </span>
+                </button>
+              </div>
 
               {/* Stock Status Badge */}
-              <div className="flex items-center gap-3 pt-0.5 text-xs">
+              <div className="flex items-center gap-3 pt-0.5 text-xs font-sans">
                 <div className="flex items-center gap-1.5 text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span>In Stock • Ready to Configure</span>
@@ -1696,20 +1723,20 @@ function detectIsDesignServiceSelected(
 
               {/* Starting Price from Stage 5 Pricing */}
               <div className="flex items-baseline gap-2 pt-1 pb-0.5">
-                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide font-sans">
                   Starting from
                 </span>
-                <span className="text-2xl sm:text-3xl font-black text-slate-950 font-mono">
+                <span className="text-2xl sm:text-3xl font-bold text-neutral-900 font-sans">
                   {formatCurrency(Number(product.basePrice) || (quantityTiers[0]?.totalPrice ?? 0))}
                 </span>
-                <span className="text-xs font-mono text-slate-500">
+                <span className="text-xs font-sans text-slate-500">
                   (₹{((Number(product.basePrice) || (quantityTiers[0]?.totalPrice ?? 0)) / minQty).toFixed(2)}/unit for {minQty} pcs)
                 </span>
               </div>
 
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-1">
+              <p className="text-xs sm:text-sm text-neutral-600 font-sans leading-relaxed pt-1">
                 {product.description ||
-                  'High-precision commercial print manufactured on calibrated Heidelberg and HP Indigo presses.'}
+                  'Premium custom printing with vibrant colors and sharp detail.'}
               </p>
             </div>
 
@@ -2258,7 +2285,7 @@ function detectIsDesignServiceSelected(
                                   key={opt.id || opt.value}
                                   className={`p-3 rounded-xl border transition-all flex flex-col justify-between items-center text-center ${
                                     isSelected
-                                      ? 'border-2 border-slate-900 bg-amber-50/20 shadow-xs'
+                                      ? 'border-slate-900 bg-amber-50/20 shadow-xs'
                                       : 'border-slate-200 bg-white hover:border-slate-300'
                                   }`}
                                 >
@@ -2508,7 +2535,7 @@ function detectIsDesignServiceSelected(
                                 opt.isExcluded
                                   ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
                                   : isChecked
-                                  ? 'border-2 border-slate-900 bg-amber-50/20 shadow-2xs'
+                                  ? 'border-slate-900 bg-amber-50/20 shadow-2xs'
                                   : 'border-slate-200 bg-white hover:border-slate-300'
                               }`}
                             >
@@ -2635,7 +2662,7 @@ function detectIsDesignServiceSelected(
                               opt.isExcluded
                                 ? 'border-slate-200 bg-slate-100 opacity-60 cursor-not-allowed'
                                 : isSelected
-                                ? 'border-2 border-[#FFED00] bg-amber-50/20 shadow-xs'
+                                ? 'border-neutral-900 bg-amber-50/20 shadow-xs'
                                 : 'border-slate-200 bg-white hover:border-slate-300'
                             }`}
                           >
@@ -3085,7 +3112,7 @@ function detectIsDesignServiceSelected(
                           }}
                           className={`relative py-3.5 px-3 rounded-xl border text-center transition-all cursor-pointer ${
                             isSelected
-                              ? 'border-2 border-[#FFED00] bg-amber-50/20 shadow-xs'
+                              ? 'border-neutral-900 bg-amber-50/20 shadow-xs'
                               : 'border-slate-200 bg-white hover:border-slate-300'
                           }`}
                         >
@@ -3218,10 +3245,10 @@ function detectIsDesignServiceSelected(
                     Delivery Charge{shippingQuote?.zoneCode ? ` (${shippingQuote.zoneCode})` : ''}:
                   </span>
                   <span className="font-bold">
-                    {shippingQuote?.isFreeShippingApplied ? (
-                      <span className="text-emerald-400">FREE</span>
-                    ) : effectiveShippingFee > 0 ? (
+                    {effectiveShippingFee > 0 ? (
                       `+${formatCurrency(effectiveShippingFee)}`
+                    ) : shippingQuote?.isFreeShippingApplied || (shippingQuote && Number(shippingQuote.finalShippingAmount) === 0) ? (
+                      <span className="text-emerald-400">FREE</span>
                     ) : (
                       <span className="text-slate-400 font-normal">₹0.00</span>
                     )}
@@ -3281,10 +3308,10 @@ function detectIsDesignServiceSelected(
                     Serviceable ({shippingQuote.zoneCode} Zone)
                   </span>
                   <span className="font-mono font-bold text-slate-900">
-                    {shippingQuote.isFreeShippingApplied
-                      ? 'FREE Delivery'
-                      : Number(shippingQuote.finalShippingAmount) > 0
+                    {Number(shippingQuote.finalShippingAmount) > 0
                       ? formatCurrency(shippingQuote.finalShippingAmount)
+                      : shippingQuote.isFreeShippingApplied || Number(shippingQuote.finalShippingAmount) === 0
+                      ? 'FREE Delivery'
                       : 'Pending Quote'}
                   </span>
                 </div>
@@ -3362,53 +3389,9 @@ function detectIsDesignServiceSelected(
       </div>
 
       {/* ======================================================== */}
-      {/* BOTTOM TRUST FOOTER STRIP                                */}
+      {/* PRODUCT SPECIFICATION TABS, SIMILAR & RECOMMENDED ITEMS  */}
       {/* ======================================================== */}
-      <div className="border-t border-slate-200 bg-slate-50/70 py-6 mt-12">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-xs text-slate-700">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-900 shadow-2xs">
-                <RiShieldCheckLine className="w-5 h-5 text-slate-800" />
-              </div>
-              <div>
-                <span className="font-bold text-slate-900 block">Secure Payments</span>
-                <span className="text-[11px] text-slate-500">100% secure & encrypted</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-900 shadow-2xs">
-                <RiAwardLine className="w-5 h-5 text-slate-800" />
-              </div>
-              <div>
-                <span className="font-bold text-slate-900 block">Professional Production</span>
-                <span className="text-[11px] text-slate-500">Advanced printing technology</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-900 shadow-2xs">
-                <RiCheckboxCircleLine className="w-5 h-5 text-slate-800" />
-              </div>
-              <div>
-                <span className="font-bold text-slate-900 block">Quality Assurance</span>
-                <span className="text-[11px] text-slate-500">Strict quality checks</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-900 shadow-2xs">
-                <RiTruckLine className="w-5 h-5 text-slate-800" />
-              </div>
-              <div>
-                <span className="font-bold text-slate-900 block">On-Time Delivery</span>
-                <span className="text-[11px] text-slate-500">Across India</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <ProductDetailsAndRelated product={product} />
 
       {/* ======================================================== */}
       {/* CART SIDE DRAWER                                         */}
@@ -3545,7 +3528,7 @@ function detectIsDesignServiceSelected(
                   SKU: {product.sku} • {product.category?.name || 'Commercial Quality'}
                 </p>
                 <p className="text-[11px] text-slate-500">
-                  Calibrated on Heidelberg & HP Indigo Press Plant • ISO 12647-2 Ready
+                  Premium Quality Guaranteed • Fast Delivery
                 </p>
               </div>
             </div>
@@ -3639,10 +3622,10 @@ function detectIsDesignServiceSelected(
                   </span>
                 )}
                 <span className="text-slate-300">•</span>
-                {shippingQuote?.isFreeShippingApplied ? (
-                  <span className="text-emerald-700 font-semibold">Free Delivery</span>
-                ) : shippingQuote && Number(shippingQuote.finalShippingAmount) > 0 ? (
+                {shippingQuote && Number(shippingQuote.finalShippingAmount) > 0 ? (
                   <span className="text-slate-700 font-mono font-semibold">+{formatCurrency(shippingQuote.finalShippingAmount)} Delivery</span>
+                ) : (shippingQuote?.isFreeShippingApplied || (shippingQuote && Number(shippingQuote.finalShippingAmount) === 0)) ? (
+                  <span className="text-emerald-700 font-semibold">Free Delivery</span>
                 ) : deliveryPincode.length === 6 ? (
                   <span className="text-sky-700 font-semibold">Standard Delivery</span>
                 ) : (

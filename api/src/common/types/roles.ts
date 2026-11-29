@@ -1,15 +1,6 @@
-import { UserRole as PrismaUserRole, Department } from '@prisma/client';
+import { UserRole, Department } from '@prisma/client';
 
-export { Department };
-
-export const UserRole: typeof PrismaUserRole & {
-  PRODUCTION_HEAD: 'PRODUCTION_HEAD';
-} = {
-  ...PrismaUserRole,
-  PRODUCTION_HEAD: 'PRODUCTION_HEAD',
-};
-
-export type UserRole = PrismaUserRole;
+export { UserRole, Department };
 
 export interface JwtPayload {
   sub: string;

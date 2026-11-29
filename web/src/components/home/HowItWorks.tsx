@@ -8,32 +8,32 @@ import { Button } from '@/components/ui';
 const STEPS = [
   {
     number: '01',
-    title: 'Configure Specs',
-    desc: 'Select size, substrate GSM, lamination & finish options',
+    title: 'Choose Product',
+    desc: 'Select your size, paper quality and quantity.',
     icon: SlidersHorizontal,
   },
   {
     number: '02',
-    title: 'Upload Artwork',
-    desc: 'Instant DPI, bleed & preflight resolution check',
+    title: 'Upload Design',
+    desc: 'Upload your print-ready file or design online.',
     icon: UploadCloud,
   },
   {
     number: '03',
-    title: 'Proof Approval',
-    desc: 'Digital color-calibrated proof verification',
+    title: 'Check Proof',
+    desc: 'Review and approve your digital print preview.',
     icon: Eye,
   },
   {
     number: '04',
-    title: 'Shop-Floor Run',
-    desc: 'Heidelberg & HP Indigo press production run',
+    title: 'High-Speed Print',
+    desc: 'Printed with rich, accurate colors on modern presses.',
     icon: Printer,
   },
   {
     number: '05',
-    title: 'QC & Dispatch',
-    desc: 'Tolerance audit, custom packing & express tracking',
+    title: 'Fast Delivery',
+    desc: 'Quality checked, safely packed, and delivered to you.',
     icon: PackageCheck,
   },
 ];
@@ -58,11 +58,11 @@ export function HowItWorks() {
                 />
                 <div className="absolute bottom-3 left-3 right-3 bg-slate-900/90 backdrop-blur-xs text-white p-3 rounded-lg border border-slate-700/60 text-xs">
                   <div className="flex items-center justify-between font-mono font-bold text-[11px] text-[#FFED00]">
-                    <span>HEIDELBERG SPEEDMASTER XL 106</span>
-                    <span>6-COLOR</span>
+                    <span>MODERN PRINTING PRESS</span>
+                    <span>COMMERCIAL GRADE</span>
                   </div>
                   <p className="text-[10px] text-slate-300 mt-1">
-                    Continuous spectrophotometric in-line color measurement at 18,000 sheets/hour.
+                    High-speed commercial presses for sharp, accurate colors on every print.
                   </p>
                 </div>
               </div>
@@ -75,19 +75,19 @@ export function HowItWorks() {
             <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-slate-200 pb-4">
               <div>
                 <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#E3A008] block">
-                  MANUFACTURING WORKFLOW
+                  HOW IT WORKS
                 </span>
                 <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight font-display mt-1">
-                  From Digital File to Finished Goods
+                  Simple 5-Step Process
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                  A transparent 5-stage Customer-to-Production operating pipeline with live milestone tracking.
+                  From placing your order to doorstep delivery in 5 easy steps.
                 </p>
               </div>
 
-              <Link href="/products/premium-visiting-cards">
+              <Link href="/products">
                 <Button variant="primary" size="sm">
-                  <span>Start a Job</span>
+                  <span>Order Now</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </Link>

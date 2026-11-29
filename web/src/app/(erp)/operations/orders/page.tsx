@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import {
   RiSearchLine,
@@ -20,8 +20,6 @@ import {
   RiCheckLine,
   RiCalendarLine,
   RiFlashlightLine,
-  RiLayoutGridLine,
-  RiListCheck2,
   RiFilePdfLine,
   RiPaletteLine,
   RiSettings4Line,
@@ -103,6 +101,19 @@ const DEFAULT_DESIGNERS: StaffAssignee[] = [
   },
 ];
 
+const DEFAULT_PRODUCTION_HEADS: StaffAssignee[] = [
+  {
+    id: 'f87b8d1e-8419-48f8-b384-934d402280d9',
+    fullName: 'Rajesh Sharma',
+    email: 'prodhead@printbazzar.com',
+    role: 'PRODUCTION_HEAD',
+    status: 'AVAILABLE',
+    activeJobs: 3,
+    skills: ['Plant Operations', 'Machine Allocation', 'Press Scheduling'],
+    recommended: true,
+  },
+];
+
 const DEFAULT_OPERATORS: StaffAssignee[] = [
   {
     id: 'b53ac7e3-08b2-4704-9049-4d646b27367f',
@@ -138,18 +149,25 @@ const DEFAULT_OPERATORS: StaffAssignee[] = [
 
 export default function OrderAssignmentCenterPage() {
   const router = useRouter();
+  const pathname = usePathname();
   const { user: currentUser, isAuthenticated } = useAuth();
   const { isConnected, lastEvent, subscribeToOperations } = useSocket();
-  const isProductionHead = currentUser?.role === 'PRODUCTION_HEAD';
+  const isProductionHead =
+    currentUser?.role === 'PRODUCTION_HEAD' ||
+    (typeof pathname === 'string' && pathname.startsWith('/production/assign'));
   const basePath = isProductionHead ? '/production/assign' : '/operations/orders';
 
   // Primary state
-  const [activeTab, setActiveTab] = useState<QueueTab>('NEEDS_ACTION');
+  const [activeTab, setActiveTab] = useState<QueueTab>(
+    typeof pathname === 'string' && pathname.startsWith('/production/assign')
+      ? 'READY_FOR_PRODUCTION'
+      : 'NEEDS_ACTION'
+  );
 
   // Production Head strictly defaults to Pending Operator Assignment and uses dedicated /production/assign URL
   useEffect(() => {
     if (isProductionHead) {
-      if (typeof window !== 'undefined' && window.location.pathname.startsWith('/operations/orders')) {
+      if (typeof window !== 'undefined' && window.location.pathname.startsWith('/operations/orders') && currentUser?.role === 'PRODUCTION_HEAD') {
         router.replace('/production/assign');
       }
       setActiveTab((prev) =>
@@ -158,8 +176,7 @@ export default function OrderAssignmentCenterPage() {
           : prev
       );
     }
-  }, [isProductionHead, router]);
-  const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
+  }, [isProductionHead, currentUser, router]);
   const [searchQuery, setSearchQuery] = useState('');
   const [customerFilter, setCustomerFilter] = useState('ALL');
   const [productFilter, setProductFilter] = useState('ALL');
@@ -220,6 +237,7 @@ export default function OrderAssignmentCenterPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [designers, setDesigners] = useState<StaffAssignee[]>(DEFAULT_DESIGNERS);
   const [operators, setOperators] = useState<StaffAssignee[]>(DEFAULT_OPERATORS);
+  const [productionHeads, setProductionHeads] = useState<StaffAssignee[]>(DEFAULT_PRODUCTION_HEADS);
   const [isLoading, setIsLoading] = useState(false);
 
   // Date formatted card
@@ -243,10 +261,11 @@ export default function OrderAssignmentCenterPage() {
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [resOrders, resDesigners, resOperators] = await Promise.all([
+      const [resOrders, resDesigners, resOperators, resProdHeads] = await Promise.all([
         api.getOperationsOrders({ limit: 100 }).catch(() => null),
         isProductionHead ? Promise.resolve(null) : api.getEligibleDesigners().catch(() => null),
-        api.getEligibleProductionOperators().catch(() => null),
+        isProductionHead ? api.getEligibleProductionOperators().catch(() => null) : Promise.resolve(null),
+        isProductionHead ? Promise.resolve(null) : api.getEligibleProductionHeads().catch(() => null),
       ]);
 
       const backendOrders = Array.isArray(resOrders)
@@ -260,8 +279,38 @@ export default function OrderAssignmentCenterPage() {
           const specs = item.specifications || {};
           const latestArt = item.artworkVersions?.[0];
           const approvedArt = item.artworkVersions?.find((v: any) => v.isApproved);
-          const hasConfirmedWork = Boolean(item.approvedArtworkVersionId || approvedArt);
+          const hasConfirmedWork = Boolean(approvedArt);
           const hasUploadedCandidates = Boolean(item.artworkVersions && item.artworkVersions.length > 0);
+
+          const activeProdAssignment = bo.assignments?.find(
+            (a: any) => a.taskType === 'PRODUCTION' && a.status === 'ACTIVE',
+          );
+          const completedProdAssignment = bo.assignments?.find(
+            (a: any) => a.taskType === 'PRODUCTION' && a.status === 'COMPLETED',
+          );
+          const rawProdUser =
+            activeProdAssignment?.assignedUser ||
+            completedProdAssignment?.assignedUser ||
+            (bo.productionAssignment?.status === 'ACTIVE' || bo.productionAssignment?.status === 'COMPLETED'
+              ? bo.productionAssignment.assignedUser
+              : null) ||
+            (!bo.assignments ? bo.assignedOperator : null) ||
+            null;
+
+          const isOperatorUser = rawProdUser?.role === 'PRODUCTION_OPERATOR';
+          const isProdHeadUser = rawProdUser?.role === 'PRODUCTION_HEAD';
+
+          const prodAssignee = isOperatorUser ? rawProdUser : null;
+          const prodHeadAssignee = isProdHeadUser ? rawProdUser : null;
+
+          const isAssignedToProduction = Boolean(
+            prodHeadAssignee ||
+            prodAssignee ||
+            activeProdAssignment ||
+            bo.status === 'PRODUCTION_QUEUE' ||
+            bo.status === 'PRINTING' ||
+            bo.status === 'FINISHING'
+          );
 
           const isArtReady =
             bo.status === 'ARTWORK_APPROVED' ||
@@ -272,6 +321,7 @@ export default function OrderAssignmentCenterPage() {
             bo.status === 'PACKING' ||
             bo.status === 'READY_FOR_DISPATCH' ||
             bo.status === 'DELIVERED' ||
+            isAssignedToProduction ||
             hasConfirmedWork;
 
           const isDesign =
@@ -302,27 +352,6 @@ export default function OrderAssignmentCenterPage() {
             null;
 
           const artFileUrl = resolveArtworkUrl(rawArtUrl);
-
-          const activeProdAssignment = bo.assignments?.find(
-            (a: any) => a.taskType === 'PRODUCTION' && a.status === 'ACTIVE',
-          );
-          const completedProdAssignment = bo.assignments?.find(
-            (a: any) => a.taskType === 'PRODUCTION' && a.status === 'COMPLETED',
-          );
-          const rawProdUser =
-            activeProdAssignment?.assignedUser ||
-            completedProdAssignment?.assignedUser ||
-            (bo.productionAssignment?.status === 'ACTIVE' || bo.productionAssignment?.status === 'COMPLETED'
-              ? bo.productionAssignment.assignedUser
-              : null) ||
-            (!bo.assignments ? bo.assignedOperator : null) ||
-            null;
-
-          const isOperatorUser = rawProdUser?.role === 'PRODUCTION_OPERATOR';
-          const isProdHeadUser = rawProdUser?.role === 'PRODUCTION_HEAD';
-
-          const prodAssignee = isOperatorUser ? rawProdUser : null;
-          const prodHeadAssignee = isProdHeadUser ? rawProdUser : null;
 
           const activeDesignAssignment = bo.assignments?.find(
             (a: any) => a.taskType === 'DESIGN' && a.status === 'ACTIVE',
@@ -407,10 +436,10 @@ export default function OrderAssignmentCenterPage() {
             },
             artworkState: artState,
             artworkMessage: isArtReady
-              ? 'Artwork verified & approved for production'
+              ? 'Artwork approved for print'
               : isDesign
-              ? 'Custom prepress design requested by client'
-              : 'No approved artwork version uploaded',
+              ? 'Custom design requested'
+              : 'Artwork pending upload',
             artworkFile: isArtReady || hasUploadedCandidates
               ? {
                   fileName:
@@ -452,6 +481,8 @@ export default function OrderAssignmentCenterPage() {
         const finalOrders = isProductionHead
           ? mapped.filter(
               (o: any) =>
+                (Boolean(o.assignedProductionHead || o.assignedOperator) ||
+                  ['PRODUCTION_QUEUE', 'PRINTING', 'FINISHING'].includes(o.status)) &&
                 o.artworkState === 'READY' &&
                 !o.hasActiveDesigner &&
                 !['DELIVERED', 'CANCELLED', 'ON_HOLD', 'QUALITY_CHECK', 'PACKING', 'READY_FOR_DISPATCH', 'OUT_FOR_DELIVERY'].includes(
@@ -499,6 +530,20 @@ export default function OrderAssignmentCenterPage() {
         }));
         if (oMapped.length > 0) setOperators(oMapped);
       }
+
+      if (Array.isArray(resProdHeads) && resProdHeads.length > 0) {
+        const phMapped: StaffAssignee[] = resProdHeads.map((ph: any, idx: number) => ({
+          id: ph.id,
+          fullName: ph.fullName,
+          email: ph.email,
+          role: 'PRODUCTION_HEAD',
+          status: (ph.activeAssignments || 0) > 6 ? 'BUSY' : 'AVAILABLE',
+          activeJobs: ph.activeAssignments || 1,
+          skills: ['Plant Operations', 'Machine Allocation', 'Press Scheduling'],
+          recommended: idx === 0,
+        }));
+        if (phMapped.length > 0) setProductionHeads(phMapped);
+      }
     } catch (err) {
       console.error('Failed to sync OE Assignment Center data:', err);
     } finally {
@@ -535,9 +580,13 @@ export default function OrderAssignmentCenterPage() {
     const needsAction = orders.filter((o) => (!o.assignedDesigner && !o.assignedOperator) || o.hasQcDefect).length;
     // Design Required: orders without designer or with design required artwork state
     const designReq = orders.filter((o) => !o.assignedDesigner && (o.artworkState === 'DESIGN_REQUIRED' || o.artworkState === 'NOT_READY')).length;
-    // Ready for Production: artwork ready, not routed through design, and operator not assigned
+    // Ready for Production: artwork ready, not routed through design, assigned to production, and operator not assigned
     const readyProd = isProductionHead
-      ? orders.filter((o) => !o.assignedOperator && o.artworkState === 'READY').length
+      ? orders.filter(
+          (o) =>
+            (Boolean(o.assignedProductionHead) || ['PRODUCTION_QUEUE', 'PRINTING', 'FINISHING'].includes(o.status)) &&
+            !o.assignedOperator,
+        ).length
       : orders.filter((o) => !o.assignedOperator && !o.assignedDesigner && o.artworkState === 'READY').length;
     // In Progress: active with either designer or operator (for Production Head: assigned to operator)
     const inProgress = isProductionHead
@@ -562,8 +611,15 @@ export default function OrderAssignmentCenterPage() {
     return orders.filter((o) => {
       // Tab filter
       if (isProductionHead) {
+        const isAssignedToProduction = Boolean(
+          o.assignedProductionHead ||
+            o.assignedOperator ||
+            ['PRODUCTION_QUEUE', 'PRINTING', 'FINISHING'].includes(o.status),
+        );
+        if (!isAssignedToProduction) return false;
+
         if (activeTab === 'READY_FOR_PRODUCTION') {
-          if (o.artworkState !== 'READY' || o.assignedOperator) return false;
+          if (o.assignedOperator) return false;
         } else if (activeTab === 'IN_PROGRESS') {
           if (!o.assignedOperator) return false;
         }
@@ -625,10 +681,10 @@ export default function OrderAssignmentCenterPage() {
         return;
       }
 
-      // Immediate Step Validation: If artwork is not approved, force DESIGN assignment
-      if (type === 'PRODUCTION' && order.artworkState !== 'READY') {
-        setLiveToast('⚠️ Artwork is not approved yet. Assign a Prepress Designer first.');
-        type = 'DESIGN';
+      // Immediate Step Validation: If artwork is not approved, block operator assignment for Production Head
+      if (isProductionHead && type === 'PRODUCTION' && order.artworkState !== 'READY') {
+        setLiveToast('⚠️ Artwork is not approved yet. Prepress design must be completed first.');
+        return;
       }
     }
 
@@ -637,11 +693,18 @@ export default function OrderAssignmentCenterPage() {
     setStaffSearch('');
     setAssignmentNotes('');
 
-    const staffList = type === 'DESIGN' ? designers : operators;
+    const staffList =
+      type === 'DESIGN'
+        ? designers
+        : isProductionHead
+        ? operators
+        : productionHeads;
     const currentAssignedId =
       type === 'DESIGN'
         ? order.assignedDesigner?.id
-        : order.assignedOperator?.id;
+        : isProductionHead
+        ? order.assignedOperator?.id
+        : order.assignedProductionHead?.id || order.assignedOperator?.id;
 
     const matchedStaff = currentAssignedId ? staffList.find((s) => s.id === currentAssignedId) : null;
     const rec = matchedStaff || staffList.find((s) => s.recommended) || staffList[0];
@@ -728,10 +791,8 @@ export default function OrderAssignmentCenterPage() {
     setOeCorrectionNotes('');
     setShowCorrectionInput(false);
 
-    // Pre-select current operator or recommended operator
-    const currentOpId = order.assignedOperator?.id;
-    const recOp = operators.find((o) => o.recommended) || operators[0];
-    setSelectedModalOperatorId(currentOpId || recOp?.id || '');
+    // Do NOT auto-assign operator directly. Default to 'LATER' so the Production Head can allocate the operator on /production/assign
+    setSelectedModalOperatorId('LATER');
 
     setCandidateModalOpen(true);
   };
@@ -771,14 +832,17 @@ export default function OrderAssignmentCenterPage() {
             : `Confirmed ${selectedCandidateIds.length} artwork(s) by Operations Manager for production`),
       });
 
-      // 2. Direct Operator Assignment if selected in modal
+      // 2. Direct Operator / Production Head Assignment if selected in modal
       let assignedOpName = '';
       if (selectedModalOperatorId && selectedModalOperatorId !== 'LATER') {
-        const op = operators.find((o) => o.id === selectedModalOperatorId);
-        assignedOpName = op?.fullName || 'Production Operator';
+        const staffPool = isProductionHead ? operators : productionHeads;
+        const op = staffPool.find((o) => o.id === selectedModalOperatorId);
+        assignedOpName = op?.fullName || (isProductionHead ? 'Production Operator' : 'Production Head');
         await api.assignProductionOperator(candidateOrder.id, {
           operatorId: selectedModalOperatorId,
-          reason: oeReviewNotes || `Assigned Production Operator during Artwork Sign-off`,
+          reason: oeReviewNotes || (isProductionHead
+            ? `Assigned Production Operator during Artwork Sign-off`
+            : `Assigned Production Head during Artwork Sign-off`),
         });
       }
 
@@ -789,7 +853,7 @@ export default function OrderAssignmentCenterPage() {
 
       if (assignedOpName) {
         setLiveToast(
-          `✓ ${workCountLabel} confirmed & assigned to Operator ${assignedOpName} (#${candidateOrder.orderNumber})! Moved to Production Queue.`,
+          `✓ ${workCountLabel} confirmed & assigned to ${isProductionHead ? 'Operator' : 'Production Head'} ${assignedOpName} (#${candidateOrder.orderNumber})! Moved to Production Queue.`,
         );
       } else {
         setLiveToast(
@@ -799,11 +863,6 @@ export default function OrderAssignmentCenterPage() {
 
       setCandidateModalOpen(false);
       await loadData();
-
-      // If operator assignment was skipped, open assignment drawer so it's not forgotten
-      if (!selectedModalOperatorId || selectedModalOperatorId === 'LATER') {
-        handleOpenDrawer({ ...candidateOrder, artworkState: 'READY' }, 'PRODUCTION');
-      }
     } catch (err: any) {
       setLiveToast(`⚠️ Failed to approve artwork: ${err.message || 'Server error'}`);
     } finally {
@@ -853,7 +912,7 @@ export default function OrderAssignmentCenterPage() {
         return;
       }
 
-      if (drawerType === 'PRODUCTION' && drawerOrder.artworkState !== 'READY') {
+      if (isProductionHead && drawerType === 'PRODUCTION' && drawerOrder.artworkState !== 'READY') {
         alert('Cannot assign Production Operator: Artwork is still pending approval. The immediate next task is Prepress Design.');
         return;
       }
@@ -874,27 +933,43 @@ export default function OrderAssignmentCenterPage() {
       return;
     }
 
-    const staffList = drawerType === 'DESIGN' ? designers : operators;
+    const staffList =
+      drawerType === 'DESIGN'
+        ? designers
+        : isProductionHead
+        ? operators
+        : productionHeads;
     const chosenStaff = staffList.find((s) => s.id === selectedStaffId);
     const staffName = chosenStaff?.fullName || 'Assigned Staff';
 
     try {
       if (drawerType === 'DESIGN') {
         const cleanNotes = assignmentNotes && assignmentNotes.trim() ? assignmentNotes.trim() : undefined;
+        let designReason = cleanNotes || `Prepress Designer assignment by Operations Coordinator`;
+        if (drawerOrder.hasQcDefect) {
+          const defectDetails = drawerOrder.qcDefectReason ? ` [Defect: ${drawerOrder.qcDefectReason}]` : '';
+          designReason = `OE Revision Directives: QC Rework Required${defectDetails}${cleanNotes ? ` - Directives: ${cleanNotes}` : ''}`;
+        }
         await api.assignDesigner(drawerOrder.id, {
           designerId: selectedStaffId,
-          reason: cleanNotes || `Prepress Designer assignment by Operations Coordinator`,
-          assignmentNotes: cleanNotes,
-          notes: cleanNotes,
+          reason: designReason,
+          assignmentNotes: designReason,
+          notes: designReason,
         });
       } else {
+        const cleanNotes = assignmentNotes && assignmentNotes.trim() ? assignmentNotes.trim() : undefined;
+        let prodReason =
+          cleanNotes ||
+          (currentUser?.role === 'PRODUCTION_HEAD'
+            ? `Production Operator allocated by Production Head (${currentUser.fullName})`
+            : `Production Head allocation by Operations Coordinator (${currentUser?.fullName || 'Operations'})`);
+        if (drawerOrder.hasQcDefect) {
+          const defectDetails = drawerOrder.qcDefectReason ? ` [Defect: ${drawerOrder.qcDefectReason}]` : '';
+          prodReason = `[QC Rework / Repress]${defectDetails}${cleanNotes ? ` - Instructions: ${cleanNotes}` : ''}`;
+        }
         await api.assignProductionOperator(drawerOrder.id, {
           operatorId: selectedStaffId,
-          reason:
-            assignmentNotes ||
-            (currentUser?.role === 'PRODUCTION_HEAD'
-              ? `Production Operator allocated by Production Head (${currentUser.fullName})`
-              : `Production Operator assignment by Operations Coordinator`),
+          reason: prodReason,
         });
       }
 
@@ -908,8 +983,12 @@ export default function OrderAssignmentCenterPage() {
                   drawerType === 'DESIGN' && chosenStaff
                     ? chosenStaff
                     : o.assignedDesigner,
+                assignedProductionHead:
+                  drawerType === 'PRODUCTION' && !isProductionHead && chosenStaff
+                    ? chosenStaff
+                    : o.assignedProductionHead,
                 assignedOperator:
-                  drawerType === 'PRODUCTION' && chosenStaff
+                  drawerType === 'PRODUCTION' && isProductionHead && chosenStaff
                     ? chosenStaff
                     : drawerType === 'DESIGN'
                     ? null
@@ -918,7 +997,9 @@ export default function OrderAssignmentCenterPage() {
                 hasActiveOperator: drawerType === 'PRODUCTION',
                 status:
                   drawerType === 'DESIGN'
-                    ? o.artworkFile || (o.candidateArtworks && o.candidateArtworks.length > 0)
+                    ? o.hasQcDefect
+                      ? 'DESIGN_REQUIRED'
+                      : o.artworkFile || (o.candidateArtworks && o.candidateArtworks.length > 0)
                       ? 'ARTWORK_REVIEW'
                       : 'DESIGN_REQUIRED'
                     : 'PRODUCTION_QUEUE',
@@ -930,7 +1011,9 @@ export default function OrderAssignmentCenterPage() {
       setLiveToast(
         drawerType === 'DESIGN'
           ? `🎨 Assigned Prepress Designer: ${staffName} (#${drawerOrder.orderNumber})`
-          : `🖨️ Assigned Production Operator: ${staffName} (#${drawerOrder.orderNumber})`
+          : isProductionHead
+          ? `🖨️ Assigned Production Operator: ${staffName} (#${drawerOrder.orderNumber})`
+          : `🏭 Allocated to Production Head: ${staffName} (#${drawerOrder.orderNumber})`
       );
       setDrawerOpen(false);
       setDrawerOrder(null);
@@ -989,9 +1072,14 @@ export default function OrderAssignmentCenterPage() {
 
   // Active selected staff object for dynamic button label
   const activeSelectedStaff = useMemo(() => {
-    const list = drawerType === 'DESIGN' ? designers : operators;
+    const list =
+      drawerType === 'DESIGN'
+        ? designers
+        : isProductionHead
+        ? operators
+        : productionHeads;
     return list.find((s) => s.id === selectedStaffId);
-  }, [drawerType, designers, operators, selectedStaffId]);
+  }, [drawerType, designers, operators, productionHeads, selectedStaffId, isProductionHead]);
 
   // ─── THUMBNAIL RENDERER ────────────────────────────────────────────────────
 
@@ -1058,31 +1146,31 @@ export default function OrderAssignmentCenterPage() {
 
       <div className="mx-auto max-w-[1440px] space-y-5">
         {/* ─── 1. PAGE TITLE & BREADCRUMB HEADER ──────────────────────────── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pt-1">
           <div>
-            <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1">
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-sans font-bold uppercase tracking-wider text-slate-500 mb-1 flex-wrap">
               <span className={`h-1.5 w-1.5 rounded-full ${currentUser?.role === 'PRODUCTION_HEAD' ? 'bg-emerald-500' : 'bg-blue-500'}`} />
-              <span>{currentUser?.role === 'PRODUCTION_HEAD' ? 'PRODUCTION HEAD OPERATIONS COMMAND' : 'OPERATIONS COORDINATION COMMAND'}</span>
+              <span>{currentUser?.role === 'PRODUCTION_HEAD' ? 'Production Operations' : 'Operations Command'}</span>
             </div>
-            <h1 className="text-[26px] sm:text-[28px] font-bold text-slate-900 tracking-tight leading-none font-sans flex items-center gap-2.5">
-              <span>{currentUser?.role === 'PRODUCTION_HEAD' ? 'Production Assign' : 'Order Assignment Center'}</span>
+            <h1 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-slate-900 tracking-tight leading-tight font-sans flex items-center gap-2.5">
+              <span>{currentUser?.role === 'PRODUCTION_HEAD' ? 'Production Assign' : 'Order Assignments'}</span>
             </h1>
-            <p className="text-[13px] text-slate-500 mt-1.5 font-normal">
+            <p className="text-xs sm:text-sm text-slate-500 mt-1 font-sans leading-relaxed">
               {currentUser?.role === 'PRODUCTION_HEAD'
-                ? 'Production Head workflow: Review incoming jobs from Prepress / OE, decide and assign dedicated Production Operators, and release jobs to shop floor queues.'
-                : 'Operations Coordinator workflow: Assign Prepress Designer or Assign Production Operator directly based on operational requirements.'}
+                ? 'Review incoming print jobs and assign dedicated machine operators.'
+                : 'Assign incoming orders to designers and machine operators.'}
             </p>
           </div>
 
           {/* Right Date / Time Card */}
-          <div className="flex items-center gap-3">
-            <div className="bg-white border border-slate-200/90 px-3.5 py-2 rounded-xl shadow-xs flex items-center gap-2.5 text-xs text-slate-700">
+          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+            <div className="bg-white border border-slate-200/90 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl shadow-xs flex items-center gap-2 text-xs text-slate-700 flex-1 sm:flex-initial">
               <RiCalendarLine className="h-4 w-4 text-slate-400 shrink-0" />
               <div>
-                <div className="font-bold font-sans text-slate-900 text-[12px] leading-tight">
+                <div className="font-bold font-sans text-slate-900 text-[11.5px] sm:text-[12px] leading-tight">
                   {currentDateFormatted.dateStr}
                 </div>
-                <div className="text-[11px] font-mono text-slate-400 leading-tight">
+                <div className="text-[10.5px] sm:text-[11px] font-mono text-slate-400 leading-tight">
                   {currentDateFormatted.timeStr}
                 </div>
               </div>
@@ -1093,7 +1181,7 @@ export default function OrderAssignmentCenterPage() {
               size="sm"
               onClick={loadData}
               isLoading={isLoading}
-              className="bg-white text-slate-700 border-slate-200 hover:bg-slate-50 h-[38px]"
+              className="bg-white text-slate-700 border-slate-200 hover:bg-slate-50 h-[36px] sm:h-[38px] px-3 shrink-0"
             >
               <RiRefreshLine className="h-4 w-4 mr-1" />
               <span>Refresh</span>
@@ -1103,62 +1191,71 @@ export default function OrderAssignmentCenterPage() {
 
         {/* ─── 2. KPI SUMMARY ROW ─────────────────────────────────────────── */}
         {isProductionHead ? (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <div
               onClick={() => setActiveTab('READY_FOR_PRODUCTION')}
-              className={`p-4 rounded-xl border transition-all cursor-pointer shadow-xs ${
+              className={`p-2.5 sm:p-4 rounded-xl border transition-all cursor-pointer shadow-xs ${
                 activeTab === 'READY_FOR_PRODUCTION'
                   ? 'bg-emerald-50/90 border-emerald-300 ring-2 ring-emerald-500/20'
                   : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >
-              <div className="flex items-center gap-2 text-emerald-600 mb-2">
-                <div className="p-1.5 bg-emerald-100 rounded-lg">
-                  <RiSettings4Line className="h-4 w-4 text-emerald-600" />
+              <div className="flex items-center gap-1.5 sm:gap-2 text-emerald-600 mb-1.5 sm:mb-2">
+                <div className="p-1 sm:p-1.5 bg-emerald-100 rounded-md sm:rounded-lg shrink-0">
+                  <RiSettings4Line className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-600" />
                 </div>
-                <span className="text-[24px] font-black font-sans text-slate-900 leading-none">
+                <span className="text-xl sm:text-[24px] font-black font-sans text-slate-900 leading-none">
                   {kpiMetrics.readyForProduction}
                 </span>
               </div>
-              <div className="text-[12px] font-bold text-slate-800 tracking-tight">Pending Operator Assignment</div>
+              <div className="text-[11px] sm:text-[12px] font-bold text-slate-800 tracking-tight leading-tight">
+                <span className="inline sm:hidden">Pending Assign</span>
+                <span className="hidden sm:inline">Pending Operator Assignment</span>
+              </div>
             </div>
 
             <div
               onClick={() => setActiveTab('IN_PROGRESS')}
-              className={`p-4 rounded-xl border transition-all cursor-pointer shadow-xs ${
+              className={`p-2.5 sm:p-4 rounded-xl border transition-all cursor-pointer shadow-xs ${
                 activeTab === 'IN_PROGRESS'
                   ? 'bg-blue-50/90 border-blue-300 ring-2 ring-blue-500/20'
                   : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >
-              <div className="flex items-center gap-2 text-blue-600 mb-2">
-                <div className="p-1.5 bg-blue-100 rounded-lg">
-                  <RiPrinterLine className="h-4 w-4 text-blue-600" />
+              <div className="flex items-center gap-1.5 sm:gap-2 text-blue-600 mb-1.5 sm:mb-2">
+                <div className="p-1 sm:p-1.5 bg-blue-100 rounded-md sm:rounded-lg shrink-0">
+                  <RiPrinterLine className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-600" />
                 </div>
-                <span className="text-[24px] font-bold font-sans text-slate-900 leading-none">
+                <span className="text-xl sm:text-[24px] font-black font-sans text-slate-900 leading-none">
                   {kpiMetrics.inProgress}
                 </span>
               </div>
-              <div className="text-[12px] font-semibold text-slate-600 tracking-tight">Assigned to Operators</div>
+              <div className="text-[11px] sm:text-[12px] font-semibold text-slate-600 tracking-tight leading-tight">
+                <span className="inline sm:hidden">With Operators</span>
+                <span className="hidden sm:inline">Assigned to Operators</span>
+              </div>
             </div>
 
             <div
               onClick={() => setActiveTab('ALL')}
-              className={`p-4 rounded-xl border transition-all cursor-pointer shadow-xs ${
+              className={`p-2.5 sm:p-4 rounded-xl border transition-all cursor-pointer shadow-xs ${
                 activeTab === 'ALL'
                   ? 'bg-slate-100 border-slate-400'
                   : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >
-              <div className="flex items-center gap-2 text-slate-600 mb-2">
-                <div className="p-1.5 bg-slate-100 rounded-lg">
-                  <RiFileListLine className="h-4 w-4 text-slate-600" />
+              <div className="flex items-center gap-1.5 sm:gap-2 text-slate-600 mb-1.5 sm:mb-2">
+                <div className="p-1 sm:p-1.5 bg-slate-100 rounded-md sm:rounded-lg shrink-0">
+                  <RiFileListLine className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-slate-600" />
                 </div>
-                <span className="text-[24px] font-bold font-sans text-slate-900 leading-none">
+                <span className="text-xl sm:text-[24px] font-bold font-sans text-slate-900 leading-none">
                   {kpiMetrics.totalOrders}
                 </span>
               </div>
-              <div className="text-[12px] font-semibold text-slate-600 tracking-tight">All Production Pending</div>
+              <div className="text-[11px] sm:text-[12px] font-semibold text-slate-600 tracking-tight leading-tight">
+                <span className="inline sm:hidden">All Orders</span>
+                <span className="hidden sm:inline">All Production Pending</span>
+              </div>
             </div>
           </div>
         ) : (
@@ -1286,7 +1383,7 @@ export default function OrderAssignmentCenterPage() {
         )}
 
         {/* ─── 3. PRIMARY QUEUE FILTER TABS ───────────────────────────────── */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1.5 no-scrollbar scroll-smooth touch-pan-x flex-nowrap">
           {isProductionHead ? (
             <>
               <button
@@ -1387,25 +1484,26 @@ export default function OrderAssignmentCenterPage() {
         </div>
 
         {/* ─── 4. FILTER TOOLBAR ──────────────────────────────────────────── */}
-        <div className="bg-white border border-slate-200/90 rounded-xl p-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
-            {/* Search Input */}
-            <div className="relative min-w-[220px] max-w-[280px]">
-              <RiSearchLine className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
-              <input
-                type="text"
-                placeholder="Search orders..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#FFED00]"
-              />
-            </div>
+        <div className="bg-white border border-slate-200/90 rounded-xl p-2.5 sm:p-3 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+          {/* Search Input */}
+          <div className="relative w-full sm:w-72 lg:w-80 min-w-0">
+            <RiSearchLine className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
+            <input
+              type="text"
+              placeholder="Search orders..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#FFED00]"
+            />
+          </div>
 
+          {/* Filter Dropdowns: Smooth horizontal scrolling pill strip on mobile, flex on desktop */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x w-full lg:w-auto py-0.5 flex-nowrap">
             {/* Dropdown: Customers */}
             <select
               value={customerFilter}
               onChange={(e) => setCustomerFilter(e.target.value)}
-              className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+              className="px-2.5 py-1.5 bg-slate-50 lg:bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFED00] shrink-0 whitespace-nowrap cursor-pointer"
             >
               <option value="ALL">All Customers</option>
               {Array.from(new Set(orders.map((o) => o.customerName).filter(Boolean))).map((cName) => (
@@ -1417,7 +1515,7 @@ export default function OrderAssignmentCenterPage() {
             <select
               value={productFilter}
               onChange={(e) => setProductFilter(e.target.value)}
-              className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+              className="px-2.5 py-1.5 bg-slate-50 lg:bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFED00] shrink-0 whitespace-nowrap cursor-pointer"
             >
               <option value="ALL">All Products</option>
               {Array.from(new Set(orders.map((o) => o.productName).filter(Boolean))).map((pName) => (
@@ -1429,7 +1527,7 @@ export default function OrderAssignmentCenterPage() {
             <select
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
-              className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+              className="px-2.5 py-1.5 bg-slate-50 lg:bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFED00] shrink-0 whitespace-nowrap cursor-pointer"
             >
               <option value="ALL">All Priorities</option>
               <option value="URGENT">URGENT</option>
@@ -1442,7 +1540,7 @@ export default function OrderAssignmentCenterPage() {
             <select
               value={slaFilter}
               onChange={(e) => setSlaFilter(e.target.value)}
-              className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+              className="px-2.5 py-1.5 bg-slate-50 lg:bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFED00] shrink-0 whitespace-nowrap cursor-pointer"
             >
               <option value="ALL">SLA (All)</option>
               <option value="ON_TIME">On Schedule</option>
@@ -1450,47 +1548,21 @@ export default function OrderAssignmentCenterPage() {
               <option value="OVERDUE">Overdue</option>
             </select>
           </div>
-
-          {/* View Mode Toggle: Card View vs Table View */}
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
-            <button
-              onClick={() => setViewMode('card')}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-all ${
-                viewMode === 'card'
-                  ? 'bg-white text-blue-700 shadow-xs border border-blue-200'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <RiLayoutGridLine className="h-3.5 w-3.5" />
-              <span>Card View</span>
-            </button>
-            <button
-              onClick={() => setViewMode('table')}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-all ${
-                viewMode === 'table'
-                  ? 'bg-white text-blue-700 shadow-xs border border-blue-200'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <RiListCheck2 className="h-3.5 w-3.5" />
-              <span>Table View</span>
-            </button>
-          </div>
         </div>
 
         {/* ─── 5. BULK ASSIGNMENT FLOATING BAR ────────────────────────────── */}
         {selectedOrderIds.length > 0 && (
-          <div className="bg-slate-900 text-white px-5 py-3 rounded-xl shadow-lg flex flex-wrap items-center justify-between gap-3 text-xs font-semibold animate-in fade-in">
-            <div className="flex items-center gap-3">
-              <span className="bg-[#FFED00] text-slate-950 font-black px-2 py-0.5 rounded text-[11px]">
+          <div className="bg-slate-900 text-white px-4 py-3 sm:px-5 sm:py-3 rounded-xl shadow-lg flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs font-semibold animate-in fade-in">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span className="bg-[#FFED00] text-slate-950 font-black px-2 py-0.5 rounded text-[11px] shrink-0">
                 {selectedOrderIds.length} ORDERS SELECTED
               </span>
-              <span className="text-slate-300">
+              <span className="text-slate-300 text-[11px] sm:text-xs">
                 Operations Coordinator Bulk Dispatch
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               {!isProductionHead && (
                 <Button
                   variant="outline"
@@ -1509,11 +1581,11 @@ export default function OrderAssignmentCenterPage() {
                 className="bg-blue-600 hover:bg-blue-700 text-white border-none font-bold cursor-pointer"
               >
                 <RiPrinterLine className="h-3.5 w-3.5 mr-1" />
-                <span>{isProductionHead ? 'Bulk Assign Operator' : 'Bulk Assign Production'}</span>
+                <span>{isProductionHead ? 'Bulk Assign Operator' : 'Bulk Assign Production Head'}</span>
               </Button>
               <button
                 onClick={() => setSelectedOrderIds([])}
-                className="text-slate-400 hover:text-white text-xs underline ml-2 cursor-pointer"
+                className="text-slate-400 hover:text-white text-xs underline ml-auto sm:ml-2 cursor-pointer"
               >
                 Clear Selection
               </button>
@@ -1521,388 +1593,15 @@ export default function OrderAssignmentCenterPage() {
           </div>
         )}
 
-        {/* ─── 6. MAIN ORDER QUEUE: COMPACT HORIZONTAL CARDS ───────────────── */}
-        {viewMode === 'card' ? (
-          <div className="space-y-3">
-            {filteredOrders.length === 0 ? (
-              <div className="bg-white border border-slate-200 rounded-xl p-12 text-center text-xs text-slate-400">
-                <RiFileListLine className="h-10 w-10 text-slate-300 mx-auto mb-2" />
-                <p className="font-semibold text-slate-700">No operational orders found.</p>
-                <p className="text-slate-400 mt-0.5">Try clearing filters or switching tabs.</p>
-              </div>
-            ) : (
-              filteredOrders.map((order) => {
-                const isChecked = selectedOrderIds.includes(order.id);
-                const isArtReady = order.artworkState === 'READY';
-                const isAssignedToDesignOnOE =
-                  !isProductionHead && Boolean(order.hasActiveDesigner || order.assignedDesigner);
-                const isDesignerDisabled = !order.hasQcDefect && Boolean(order.hasActiveOperator);
-                const isOperatorDisabled = order.hasQcDefect
-                  ? false
-                  : isProductionHead
-                  ? Boolean(order.hasActiveDesigner)
-                  : Boolean(order.hasActiveDesigner || order.assignedDesigner);
-
-                return (
-                  <div
-                    key={order.id}
-                    className={`bg-white border rounded-xl p-4 shadow-xs hover:border-slate-300 transition-all flex flex-col xl:flex-row xl:items-center justify-between gap-4 ${
-                      isChecked ? 'border-blue-400 bg-blue-50/20' : 'border-slate-200/90'
-                    }`}
-                  >
-                    {/* Left: Checkbox + Product Thumbnail + Order Info */}
-                    <div className="flex items-center gap-3.5 min-w-[280px]">
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => handleToggleSelectOrder(order.id)}
-                        className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-[#FFED00] cursor-pointer shrink-0"
-                      />
-
-                      {renderThumbnail(order.thumbnailType)}
-
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <Link
-                            href={`${basePath}/${order.id}`}
-                            className="font-bold text-[14px] text-slate-900 hover:text-blue-600 hover:underline leading-tight tracking-tight font-sans"
-                          >
-                            #{order.orderNumber}
-                          </Link>
-                          {order.priority === 'URGENT' && (
-                            <span className="bg-red-100 text-red-700 text-[10px] font-mono font-bold px-1.5 py-0.2 rounded border border-red-200">
-                              URGENT
-                            </span>
-                          )}
-                          {order.hasQcDefect && (
-                            <span className="bg-rose-100 text-rose-800 text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border border-rose-300 uppercase">
-                              REWORK
-                            </span>
-                          )}
-                        </div>
-                        <div className="font-semibold text-[13px] text-slate-800 leading-tight mt-0.5">
-                          {order.customerName}
-                        </div>
-                        <div className="text-[12px] text-slate-500 font-medium leading-tight">
-                          {order.productName}
-                        </div>
-                        {/* Specs Line */}
-                        <div className="text-[11px] font-mono text-slate-400 mt-1 flex items-center gap-1.5 flex-wrap">
-                          <span>{order.specs.quantity.toLocaleString()} pcs</span>
-                          <span>•</span>
-                          <span>{order.specs.dimensions}</span>
-                          <span>•</span>
-                          <span>{order.specs.substrate}</span>
-                        </div>
-                        {order.hasQcDefect && (
-                          <div className="mt-1.5 px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-[11px] text-rose-800 flex items-center gap-1.5">
-                            <RiAlertLine className="h-3.5 w-3.5 text-rose-600 shrink-0" />
-                            <span className="truncate max-w-[220px]" title={order.qcDefectReason}>
-                              {order.qcDefectReason}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Middle Column: Artwork Status & Proof Preview */}
-                    <div className="min-w-[200px] xl:max-w-[240px]">
-                      {isAssignedToDesignOnOE ? (
-                        <div>
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
-                              order.hasActiveDesigner
-                                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                            }`}
-                          >
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                order.hasActiveDesigner ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
-                              }`}
-                            />
-                            <span>
-                              {order.hasActiveDesigner ? 'ASSIGNED TO DESIGNER' : 'MOVED TO PROD HEAD'}
-                            </span>
-                          </span>
-                          <p className="text-[11px] text-slate-500 mt-1 truncate max-w-[220px]">
-                            {order.hasActiveDesigner
-                              ? `Designer (${order.assignedDesigner?.fullName}) moves to Prod Head`
-                              : 'Sent to Production Head for operator assignment'}
-                          </p>
-                          {(order.artworkFile || (order.candidateArtworks && order.candidateArtworks.length > 0)) && (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenArtwork(order)}
-                              className="mt-0.5 text-[11px] font-semibold text-blue-600 hover:text-blue-800 hover:underline inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <RiEyeLine className="h-3 w-3" />
-                              <span>Inspect Proof</span>
-                            </button>
-                          )}
-                        </div>
-                      ) : isArtReady ? (
-                        <div>
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                            ARTWORK READY
-                          </span>
-                          <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-700 font-medium">
-                            <RiFilePdfLine className="h-3.5 w-3.5 text-blue-600 shrink-0" />
-                            <span className="font-mono text-[11px] text-slate-800 truncate max-w-[130px]">
-                              {order.artworkFile?.fileName}
-                            </span>
-                          </div>
-                          <div className="mt-0.5 flex items-center gap-2 flex-wrap">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenArtwork(order)}
-                              className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 hover:underline inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <RiEyeLine className="h-3 w-3" />
-                              <span>Inspect Proof</span>
-                            </button>
-                            {isProductionHead && order.candidateArtworks && order.candidateArtworks.length > 1 && (
-                              <button
-                                type="button"
-                                onClick={() => handleOpenCandidateReviewModal(order)}
-                                className="text-[11px] font-bold text-amber-700 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2 py-0.5 rounded inline-flex items-center gap-1 cursor-pointer transition shadow-2xs"
-                                title="Click to view and select candidate artworks"
-                              >
-                                <RiShieldCheckLine className="h-3 w-3 text-amber-600" />
-                                <span>Select Work ({order.candidateArtworks.length})</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      ) : isProductionHead && ((order.candidateArtworks && order.candidateArtworks.length > 0) || order.artworkState === 'NEEDS_OE_CONFIRMATION' || order.status === 'ARTWORK_REVIEW') ? (
-                        <div>
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs">
-                              <span className="relative flex h-1.5 w-1.5">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500"></span>
-                              </span>
-                              <span>{order.candidateArtworks?.length || 1} Candidate Work(s)</span>
-                            </span>
-                          </div>
-                          <div className="mt-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenCandidateReviewModal(order)}
-                              className="text-[11px] font-bold text-amber-950 bg-amber-200/90 hover:bg-amber-300 border border-amber-400 px-2.5 py-1 rounded-md inline-flex items-center gap-1.5 transition cursor-pointer shadow-xs active:scale-95"
-                            >
-                              <RiShieldCheckLine className="h-3.5 w-3.5 text-amber-800" />
-                              <span>Select & Approve Work →</span>
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div>
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                            {order.artworkState === 'DESIGN_REQUIRED' ? 'DESIGN REQUIRED' : 'ARTWORK PENDING'}
-                          </span>
-                          <p className="text-[11px] text-slate-500 mt-1 truncate max-w-[200px]">
-                            {order.artworkMessage}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* SLA Column */}
-                    <div className="min-w-[110px]">
-                      <span className="text-[10px] font-mono uppercase text-slate-400 block font-semibold">
-                        Promised Due
-                      </span>
-                      <div className="text-xs font-semibold text-slate-800 flex items-center gap-1 mt-0.5 font-mono">
-                        <RiCalendarLine className="h-3.5 w-3.5 text-slate-400" />
-                        <span>{order.dueDate}</span>
-                      </div>
-                      <span className="text-[10px] font-mono text-slate-500 block mt-0.5">
-                        {order.priority} Priority
-                      </span>
-                    </div>
-
-                    {/* Right: Operational Assignments (Prepress Design & Production Operator) */}
-                    <div
-                      className={`flex flex-wrap items-center gap-2.5 shrink-0 justify-end bg-slate-50/80 p-2.5 rounded-xl border border-slate-200/80 ${
-                        isProductionHead ? 'min-w-[220px]' : 'min-w-[340px]'
-                      }`}
-                    >
-                      {/* 1. Prepress Designer Allocation (Hidden for Production Head) */}
-                      {!isProductionHead && (
-                      <div
-                        className={`flex items-center justify-between gap-2 p-1.5 rounded-lg border min-w-[150px] transition-opacity ${
-                          isDesignerDisabled
-                            ? 'bg-slate-50 border-slate-200/70 opacity-60'
-                            : 'bg-white border-slate-200 shadow-2xs'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div
-                            className={`h-7 w-7 rounded-md flex items-center justify-center font-bold text-[10px] shrink-0 ${
-                              order.assignedDesigner
-                                ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                                : 'bg-slate-100 text-slate-400'
-                            }`}
-                          >
-                            <RiPaletteLine className="h-3.5 w-3.5" />
-                          </div>
-                          <div className="min-w-0 pr-1 text-left">
-                            <div className="text-[9px] font-mono text-slate-400 font-bold uppercase leading-none">
-                              Designer
-                            </div>
-                            <div className="text-xs font-bold text-slate-800 truncate max-w-[85px] leading-tight mt-0.5">
-                              {order.assignedDesigner ? (
-                                order.assignedDesigner.fullName
-                              ) : (
-                                <span className="text-slate-400 font-normal">None</span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={isDesignerDisabled}
-                          onClick={() => !isDesignerDisabled && handleOpenDrawer(order, 'DESIGN')}
-                          title={
-                            isDesignerDisabled
-                              ? 'Designer assignment is disabled because a Production Operator is assigned'
-                              : order.assignedDesigner
-                              ? 'Change Prepress Designer'
-                              : 'Assign Prepress Designer'
-                          }
-                          className={`px-2 py-1 rounded text-[10px] font-bold transition shrink-0 ${
-                            isDesignerDisabled
-                              ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
-                              : order.assignedDesigner
-                              ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 cursor-pointer'
-                              : 'bg-amber-500 hover:bg-amber-600 text-white shadow-2xs cursor-pointer'
-                          }`}
-                        >
-                          {order.assignedDesigner ? 'Change' : 'Assign'}
-                        </button>
-                      </div>
-                      )}
-
-                      {/* 2. Production Operator Allocation */}
-                      <div
-                        className={`flex items-center justify-between gap-2 p-1.5 rounded-lg border min-w-[150px] transition-opacity ${
-                          isOperatorDisabled
-                            ? 'bg-slate-50 border-slate-200/70 opacity-60'
-                            : 'bg-white border-slate-200 shadow-2xs'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div
-                            className={`h-7 w-7 rounded-md flex items-center justify-center font-bold text-[10px] shrink-0 ${
-                              order.assignedOperator
-                                ? 'bg-blue-100 text-blue-900 border border-blue-300'
-                                : 'bg-slate-100 text-slate-400'
-                            }`}
-                          >
-                            <RiPrinterLine className="h-3.5 w-3.5" />
-                          </div>
-                          <div className="min-w-0 pr-1 text-left">
-                            <div className="text-[9px] font-mono text-slate-400 font-bold uppercase leading-none">
-                              Operator
-                            </div>
-                            <div className="text-xs font-bold text-slate-800 truncate max-w-[85px] leading-tight mt-0.5">
-                              {order.assignedOperator ? (
-                                order.assignedOperator.fullName
-                              ) : order.assignedProductionHead ? (
-                                <span className="text-emerald-700 font-bold" title={`With Production Head: ${order.assignedProductionHead.fullName}`}>Prod Head</span>
-                              ) : (
-                                <span className="text-slate-400 font-normal">None</span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        {isOperatorDisabled ? (
-                          <button
-                            type="button"
-                            disabled
-                            className="px-2.5 py-1 rounded text-[10.5px] font-bold bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed flex items-center gap-1 shrink-0"
-                            title="Operator assignment is disabled while a Prepress Designer is assigned"
-                          >
-                            <RiPrinterLine className="h-3 w-3" />
-                            <span>Assign</span>
-                          </button>
-                        ) : order.assignedOperator ? (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenDrawer(order, 'PRODUCTION')}
-                            className="px-2 py-1 rounded text-[10px] font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition cursor-pointer shrink-0"
-                          >
-                            Change
-                          </button>
-                        ) : order.artworkState === 'READY' ? (
-                          order.candidateArtworks && order.candidateArtworks.length > 1 ? (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenCandidateReviewModal(order)}
-                              className="px-2.5 py-1 rounded text-[10.5px] font-bold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer shadow-xs active:scale-95 flex items-center gap-1 shrink-0"
-                              title="Multiple artworks uploaded. Select master artwork and assign operator."
-                            >
-                              <RiPrinterLine className="h-3 w-3" />
-                              <span>Select & Assign</span>
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenDrawer(order, 'PRODUCTION')}
-                              className="px-2.5 py-1 rounded text-[10.5px] font-bold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer shadow-xs active:scale-95 flex items-center gap-1 shrink-0"
-                              title="Assign Production Operator for press floor execution"
-                            >
-                              <RiPrinterLine className="h-3 w-3" />
-                              <span>Assign</span>
-                            </button>
-                          )
-                        ) : (order.candidateArtworks && order.candidateArtworks.length > 0) || order.artworkState === 'NEEDS_OE_CONFIRMATION' || order.status === 'ARTWORK_REVIEW' ? (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenCandidateReviewModal(order)}
-                            className="px-2.5 py-1 rounded text-[10.5px] font-bold bg-amber-500 hover:bg-amber-600 text-white transition cursor-pointer shadow-xs active:scale-95 flex items-center gap-1 shrink-0"
-                            title="Candidate works uploaded. Click to review and confirm."
-                          >
-                            <RiShieldCheckLine className="h-3 w-3" />
-                            <span>Select Work</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setLiveToast('⚠️ Artwork must be approved before assigning Production Operator. Immediate task: Prepress Design.');
-                              handleOpenDrawer(order, 'DESIGN');
-                            }}
-                            className="px-2 py-1 rounded text-[10px] font-bold bg-slate-100 text-slate-400 hover:bg-slate-200 border border-slate-200 transition cursor-pointer shrink-0"
-                            title="Artwork must be approved before assigning Operator"
-                          >
-                            Artwork Req
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Three-Dot Menu */}
-                      <Link
-                        href={`${basePath}/${order.id}`}
-                        className="h-[34px] w-[34px] flex items-center justify-center rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-500 transition-colors shrink-0"
-                        title="Order Details & Operational Timeline"
-                      >
-                        <RiMoreFill className="h-4 w-4" />
-                      </Link>
-                    </div>
-                  </div>
-                );
-              })
-            )}
+        {/* ─── 6. MAIN ORDER QUEUE: TABLE VIEW ONLY ───────────────────────── */}
+        {filteredOrders.length === 0 ? (
+          <div className="bg-white border border-slate-200 rounded-xl p-12 text-center text-xs text-slate-400">
+            <RiFileListLine className="h-10 w-10 text-slate-300 mx-auto mb-2" />
+            <p className="font-semibold text-slate-700">No operational orders found.</p>
+            <p className="text-slate-400 mt-0.5">Try clearing filters or switching tabs.</p>
           </div>
         ) : (
-          /* ─── ALTERNATIVE TABLE VIEW ─────────────────────────────────────── */
-          <div className="bg-white border border-slate-200/90 rounded-xl shadow-xs overflow-x-auto">
+          <div className="bg-white border border-slate-200/90 rounded-xl shadow-xs overflow-x-auto no-scrollbar scroll-smooth touch-pan-x">
             <table className="w-full text-left text-xs border-collapse min-w-[960px]">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500 font-mono text-[11px] bg-slate-50/70">
@@ -1918,7 +1617,7 @@ export default function OrderAssignmentCenterPage() {
                   <th className="py-3 px-3">PRODUCT & SPECS</th>
                   <th className="py-3 px-3">ARTWORK STATUS</th>
                   {!isProductionHead && <th className="py-3 px-3">DESIGNER (PREPRESS)</th>}
-                  <th className="py-3 px-3">OPERATOR (PRODUCTION)</th>
+                  <th className="py-3 px-3">{isProductionHead ? 'OPERATOR (PRODUCTION)' : 'PRODUCTION HEAD'}</th>
                   <th className="py-3 px-3">DUE DATE</th>
                   <th className="py-3 px-3 text-right">ACTION</th>
                 </tr>
@@ -2101,99 +1800,159 @@ export default function OrderAssignmentCenterPage() {
                         )}
                       </td>
                       )}
-                      {/* Operator Cell */}
+                      {/* Operator / Production Head Cell */}
                       <td className="py-3 px-3">
-                        {isOperatorDisabled ? (
-                          <Button
-                            variant="outline"
-                            size="xs"
-                            disabled
-                            className="bg-slate-100 text-slate-400 border-slate-200 text-[10px] font-bold cursor-not-allowed opacity-70"
-                            title="Operator assignment is disabled while a Prepress Designer is assigned"
-                          >
-                            + Assign Operator
-                          </Button>
-                        ) : order.assignedOperator ? (
-                          <div className="inline-flex items-center gap-1.5">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-semibold">
-                              <RiPrinterLine className="h-3 w-3 text-blue-600" />
-                              <span className="truncate max-w-[100px]">{order.assignedOperator.fullName}</span>
-                            </span>
+                        {isProductionHead ? (
+                          /* Production Head View: Assigns Machine Operator */
+                          isOperatorDisabled ? (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              disabled
+                              className="bg-slate-100 text-slate-400 border-slate-200 text-[10px] font-bold cursor-not-allowed opacity-70"
+                              title="Operator assignment is disabled while a Prepress Designer is assigned"
+                            >
+                              + Assign Operator
+                            </Button>
+                          ) : order.assignedOperator ? (
+                            <div className="inline-flex items-center gap-1.5">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-semibold">
+                                <RiPrinterLine className="h-3 w-3 text-blue-600" />
+                                <span className="truncate max-w-[100px]">{order.assignedOperator.fullName}</span>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenDrawer(order, 'PRODUCTION')}
+                                className={`text-[10px] font-bold cursor-pointer ${
+                                  order.hasQcDefect
+                                    ? 'text-blue-700 hover:text-blue-900 font-bold underline'
+                                    : 'text-slate-500 hover:text-slate-900 underline'
+                                }`}
+                                title={order.hasQcDefect ? 'Reassign Production Operator for Repress' : 'Edit Operator'}
+                              >
+                                {order.hasQcDefect ? 'Reassign' : 'Edit'}
+                              </button>
+                            </div>
+                          ) : order.hasQcDefect ? (
+                            <Button
+                              variant="primary"
+                              size="xs"
+                              onClick={() => handleOpenDrawer(order, 'PRODUCTION')}
+                              className="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold cursor-pointer"
+                              title="Assign Production Operator for Repress Run"
+                            >
+                              + Reassign Operator
+                            </Button>
+                          ) : order.artworkState === 'READY' ? (
+                            <Button
+                              variant="primary"
+                              size="xs"
+                              onClick={() => handleOpenDrawer(order, 'PRODUCTION')}
+                              className="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold cursor-pointer"
+                            >
+                              + Assign Operator
+                            </Button>
+                          ) : (order.candidateArtworks && order.candidateArtworks.length > 0) || order.artworkState === 'NEEDS_OE_CONFIRMATION' || order.status === 'ARTWORK_REVIEW' ? (
                             <button
                               type="button"
-                              onClick={() => handleOpenDrawer(order, 'PRODUCTION')}
-                              className={`text-[10px] font-bold cursor-pointer ${
-                                order.hasQcDefect
-                                  ? 'text-blue-700 hover:text-blue-900 font-bold underline'
-                                  : 'text-slate-500 hover:text-slate-900 underline'
-                              }`}
-                              title={order.hasQcDefect ? 'Reassign Production Operator for Repress' : 'Edit Operator'}
+                              onClick={() => handleOpenCandidateReviewModal(order)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white text-[10.5px] font-bold shadow-xs transition cursor-pointer active:scale-95"
+                              title="Review candidate artworks uploaded by designer and confirm for production."
                             >
-                              {order.hasQcDefect ? 'Reassign' : 'Edit'}
+                              <RiShieldCheckLine className="h-3.5 w-3.5" />
+                              <span>Select Work ({order.candidateArtworks?.length || 1})</span>
+                              <RiArrowRightLine className="h-3 w-3" />
                             </button>
-                          </div>
-                        ) : order.hasQcDefect ? (
-                          <Button
-                            variant="primary"
-                            size="xs"
-                            onClick={() => handleOpenDrawer(order, 'PRODUCTION')}
-                            className="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold cursor-pointer"
-                            title="Assign Production Operator for Repress Run"
-                          >
-                            + Reassign Operator
-                          </Button>
-                        ) : order.artworkState === 'READY' ? (
-                          <div className="inline-flex items-center gap-1.5 flex-wrap">
-                            {order.assignedProductionHead && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold font-mono">
-                                <span>Prod Head Queue</span>
-                              </span>
-                            )}
-                            {order.candidateArtworks && order.candidateArtworks.length > 1 ? (
-                              <Button
-                                variant="primary"
-                                size="xs"
-                                onClick={() => handleOpenCandidateReviewModal(order)}
-                                className="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold cursor-pointer"
-                                title="Multiple artworks uploaded. Select master artwork and assign operator."
-                              >
-                                + Select & Assign Operator
-                              </Button>
-                            ) : (
-                              <Button
-                                variant="primary"
-                                size="xs"
-                                onClick={() => handleOpenDrawer(order, 'PRODUCTION')}
-                                className="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold cursor-pointer"
-                              >
-                                + Assign Operator
-                              </Button>
-                            )}
-                          </div>
-                        ) : (order.candidateArtworks && order.candidateArtworks.length > 0) || order.artworkState === 'NEEDS_OE_CONFIRMATION' || order.status === 'ARTWORK_REVIEW' ? (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenCandidateReviewModal(order)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white text-[10.5px] font-bold shadow-xs transition cursor-pointer active:scale-95"
-                            title="Review candidate artworks uploaded by designer and confirm for production."
-                          >
-                            <RiShieldCheckLine className="h-3.5 w-3.5" />
-                            <span>Select Work ({order.candidateArtworks?.length || 1})</span>
-                            <RiArrowRightLine className="h-3 w-3" />
-                          </button>
+                          ) : (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              disabled
+                              className="bg-slate-100 text-slate-400 border-slate-200 text-[10px] font-bold"
+                            >
+                              Locked (Artwork Req)
+                            </Button>
+                          )
                         ) : (
-                          <Button
-                            variant="outline"
-                            size="xs"
-                            onClick={() => {
-                              setLiveToast('⚠️ Artwork must be approved before assigning Production Operator. Immediate task: Prepress Design.');
-                              handleOpenDrawer(order, 'DESIGN');
-                            }}
-                            className="bg-slate-100 text-slate-400 border-slate-200 text-[10px] font-bold cursor-pointer hover:bg-slate-200"
-                            title="Artwork must be approved first"
-                          >
-                            Locked (Artwork Req)
-                          </Button>
+                          /* Operations Manager View: Assigns Production Head */
+                          isOperatorDisabled ? (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              disabled
+                              className="bg-slate-100 text-slate-400 border-slate-200 text-[10px] font-bold cursor-not-allowed opacity-70"
+                              title="Production assignment is disabled while a Prepress Designer is assigned"
+                            >
+                              + Assign Production Head
+                            </Button>
+                          ) : order.assignedProductionHead ? (
+                            <div className="space-y-0.5">
+                              <div className="inline-flex items-center gap-1.5">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-semibold">
+                                  <RiUserFollowLine className="h-3 w-3 text-emerald-600" />
+                                  <span className="truncate max-w-[120px]">{order.assignedProductionHead.fullName}</span>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenDrawer(order, 'PRODUCTION')}
+                                  className="text-[10px] font-bold text-slate-500 hover:text-slate-900 underline cursor-pointer"
+                                  title="Change Production Head"
+                                >
+                                  Change
+                                </button>
+                              </div>
+                              {order.assignedOperator && (
+                                <div className="text-[9.5px] font-mono text-slate-400 flex items-center gap-1">
+                                  <RiPrinterLine className="h-2.5 w-2.5 text-blue-500" />
+                                  <span>Operator: {order.assignedOperator.fullName}</span>
+                                </div>
+                              )}
+                            </div>
+                          ) : order.hasQcDefect ? (
+                            <Button
+                              variant="primary"
+                              size="xs"
+                              onClick={() => handleOpenDrawer(order, 'PRODUCTION')}
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer"
+                              title="Assign Production Head for QC Repress"
+                            >
+                              + Assign Production Head
+                            </Button>
+                          ) : order.artworkState === 'READY' ? (
+                            <Button
+                              variant="primary"
+                              size="xs"
+                              onClick={() => handleOpenDrawer(order, 'PRODUCTION')}
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer"
+                              title="Assign Production Head to oversee shop floor machine allocation"
+                            >
+                              + Assign Production Head
+                            </Button>
+                          ) : (order.candidateArtworks && order.candidateArtworks.length > 0) || order.artworkState === 'NEEDS_OE_CONFIRMATION' || order.status === 'ARTWORK_REVIEW' ? (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenCandidateReviewModal(order)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white text-[10.5px] font-bold shadow-xs transition cursor-pointer active:scale-95"
+                              title="Review candidate artworks uploaded by designer and confirm for production."
+                            >
+                              <RiShieldCheckLine className="h-3.5 w-3.5" />
+                              <span>Select Work ({order.candidateArtworks?.length || 1})</span>
+                              <RiArrowRightLine className="h-3 w-3" />
+                            </button>
+                          ) : (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              onClick={() => {
+                                setLiveToast('⚠️ Artwork must be approved before assigning Production Head. Immediate task: Prepress Design.');
+                                handleOpenDrawer(order, 'DESIGN');
+                              }}
+                              className="bg-slate-100 text-slate-400 border-slate-200 text-[10px] font-bold cursor-pointer hover:bg-slate-200"
+                              title="Artwork must be approved first"
+                            >
+                              Locked (Artwork Req)
+                            </Button>
+                          )
                         )}
                       </td>
                       <td className="py-3 px-3 font-mono text-[11px] text-slate-600">
@@ -2313,7 +2072,11 @@ export default function OrderAssignmentCenterPage() {
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
                 <div>
                   <span className="text-[9px] font-mono text-slate-400 uppercase font-bold block">
-                    {drawerType === 'DESIGN' ? 'Currently Assigned Designer' : 'Currently Assigned Operator'}
+                    {drawerType === 'DESIGN'
+                      ? 'Currently Assigned Designer'
+                      : isProductionHead
+                      ? 'Currently Assigned Operator'
+                      : 'Currently Assigned Production Head'}
                   </span>
                   <div className="font-bold text-slate-900 text-xs truncate mt-0.5">
                     {drawerType === 'DESIGN' ? (
@@ -2322,8 +2085,14 @@ export default function OrderAssignmentCenterPage() {
                       ) : (
                         <span className="text-slate-400 font-normal">Unassigned</span>
                       )
-                    ) : drawerOrder.assignedOperator ? (
-                      drawerOrder.assignedOperator.fullName
+                    ) : isProductionHead ? (
+                      drawerOrder.assignedOperator ? (
+                        drawerOrder.assignedOperator.fullName
+                      ) : (
+                        <span className="text-slate-400 font-normal">Unassigned</span>
+                      )
+                    ) : (drawerOrder as any).assignedProductionHead ? (
+                      (drawerOrder as any).assignedProductionHead.fullName
                     ) : (
                       <span className="text-slate-400 font-normal">Unassigned</span>
                     )}
@@ -2336,7 +2105,11 @@ export default function OrderAssignmentCenterPage() {
                       : 'bg-blue-50 text-blue-800 border-blue-200'
                   }`}
                 >
-                  {drawerType === 'DESIGN' ? 'Designer Role Only' : 'Production Role Only'}
+                  {drawerType === 'DESIGN'
+                    ? 'Designer Role Only'
+                    : isProductionHead
+                    ? 'Operator Role Only'
+                    : 'Production Head Only'}
                 </span>
               </div>
 
@@ -2363,12 +2136,18 @@ export default function OrderAssignmentCenterPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-bold text-slate-900 uppercase font-mono tracking-wider">
-                    {drawerType === 'DESIGN' ? 'Select Prepress Designer' : 'Select Production Operator'}
+                    {drawerType === 'DESIGN'
+                      ? 'Select Prepress Designer'
+                      : isProductionHead
+                      ? 'Select Production Operator'
+                      : 'Select Production Head'}
                   </h3>
                   <span className="text-[11px] text-slate-400 font-mono">
                     {drawerType === 'DESIGN'
                       ? `${designers.filter((s) => s.role === 'DESIGNER_PREPRESS').length} Active Designers`
-                      : `${operators.filter((s) => s.role === 'PRODUCTION_OPERATOR').length} Active Operators`}
+                      : isProductionHead
+                      ? `${operators.filter((s) => s.role === 'PRODUCTION_OPERATOR').length} Active Operators`
+                      : `${productionHeads.filter((s) => s.role === 'PRODUCTION_HEAD').length} Active Heads`}
                   </span>
                 </div>
 
@@ -2378,7 +2157,13 @@ export default function OrderAssignmentCenterPage() {
                     <RiSearchLine className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-3.5 w-3.5" />
                     <input
                       type="text"
-                      placeholder={drawerType === 'DESIGN' ? 'Search designer...' : 'Search operator...'}
+                      placeholder={
+                        drawerType === 'DESIGN'
+                          ? 'Search designer...'
+                          : isProductionHead
+                          ? 'Search operator...'
+                          : 'Search production head...'
+                      }
                       value={staffSearch}
                       onChange={(e) => setStaffSearch(e.target.value)}
                       className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#FFED00]"
@@ -2396,7 +2181,9 @@ export default function OrderAssignmentCenterPage() {
                 <div className="space-y-2">
                   {(drawerType === 'DESIGN'
                     ? designers.filter((s) => s.role === 'DESIGNER_PREPRESS')
-                    : operators.filter((s) => s.role === 'PRODUCTION_OPERATOR')
+                    : isProductionHead
+                    ? operators.filter((s) => s.role === 'PRODUCTION_OPERATOR')
+                    : productionHeads.filter((s) => s.role === 'PRODUCTION_HEAD')
                   )
                     .filter((s) => !staffSearch || s.fullName.toLowerCase().includes(staffSearch.toLowerCase()))
                     .map((staff) => {
@@ -2458,7 +2245,11 @@ export default function OrderAssignmentCenterPage() {
                                 <span className="capitalize">{staff.status.toLowerCase()}</span>
                                 <span>•</span>
                                 <span className="text-[9px] font-semibold uppercase text-slate-600">
-                                  {staff.role === 'DESIGNER_PREPRESS' ? 'Designer' : 'Production'}
+                                  {staff.role === 'DESIGNER_PREPRESS'
+                                    ? 'Designer'
+                                    : staff.role === 'PRODUCTION_HEAD'
+                                    ? 'Production Head'
+                                    : 'Operator'}
                                 </span>
                               </div>
                             </div>
@@ -2496,7 +2287,9 @@ export default function OrderAssignmentCenterPage() {
                   placeholder={
                     drawerType === 'DESIGN'
                       ? 'Add notes for the designer...'
-                      : 'Add production press instructions...'
+                      : isProductionHead
+                      ? 'Add production press instructions...'
+                      : 'Add instructions for Production Head...'
                   }
                   value={assignmentNotes}
                   onChange={(e) => setAssignmentNotes(e.target.value)}
@@ -2525,8 +2318,10 @@ export default function OrderAssignmentCenterPage() {
                   <span>Saving Assignment...</span>
                 ) : drawerType === 'DESIGN' ? (
                   <span>Assign Designer: {activeSelectedStaff?.fullName || 'Staff Member'}</span>
-                ) : (
+                ) : isProductionHead ? (
                   <span>Assign Operator: {activeSelectedStaff?.fullName || 'Staff Member'}</span>
+                ) : (
+                  <span>Assign Production Head: {activeSelectedStaff?.fullName || 'Production Head'}</span>
                 )}
               </button>
             </div>
@@ -2930,25 +2725,29 @@ export default function OrderAssignmentCenterPage() {
                 </div>
               )}
 
-              {/* Step 2: Assign Production Operator directly */}
+              {/* Step 2: Assign Production Head or Operator directly */}
               <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <RiPrinterLine className="h-4 w-4 text-blue-600" />
                     <label className="text-xs font-bold text-blue-950">
-                      Step 2: Assign Production Operator for Machine Run
+                      {isProductionHead
+                        ? 'Step 2: Assign Production Operator for Machine Run'
+                        : 'Step 2: Assign Production Head for Shop-Floor Allocation'}
                     </label>
                   </div>
                   <span className="text-[10px] font-mono font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded border border-blue-300">
-                    Press Floor Allocation
+                    {isProductionHead ? 'Press Floor Allocation' : 'Shop-Floor Management'}
                   </span>
                 </div>
                 <p className="text-[11px] text-blue-900/80">
-                  Select which press operator will receive and execute this print job immediately upon artwork approval.
+                  {isProductionHead
+                    ? 'Select which press operator will receive and execute this print job immediately upon artwork approval.'
+                    : 'Assign to a Production Head who will allocate machine runs and operators on the factory floor.'}
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                  {operators.map((op) => {
+                  {(isProductionHead ? operators : productionHeads).map((op) => {
                     const isOpSelected = selectedModalOperatorId === op.id;
                     return (
                       <div
@@ -2993,13 +2792,14 @@ export default function OrderAssignmentCenterPage() {
                         : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
-                    Skip & Assign Operator Later
+                    {isProductionHead ? 'Skip & Assign Operator Later' : 'Skip & Assign Production Head Later'}
                   </button>
                   {selectedModalOperatorId && selectedModalOperatorId !== 'LATER' && (
                     <span className="text-emerald-700 font-bold font-mono text-[10px] flex items-center gap-1">
                       <RiCheckLine className="h-3.5 w-3.5 text-emerald-600" />
                       <span>
-                        Operator Assigned: {operators.find((o) => o.id === selectedModalOperatorId)?.fullName}
+                        {isProductionHead ? 'Operator Assigned: ' : 'Production Head Assigned: '}
+                        {(isProductionHead ? operators : productionHeads).find((o) => o.id === selectedModalOperatorId)?.fullName}
                       </span>
                     </span>
                   )}
@@ -3096,9 +2896,9 @@ export default function OrderAssignmentCenterPage() {
                   <RiCheckLine className="h-4 w-4" />
                   <span>
                     {isApprovingCandidate
-                      ? 'Confirming Artwork(s) & Assigning Operator...'
+                      ? 'Confirming Artwork(s) & Assigning...'
                       : selectedModalOperatorId && selectedModalOperatorId !== 'LATER'
-                      ? `APPROVE ${selectedCandidateIds.length > 1 ? `${selectedCandidateIds.length} WORKS` : 'WORK'} & ASSIGN TO ${operators.find((o) => o.id === selectedModalOperatorId)?.fullName?.toUpperCase() || 'OPERATOR'} →`
+                      ? `APPROVE ${selectedCandidateIds.length > 1 ? `${selectedCandidateIds.length} WORKS` : 'WORK'} & ASSIGN TO ${(isProductionHead ? operators : productionHeads).find((o) => o.id === selectedModalOperatorId)?.fullName?.toUpperCase() || (isProductionHead ? 'OPERATOR' : 'PRODUCTION HEAD')} →`
                       : `APPROVE ${selectedCandidateIds.length > 1 ? `${selectedCandidateIds.length} SELECTED WORKS` : 'SELECTED WORK'} & MOVE TO PRODUCTION →`}
                   </span>
                 </Button>

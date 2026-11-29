@@ -90,29 +90,79 @@ export function saveWishlist(items: string[]) {
   }
 }
 
+export function clearWishlist() {
+  saveWishlist([]);
+}
+
+export function removeFromWishlist(productId: string, slug?: string) {
+  const current = readStorage();
+  const pNorm = (productId || '').trim().toLowerCase();
+  const sNorm = (slug || '').trim().toLowerCase();
+  const next = current.filter((id) => {
+    const iNorm = (id || '').trim().toLowerCase();
+    if (pNorm && iNorm === pNorm) return false;
+    if (sNorm && iNorm === sNorm) return false;
+    return true;
+  });
+  saveWishlist(next);
+}
+
 export function useWishlist() {
   const wishlist = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const isWishlisted = useCallback(
-    (productId: string) => wishlist.includes(productId),
+    (productId: string, slug?: string) => {
+      const pNorm = (productId || '').trim().toLowerCase();
+      const sNorm = (slug || '').trim().toLowerCase();
+      return wishlist.some((item) => {
+        const iNorm = (item || '').trim().toLowerCase();
+        return (pNorm && iNorm === pNorm) || (sNorm && iNorm === sNorm);
+      });
+    },
     [wishlist]
   );
 
   const toggleWishlist = useCallback(
-    (productId: string) => {
+    (productId: string, slug?: string) => {
       const current = readStorage();
-      const next = current.includes(productId)
-        ? current.filter((id) => id !== productId)
-        : [...current, productId];
+      const pNorm = (productId || '').trim().toLowerCase();
+      const sNorm = (slug || '').trim().toLowerCase();
+      const hasMatch = current.some((item) => {
+        const iNorm = (item || '').trim().toLowerCase();
+        return (pNorm && iNorm === pNorm) || (sNorm && iNorm === sNorm);
+      });
+
+      let next: string[];
+      if (hasMatch) {
+        next = current.filter((item) => {
+          const iNorm = (item || '').trim().toLowerCase();
+          if (pNorm && iNorm === pNorm) return false;
+          if (sNorm && iNorm === sNorm) return false;
+          return true;
+        });
+      } else {
+        const toAdd = productId || slug;
+        next = toAdd ? [...current, toAdd] : current;
+      }
       saveWishlist(next);
     },
     []
   );
 
+  const clearWishlistCallback = useCallback(() => {
+    saveWishlist([]);
+  }, []);
+
+  const removeFromWishlistCallback = useCallback((productId: string, slug?: string) => {
+    removeFromWishlist(productId, slug);
+  }, []);
+
   return {
     wishlist,
     isWishlisted,
     toggleWishlist,
+    clearWishlist: clearWishlistCallback,
+    removeFromWishlist: removeFromWishlistCallback,
     wishlistCount: wishlist.length,
   };
 }

@@ -80,6 +80,7 @@ export interface SiteSettings {
   heroSlaSubtitle: string;
   heroImages: SiteHeroImage[];
   marqueeItems: SiteMarqueeItem[];
+  homeVisibleCategorySlugs?: string[];
   updatedAt?: string;
 }
 
@@ -110,15 +111,15 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   heroImageUrl: '/uploads/products/Modern_Warehouse_Storage_Aisles_1793731996649.webp',
   heroMobileImageUrl: '/uploads/products/Modern_Pharmaceutical_Wellness_Display_1793995492360.png',
   heroAltText: 'Modern Warehouse Storage Aisles',
-  heroBadgeText: 'CALIBRATED TO ISO 12647',
-  heroTitle: 'Commercial Print Excellence,',
-  heroHighlightText: 'Engineered',
-  heroTitleSuffix: 'for Scale.',
+  heroBadgeText: 'QUALITY GUARANTEED',
+  heroTitle: 'Custom Printing Made',
+  heroHighlightText: 'Simple & Fast',
+  heroTitleSuffix: '',
   heroDescription:
-    'Direct-to-press precision for visiting cards, luxury rigid boxes, roll-up displays, and marketing collateral. Dynamic live quoting, automated pre-flight checks, and ISO 12647 color calibration.',
-  heroPrimaryBtnText: 'START CUSTOM CONFIGURATION',
+    'Custom printing for business cards, boxes, banners, and marketing. Fast delivery and best prices.',
+  heroPrimaryBtnText: 'Customize & Order',
   heroPrimaryBtnHref: '/products/premium-visiting-cards',
-  heroSecondaryBtnText: 'EXPLORE 2026 CATALOGUE',
+  heroSecondaryBtnText: 'View Products',
   heroSecondaryBtnHref: '/products',
   heroBannerLinkHref: '/products',
   showHeroTextOverlay: false,
@@ -131,9 +132,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   heroAutoSlide: true,
   heroSlideIntervalSeconds: 5,
   heroStartingPrice: '₹199',
-  heroStartingSubtitle: 'Visiting Cards (100 units)',
+  heroStartingSubtitle: 'Visiting Cards (100 pcs)',
   heroSlaTitle: '24-48h',
-  heroSlaSubtitle: 'Express Shop Floor Run',
+  heroSlaSubtitle: 'Fast Production',
   heroImages: [
     {
       id: 'hero-1793731996663',
@@ -173,6 +174,13 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     },
   ],
   mobileBannerMode: 'separate',
+  homeVisibleCategorySlugs: [
+    'visiting-cards',
+    'business-cards',
+    'packaging',
+    'signs-banners',
+    'marketing-materials',
+  ],
 };
 
 export function resolveSiteAssetUrl(url?: string | null): string {
@@ -209,6 +217,9 @@ export function getCachedSiteSettings(): SiteSettings {
         marqueeItems: Array.isArray(parsed.marqueeItems)
           ? parsed.marqueeItems
           : DEFAULT_SITE_SETTINGS.marqueeItems,
+        homeVisibleCategorySlugs: Array.isArray(parsed.homeVisibleCategorySlugs)
+          ? parsed.homeVisibleCategorySlugs
+          : DEFAULT_SITE_SETTINGS.homeVisibleCategorySlugs,
       };
     }
   } catch {
@@ -282,6 +293,9 @@ export function useSiteSettings(initialSettings?: SiteSettings) {
               marqueeItems: Array.isArray(remote.marqueeItems)
                 ? remote.marqueeItems
                 : DEFAULT_SITE_SETTINGS.marqueeItems,
+              homeVisibleCategorySlugs: Array.isArray(remote.homeVisibleCategorySlugs)
+                ? remote.homeVisibleCategorySlugs
+                : DEFAULT_SITE_SETTINGS.homeVisibleCategorySlugs,
             };
             localStorage.setItem(SITE_SETTINGS_STORAGE_KEY, JSON.stringify(merged));
             setSettings(merged);

@@ -157,8 +157,8 @@ async function main() {
         passwordHash: defaultPasswordHash,
         fullName: s.fullName,
         phone: s.phone || '+919800000000',
-        role: s.role,
-        department: s.department,
+        role: s.role as any,
+        department: s.department as any,
       },
     });
 

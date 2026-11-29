@@ -52,6 +52,8 @@ export interface StudioTabBasicsProps {
   setProductionDays: (v: number) => void;
   description: string;
   setDescription: (v: string) => void;
+  designGuidelines?: string;
+  setDesignGuidelines?: (v: string) => void;
   keyPoints?: string[];
   setKeyPoints?: React.Dispatch<React.SetStateAction<string[]>> | ((v: string[]) => void);
   defaultSize: string;
@@ -126,6 +128,8 @@ export function StudioTabBasics({
   setProductionDays,
   description,
   setDescription,
+  designGuidelines = '',
+  setDesignGuidelines,
   keyPoints = [],
   setKeyPoints,
   defaultSize,
@@ -491,14 +495,14 @@ export function StudioTabBasics({
   };
 
   return (
-    <div className="space-y-6 w-full">
+    <div className="space-y-4 sm:space-y-6 w-full">
       {/* 1. Core Identification */}
-      <div className="bg-white border border-slate-200/90 rounded-xl p-6 shadow-xs">
-        <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 flex items-center gap-2">
+      <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-xs">
+        <h3 className="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 sm:mb-4 flex items-center gap-2">
           <span>Product Core Identification & Categorization</span>
         </h3>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               Product Title <span className="text-rose-500">*</span>
@@ -550,7 +554,7 @@ export function StudioTabBasics({
                 onChange={handleSkuChange}
                 onBlur={handleSkuBlur}
                 placeholder="e.g. PB-100"
-                className="w-full bg-white border border-slate-300 rounded-lg pl-3 pr-28 py-2 text-xs text-slate-900 font-mono uppercase focus:outline-none focus:border-amber-500 shadow-2xs"
+                className="w-full bg-white border border-slate-300 rounded-lg pl-3 pr-24 sm:pr-28 py-2 text-xs text-slate-900 font-mono uppercase focus:outline-none focus:border-amber-500 shadow-2xs"
               />
               <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
                 <span
@@ -646,7 +650,7 @@ export function StudioTabBasics({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 pt-4 border-t border-slate-100">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mt-4 pt-4 border-t border-slate-100">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Default Standard Size</label>
             <input
@@ -674,13 +678,47 @@ export function StudioTabBasics({
               className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-amber-500 shadow-2xs"
             />
           </div>
+
+          <div className="md:col-span-2">
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-semibold text-slate-700">
+                Design Guidelines
+                <span className="text-slate-400 font-normal ml-1">(Bleed, resolution, safe area, color mode instructions for customer)</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  const defaultTemplate = `1. Size: 3.7 x 2.2 in including bleed; final size 3.5 x 2 in.\n2. Safe Area: Keep key elements 5 mm inside the trim.\n3. Resolution: Use 300-500 DPI.\n4. Color: Design in CMYK.\n5. Fonts: Use 6-8 pt and convert text to outlines/curves.\n6. Review: Check all text, logos, QR codes, details, and alignment. Artwork will be printed exactly as submitted.`;
+                  setDesignGuidelines?.(defaultTemplate);
+                  onChange?.();
+                }}
+                className="text-[11px] font-semibold text-amber-600 hover:text-amber-700 flex items-center gap-1 cursor-pointer"
+              >
+                <RiSparklingFill className="w-3 h-3" />
+                <span>Fill Standard Guidelines</span>
+              </button>
+            </div>
+            <textarea
+              rows={4}
+              value={designGuidelines}
+              onChange={(e) => {
+                setDesignGuidelines?.(e.target.value);
+                onChange?.();
+              }}
+              placeholder={`1. Size: 3.7 x 2.2 in including bleed; final size 3.5 x 2 in.\n2. Safe Area: Keep key elements 5 mm inside the trim.\n3. Resolution: Use 300-500 DPI.\n4. Color: Design in CMYK.\n5. Fonts: Use 6-8 pt and convert text to outlines/curves.\n6. Review: Check all text, logos, QR codes, details, and alignment. Artwork will be printed exactly as submitted.`}
+              className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-amber-500 shadow-2xs leading-relaxed"
+            />
+            <p className="text-[11px] text-slate-400 mt-1">
+              Leave blank to use the standard default design guidelines on the storefront.
+            </p>
+          </div>
         </div>
 
         {/* Key Points & Product Highlights */}
         <div className="mt-5 pt-5 border-t border-slate-100 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
             <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-md bg-amber-100 text-amber-800 flex items-center justify-center">
+              <div className="w-6 h-6 rounded-md bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
                 <RiListCheck2 className="w-3.5 h-3.5" />
               </div>
               <div>
@@ -690,7 +728,7 @@ export function StudioTabBasics({
                 </p>
               </div>
             </div>
-            <span className="text-[11px] font-mono text-slate-400">
+            <span className="text-[11px] font-mono text-slate-400 self-start sm:self-auto">
               {keyPoints.length} point{keyPoints.length === 1 ? '' : 's'} configured
             </span>
           </div>
@@ -818,7 +856,7 @@ export function StudioTabBasics({
           )}
 
           {/* Add New Key Point Input */}
-          <div className="flex items-center gap-2 pt-1">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
             <input
               type="text"
               value={newKeyPointInput}
@@ -830,13 +868,13 @@ export function StudioTabBasics({
                 }
               }}
               placeholder="Type a new key highlight and press Enter or click Add..."
-              className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-amber-500 shadow-2xs"
+              className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 sm:py-1.5 text-xs text-slate-900 focus:outline-none focus:border-amber-500 shadow-2xs"
             />
             <button
               type="button"
               onClick={handleAddKeyPoint}
               disabled={!newKeyPointInput.trim()}
-              className="px-3 py-1.5 bg-slate-900 hover:bg-black text-white text-xs font-bold rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 shadow-2xs cursor-pointer"
+              className="px-3.5 py-2 sm:py-1.5 bg-slate-900 hover:bg-black text-white text-xs font-bold rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1 shadow-2xs cursor-pointer shrink-0"
             >
               <RiAddLine className="w-3.5 h-3.5" />
               <span>Add Point</span>
@@ -862,10 +900,10 @@ export function StudioTabBasics({
       </div>
 
       {/* 2. Quantity Tier Structure & Pricing Mode */}
-      <div className="bg-white border border-slate-200/90 rounded-xl p-6 shadow-xs">
+      <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
               <RiPriceTag3Line className="w-4 h-4 text-amber-600" />
               <span>Quantity Tier Structure & Pricing Mode</span>
             </h3>
@@ -873,11 +911,11 @@ export function StudioTabBasics({
               Select how quantity tiers and customer pricing will operate for this product in Stage 5 (Pricing Matrix).
             </p>
           </div>
-          <span className={`text-[11px] font-bold font-mono px-3 py-1 rounded-full border self-start sm:self-auto ${isRangeBracketMode
+          <span className={`text-[10px] sm:text-[11px] font-bold font-mono px-2.5 sm:px-3 py-1 rounded-full border self-start sm:self-auto ${isRangeBracketMode
               ? 'bg-amber-100 text-amber-900 border-amber-300'
               : 'bg-indigo-50 text-indigo-900 border-indigo-200'
             }`}>
-            Active Mode: {isRangeBracketMode ? 'Single Fixed Quantity (Range Brackets)' : 'Bulk Quantity Range (Discrete Tiers)'}
+            Active Mode: {isRangeBracketMode ? 'Range Brackets' : 'Discrete Tiers'}
           </span>
         </div>
 
@@ -1211,10 +1249,10 @@ export function StudioTabBasics({
       </div>
 
       {/* 3. Media Gallery */}
-      <div className="bg-white border border-slate-200/90 rounded-xl p-6 shadow-xs">
-        <div className="flex items-center justify-between mb-4">
+      <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
               <RiImage2Line className="w-4 h-4 text-amber-600" />
               <span>Product Gallery & Storefront Media ({images.length})</span>
             </h3>
@@ -1235,7 +1273,7 @@ export function StudioTabBasics({
               type="button"
               disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
-              className="flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-3.5 py-2 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-3.5 py-2 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50"
             >
               <RiUploadCloud2Line className="w-4 h-4" />
               <span>{isUploading ? 'Uploading...' : 'Upload Media'}</span>
@@ -1248,7 +1286,7 @@ export function StudioTabBasics({
             No media uploaded yet. Click &quot;Upload Media&quot; to add storefront photos.
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 sm:gap-3">
             {images.map((img, idx) => (
               <div
                 key={img.id || idx}
@@ -1291,19 +1329,19 @@ export function StudioTabBasics({
       </div>
 
       {/* Prominent Next Step Action Card immediately after Image Uploader */}
-      <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-300/80 rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-        <div className="flex items-start gap-3.5">
-          <div className="w-12 h-12 rounded-xl bg-[#FFED00] border-2 border-amber-400 flex items-center justify-center font-black text-lg text-slate-900 shrink-0 shadow-2xs">
+      <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-300/80 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-5">
+        <div className="flex items-start gap-3 sm:gap-3.5">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#FFED00] border-2 border-amber-400 flex items-center justify-center font-black text-base sm:text-lg text-slate-900 shrink-0 shadow-2xs">
             1
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-black uppercase tracking-wider text-amber-900 bg-amber-200/70 border border-amber-300 px-2 py-0.5 rounded-full">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-amber-900 bg-amber-200/70 border border-amber-300 px-2 py-0.5 rounded-full">
                 Step 1 of 6 Completed
               </span>
               <span className="text-xs text-slate-500">General Info & Media Gallery</span>
             </div>
-            <h4 className="text-base font-black text-slate-900 mt-1">
+            <h4 className="text-sm sm:text-base font-black text-slate-900 mt-1">
               Ready to configure option groups, sizes, papers & choices?
             </h4>
             <p className="text-xs text-slate-600 mt-0.5 max-w-xl">
@@ -1324,10 +1362,10 @@ export function StudioTabBasics({
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }
           }}
-          className="flex items-center justify-center gap-2 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-black text-sm px-6 py-3.5 rounded-xl border border-[#E3A008]/50 shadow-md transition active:scale-95 cursor-pointer shrink-0"
+          className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-black text-xs sm:text-sm px-5 sm:px-6 py-3 sm:py-3.5 rounded-xl border border-[#E3A008]/50 shadow-md transition active:scale-95 cursor-pointer shrink-0"
         >
           <span>Next: 2. Groups & Choices</span>
-          <RiArrowRightLine className="w-5 h-5" />
+          <RiArrowRightLine className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
       </div>
     </div>

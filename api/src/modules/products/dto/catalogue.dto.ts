@@ -662,6 +662,10 @@ export class CreateProductDto {
 
   @IsString()
   @IsOptional()
+  designGuidelines?: string;
+
+  @IsString()
+  @IsOptional()
   seoTitle?: string;
 
   @IsString()
@@ -885,6 +889,10 @@ export class UpdateProductDto {
   @IsString({ each: true })
   @IsOptional()
   keyPoints?: string[];
+
+  @IsString()
+  @IsOptional()
+  designGuidelines?: string;
 
   @IsString()
   @IsOptional()

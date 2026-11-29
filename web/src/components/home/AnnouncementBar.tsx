@@ -15,7 +15,7 @@ export function TopUtilityBar() {
           </span>
           <span className="text-slate-600">|</span>
           <span className="text-slate-300 font-medium hidden sm:inline">
-            Direct Industrial Print Manufacturing & Custom Packaging
+            Factory-Direct Printing & Packaging
           </span>
         </div>
 
@@ -57,7 +57,7 @@ export function PromotionalStrip() {
         </span>
         <span className="text-slate-300 mx-1 hidden sm:inline">|</span>
         <span className="text-slate-500 text-[11px] hidden sm:inline">
-          High-Precision 2400 DPI Offset & Digital Printing • Zero Price Drift
+          Quality Guaranteed • Fast Delivery Across India
         </span>
       </div>
     </div>

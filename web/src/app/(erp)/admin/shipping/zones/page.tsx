@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   RiMapPinRangeLine,
   RiAddLine,
@@ -130,30 +131,30 @@ export default function ShippingZonesPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
+    <div className="p-3 sm:p-6 max-w-7xl mx-auto space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Delivery Zones</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-2">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Delivery Zones</h1>
+          <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
             Geographic logistics zones (Local, Regional, National, Remote) with distinct transit times and surcharges.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto no-scrollbar scroll-smooth touch-pan-x whitespace-nowrap pt-1 sm:pt-0 pb-0.5">
           <button
             onClick={fetchZones}
             disabled={loading}
-            className="flex items-center gap-1.5 px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+            className="flex-1 sm:flex-none justify-center flex items-center gap-1.5 px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shrink-0 whitespace-nowrap cursor-pointer disabled:opacity-50"
           >
-            <RiRefreshLine className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
+            <RiRefreshLine className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
           </button>
           <button
             onClick={openCreateModal}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold shadow-xs transition cursor-pointer"
+            className="flex-1 sm:flex-none justify-center flex items-center gap-1.5 px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold shadow-xs transition shrink-0 whitespace-nowrap cursor-pointer"
           >
-            <RiAddLine className="w-4 h-4" />
-            Add Delivery Zone
+            <RiAddLine className="w-4 h-4 shrink-0" />
+            <span>Add Delivery Zone</span>
           </button>
         </div>
       </div>
@@ -161,17 +162,164 @@ export default function ShippingZonesPage() {
       <ShippingNavTabs />
 
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="p-3.5 sm:p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <RiAlertLine className="w-5 h-5 text-rose-500 shrink-0" />
-            <span>{error}</span>
+            <span className="break-words">{error}</span>
           </div>
-          <button onClick={fetchZones} className="underline font-bold">Retry</button>
+          <button onClick={fetchZones} className="underline font-bold shrink-0 self-start sm:self-auto cursor-pointer">Retry</button>
         </div>
       )}
 
-      {/* Zones Table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+      {/* Mobile Zones Cards (md:hidden) - High-Density, Neat & Responsive Products Style */}
+      <div className="space-y-2 p-2 sm:p-3 bg-slate-50/60 rounded-xl md:hidden">
+        {loading && zones.length === 0 ? (
+          <div className="p-8 text-center text-slate-400 bg-white border border-slate-200 rounded-xl text-xs">
+            Loading delivery zones...
+          </div>
+        ) : zones.length === 0 ? (
+          <div className="p-8 text-center text-slate-400 bg-white border border-slate-200 rounded-xl text-xs">
+            No delivery zones configured yet.
+          </div>
+        ) : (
+          zones.map((zone, idx) => {
+            const pincodesCount = zone._count?.pincodes ?? zone.pincodes?.length ?? 0;
+            const zoneCode = zone.zoneCode || zone.pincodePrefix || `ZONE-${idx + 1}`;
+            const zoneName = zone.name || zone.zoneName || 'Delivery Zone';
+
+            return (
+              <div
+                key={zone.id || `zone-m-${idx}`}
+                className="p-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs space-y-2 hover:border-slate-300 transition"
+              >
+                {/* Top Row: Zone Icon/Avatar + Name & Code/Pincodes + Surcharge */}
+                <div className="flex items-center gap-2.5">
+                  {/* Compact Zone Avatar / Icon */}
+                  <div className="w-10 h-10 rounded-lg bg-sky-50 text-sky-700 border border-sky-200/80 shrink-0 flex items-center justify-center font-bold text-xs shadow-2xs">
+                    <RiMapPinRangeLine className="w-5 h-5 text-sky-600" />
+                  </div>
+
+                  {/* Zone Name & Meta Identifiers */}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span
+                        className="font-bold text-slate-900 text-xs sm:text-[13px] truncate leading-tight"
+                        title={zoneName}
+                      >
+                        {zoneName}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-slate-500">
+                      <span className="px-1.5 py-0.2 bg-slate-100 text-slate-700 border border-slate-200 rounded font-mono text-[9px] font-bold shrink-0">
+                        {zoneCode}
+                      </span>
+                      <span className="font-mono text-slate-500 text-[9.5px]">
+                        {pincodesCount} {pincodesCount === 1 ? 'pincode' : 'pincodes'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Surcharge (Prominent like product price) */}
+                  <div className="text-right shrink-0">
+                    <span
+                      className={`font-mono font-bold text-xs block ${
+                        zone.baseSurcharge > 0 ? 'text-amber-600 font-black' : 'text-slate-700'
+                      }`}
+                    >
+                      {zone.baseSurcharge > 0 ? `+${formatCurrency(zone.baseSurcharge)}` : '₹0 Surcharge'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Middle Row: Transit SLA, COD Support & Active Status Chips */}
+                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 text-[11px] border-t border-slate-100">
+                  <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                    {/* Transit SLA Chip */}
+                    <span className="inline-flex items-center gap-1 text-[10px] text-slate-600 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-md font-medium">
+                      <RiTimeLine className="w-3 h-3 text-slate-400 shrink-0" />
+                      <span>{zone.estimatedDeliveryDays || '2-4 Days'}</span>
+                    </span>
+
+                    {/* COD Support Chip */}
+                    <span
+                      className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md border font-medium ${
+                        zone.codAllowed
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : 'bg-slate-50 text-slate-500 border-slate-200'
+                      }`}
+                    >
+                      {zone.codAllowed ? (
+                        <span>COD Allowed {zone.codFee > 0 ? `(+${formatCurrency(zone.codFee)})` : ''}</span>
+                      ) : (
+                        <span>Prepaid Only</span>
+                      )}
+                    </span>
+                  </div>
+
+                  {/* Active / Inactive Status Badge */}
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 border ${
+                      zone.isActive
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        zone.isActive ? 'bg-emerald-500' : 'bg-slate-400'
+                      }`}
+                    />
+                    {zone.isActive ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+
+                {/* Optional Description */}
+                {zone.description && (
+                  <p className="text-[10.5px] text-slate-500 line-clamp-1 italic px-0.5">
+                    {zone.description}
+                  </p>
+                )}
+
+                {/* Bottom Row: Link to Pincodes + Action Buttons */}
+                <div className="flex items-center justify-between gap-1.5 pt-1.5 border-t border-slate-100">
+                  <Link
+                    href="/admin/shipping/pincodes"
+                    className="text-[10px] text-sky-600 hover:text-sky-800 font-semibold inline-flex items-center gap-1 truncate max-w-[150px] transition"
+                  >
+                    <span>Manage Pincodes &rarr;</span>
+                  </Link>
+
+                  {/* Action Buttons: Edit & Delete */}
+                  <div className="flex items-center gap-1 ml-auto">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(zone)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 font-bold text-[11px] transition cursor-pointer"
+                      title="Edit Zone"
+                    >
+                      <RiEditLine className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(zone)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 font-bold text-[11px] transition cursor-pointer"
+                      title="Delete Zone"
+                    >
+                      <RiDeleteBin7Line className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Zones Table (hidden md:block) */}
+      <div className="hidden md:block bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-50 text-[11px] font-bold text-slate-600 border-b border-slate-200 uppercase tracking-wider">

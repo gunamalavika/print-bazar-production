@@ -85,15 +85,21 @@ export function CategoryShowcase() {
   }
 
   return (
-    <section className="bg-[#FAFAFA] border-b border-neutral-200/70 py-10 sm:py-14 lg:py-16 w-full max-w-full overflow-hidden">
+    <section className="bg-[#FAFAFA] border-b border-neutral-200/70 py-4 sm:py-6 lg:py-7 w-full max-w-full overflow-hidden">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header: Responsive Title & View All */}
-        <div className="flex items-start sm:items-center justify-between gap-3 mb-4 sm:mb-6">
+        <div className="flex items-start sm:items-center justify-between gap-3 mb-3 sm:mb-4">
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg sm:text-2xl font-bold text-neutral-900 tracking-tight font-sans">
+            <span
+              className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase block mb-1 font-sans"
+              style={{ color: '#F2E100' }}
+            >
+              COLLECTIONS
+            </span>
+            <h2 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-neutral-900 tracking-tight font-sans">
               Shop by Category
             </h2>
-            <p className="text-[11px] sm:text-xs text-neutral-500 mt-0.5 leading-tight sm:leading-normal line-clamp-1 sm:line-clamp-none font-sans">
+            <p className="text-xs sm:text-sm text-neutral-500 mt-1 max-w-2xl font-sans leading-relaxed">
               Explore our full printing and custom packaging categories
             </p>
           </div>
@@ -101,11 +107,16 @@ export function CategoryShowcase() {
           <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0 pt-0.5 sm:pt-0">
             <Link
               href="/products"
-              className="group inline-flex items-center gap-1 text-[11.5px] sm:text-sm font-bold text-neutral-800 hover:text-black transition-colors whitespace-nowrap bg-neutral-200/60 sm:bg-transparent px-2.5 py-1 sm:p-0 rounded-full sm:rounded-none"
+              className="group inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-neutral-800 hover:text-black transition-colors whitespace-nowrap pb-1 flex-shrink-0 font-sans"
             >
               <span>View all</span>
               <span className="hidden sm:inline"> categories</span>
-              <ArrowRight className="w-3.5 h-3.5 stroke-[2.2] transition-transform duration-150 group-hover:translate-x-0.5" />
+              <span
+                className="text-sm font-bold transition-transform group-hover:translate-x-1"
+                style={{ color: '#F2E100' }}
+              >
+                →
+              </span>
             </Link>
 
             {/* Desktop Left/Right Navigation Arrows */}

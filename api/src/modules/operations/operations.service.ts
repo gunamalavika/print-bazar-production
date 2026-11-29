@@ -16,6 +16,7 @@ import {
   QCOutcome,
   Priority,
   JobCardStatus,
+  ArtworkStatus,
 } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { JobCardEngineService } from '../job-cards/job-card-engine.service';
@@ -405,7 +406,8 @@ export class OperationsService {
       ];
     }
 
-    // Strict Production Head scoping: ONLY production-pending / production-ready orders
+    // Strict Production Head scoping: ONLY orders allocated to Production or in production queue
+    // Customer-uploaded artwork orders remain in Operations intake until Operations Manager assigns to Production Head
     if (user?.role === UserRole.PRODUCTION_HEAD) {
       const existingAnd = Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : [];
       where.AND = [
@@ -413,31 +415,20 @@ export class OperationsService {
         {
           OR: [
             {
-              status: {
-                in: [
-                  OrderStatus.ARTWORK_APPROVED,
-                  OrderStatus.PRE_PRODUCTION_QC,
-                  OrderStatus.PRODUCTION_QUEUE,
-                  OrderStatus.PRINTING,
-                  OrderStatus.FINISHING,
-                ],
+              assignments: {
+                some: {
+                  taskType: AssignmentTaskType.PRODUCTION,
+                  status: AssignmentStatus.ACTIVE,
+                },
               },
             },
             {
               status: {
                 in: [
-                  OrderStatus.ORDER_CREATED,
-                  OrderStatus.PAYMENT_CONFIRMED,
-                  OrderStatus.ORDER_REVIEW,
+                  OrderStatus.PRODUCTION_QUEUE,
+                  OrderStatus.PRINTING,
+                  OrderStatus.FINISHING,
                 ],
-              },
-              items: {
-                some: {
-                  OR: [
-                    { approvedArtworkVersionId: { not: null } },
-                    { artworkVersions: { some: { isApproved: true } } },
-                  ],
-                },
               },
             },
           ],
@@ -595,7 +586,14 @@ export class OperationsService {
         designAssignment,
         productionAssignment,
         assignedDesigner: designAssignment?.assignedUser || null,
-        assignedOperator: productionAssignment?.assignedUser || null,
+        assignedOperator:
+          productionAssignment?.assignedUser?.role === UserRole.PRODUCTION_OPERATOR
+            ? productionAssignment.assignedUser
+            : null,
+        assignedProductionHead:
+          productionAssignment?.assignedUser?.role === UserRole.PRODUCTION_HEAD
+            ? productionAssignment.assignedUser
+            : null,
         hasQcDefects: Boolean(hasQcDefects),
         latestQcChecklist: latestQc,
       };
@@ -897,7 +895,14 @@ export class OperationsService {
       });
 
       // Create new active DESIGN assignment with exact assignee user ID
-      const assignmentNoteText = dto.assignmentNotes || dto.notes || dto.reason || null;
+      let assignmentNoteText = dto.assignmentNotes || dto.notes || dto.reason || null;
+      if (isReworkOrHold) {
+        if (!assignmentNoteText) {
+          assignmentNoteText = 'OE Revision Directives: QC Rework & Artwork Correction Required';
+        } else if (!assignmentNoteText.startsWith('OE Revision Directives:')) {
+          assignmentNoteText = `OE Revision Directives: ${assignmentNoteText}`;
+        }
+      }
 
       const createdAssignment = await tx.orderAssignment.create({
         data: {
@@ -936,12 +941,17 @@ export class OperationsService {
         );
       });
 
-      // If order already has artwork uploaded by customer -> route directly to ARTWORK_REVIEW ("Artwork Check" column)
-      // If order does not have artwork -> route to DESIGN_REQUIRED ("Designing" column)
-      const targetDesignStatus: OrderStatus = hasExistingArtwork
+      // If rework/hold -> always route to DESIGN_REQUIRED so the prepress designer sees it in Revisions Needed & active design
+      // If regular order with existing artwork -> route to ARTWORK_REVIEW ("Artwork Check" column)
+      // If regular order without artwork -> route to DESIGN_REQUIRED ("Designing" column)
+      const targetDesignStatus: OrderStatus = isReworkOrHold
+        ? OrderStatus.DESIGN_REQUIRED
+        : hasExistingArtwork
         ? OrderStatus.ARTWORK_REVIEW
         : OrderStatus.DESIGN_REQUIRED;
-      const targetCustomerStatus = hasExistingArtwork
+      const targetCustomerStatus = isReworkOrHold
+        ? 'DESIGN_IN_PROGRESS'
+        : hasExistingArtwork
         ? 'ARTWORK_BEING_CHECKED'
         : 'DESIGN_IN_PROGRESS';
 
@@ -1126,26 +1136,35 @@ export class OperationsService {
         order.status !== OrderStatus.CUSTOMER_APPROVAL_REQUIRED);
     }
 
-    const requiresDesignFirst =
-      order.status === OrderStatus.DESIGN_REQUIRED ||
-      order.status === OrderStatus.ARTWORK_REVIEW ||
-      order.status === OrderStatus.CUSTOMER_APPROVAL_REQUIRED;
-
-    if (requiresDesignFirst && !isArtworkApproved && !isQcReworkOrDefect) {
-      throw new BadRequestException(
-        `Cannot assign production operator: Artwork is still pending approval (${order.status}). Prepress design must be completed and approved before production assignment.`,
-      );
-    }
-
     // 4. Validate target user
     const targetUserId = dto.operatorUserId || dto.operatorId;
     if (!targetUserId) throw new BadRequestException('Operator user ID is required');
 
     const operator = await this.prisma.user.findUnique({ where: { id: targetUserId } });
-    if (!operator) throw new NotFoundException('Production operator not found');
-    if (!operator.isActive) throw new BadRequestException('Operator is not active');
-    if (operator.role !== UserRole.PRODUCTION_OPERATOR) {
-      throw new BadRequestException(`User ${operator.fullName} does not have PRODUCTION_OPERATOR role`);
+    if (!operator) throw new NotFoundException('Production operator or Production Head not found');
+    if (!operator.isActive) throw new BadRequestException('User is not active');
+    if (
+      operator.role !== UserRole.PRODUCTION_OPERATOR &&
+      operator.role !== UserRole.PRODUCTION_HEAD
+    ) {
+      throw new BadRequestException(`User ${operator.fullName} does not have PRODUCTION_OPERATOR or PRODUCTION_HEAD role`);
+    }
+
+    const isTargetProdHead = operator.role === UserRole.PRODUCTION_HEAD;
+
+    // 3. Workflow Rule: Immediate Step Prerequisite Check
+    // If assigning to PRODUCTION_HEAD, this is the OE approving/routing to production
+    if (!isTargetProdHead) {
+      const requiresDesignFirst =
+        order.status === OrderStatus.DESIGN_REQUIRED ||
+        order.status === OrderStatus.ARTWORK_REVIEW ||
+        order.status === OrderStatus.CUSTOMER_APPROVAL_REQUIRED;
+
+      if (requiresDesignFirst && !isArtworkApproved && !isQcReworkOrDefect) {
+        throw new BadRequestException(
+          `Cannot assign production operator: Artwork is still pending approval (${order.status}). Prepress design must be completed and approved before production assignment.`,
+        );
+      }
     }
 
     // 5. Automated Size Validation
@@ -1213,12 +1232,16 @@ export class OperationsService {
       // Update all Job Cards for this order with the assigned operator and activate for press
       if (order.jobCards && order.jobCards.length > 0) {
         for (const jc of order.jobCards) {
+          const prevSpecs = (jc.technicalSpecs as any) || {};
           await tx.jobCard.update({
             where: { id: jc.id },
             data: {
-              operatorId: targetUserId,
+              ...(isTargetProdHead ? {} : { operatorId: targetUserId }),
               status: JobCardStatus.ASSIGNED,
               currentStation: 'PRINTING',
+              technicalSpecs: isQcReworkOrDefect
+                ? { ...prevSpecs, isRework: true, reworkReason: dto.reason || 'QC Rework & Repress required' }
+                : prevSpecs,
             },
           });
         }
@@ -1226,19 +1249,42 @@ export class OperationsService {
         await tx.jobCard.updateMany({
           where: { orderId: order.id },
           data: {
-            operatorId: targetUserId,
+            ...(isTargetProdHead ? {} : { operatorId: targetUserId }),
             status: JobCardStatus.ASSIGNED,
             currentStation: 'PRINTING',
           },
         });
       }
 
+      // If assigning to PRODUCTION_HEAD, approve latest artwork version so order is ready for press
+      if (isTargetProdHead && latestArtwork && !latestArtwork.isApproved) {
+        await tx.artworkVersion.update({
+          where: { id: latestArtwork.id },
+          data: {
+            isApproved: true,
+            status: ArtworkStatus.PROOF_APPROVED,
+            approvedAt: new Date(),
+          },
+        });
+        if (primaryItem) {
+          await tx.orderItem.update({
+            where: { id: primaryItem.id },
+            data: { approvedArtworkVersionId: latestArtwork.id },
+          });
+        }
+      }
+
       // If order is in intake / artwork / approved / hold / QC stages, transition to PRODUCTION_QUEUE
       const eligibleOperatorTransitionStatuses: OrderStatus[] = [
         OrderStatus.ORDER_CREATED,
         OrderStatus.PAYMENT_CONFIRMED,
+        OrderStatus.PAYMENT_PENDING,
         OrderStatus.ORDER_REVIEW,
+        OrderStatus.ARTWORK_REVIEW,
         OrderStatus.ARTWORK_APPROVED,
+        OrderStatus.DESIGN_REQUIRED,
+        OrderStatus.PRE_PRODUCTION_QC,
+        OrderStatus.CUSTOMER_APPROVAL_REQUIRED,
         OrderStatus.ON_HOLD,
         OrderStatus.QUALITY_CHECK,
       ];
@@ -1259,9 +1305,13 @@ export class OperationsService {
             toStatus: OrderStatus.PRODUCTION_QUEUE,
             changedById: user.sub,
             reason: isQcReworkOrDefect
-              ? `OE Reassigned Production Operator ${operator.fullName} for QC Rework / Repress Run`
+              ? (isTargetProdHead
+                  ? `OE Reassigned Production Head ${operator.fullName} for QC Rework / Repress`
+                  : `OE Reassigned Production Operator ${operator.fullName} for QC Rework / Repress Run`)
               : wasOverridden
-              ? `OE Assigned Production Operator ${operator.fullName} with Size Override: ${dto.managerOverrideReason}`
+              ? `OE Assigned ${isTargetProdHead ? 'Production Head' : 'Production Operator'} ${operator.fullName} with Size Override: ${dto.managerOverrideReason}`
+              : isTargetProdHead
+              ? `OE Allocated to Production Head ${operator.fullName} for Shop Floor Execution.`
               : `OE Assigned Production Operator ${operator.fullName}. Released to Production Queue.`,
             notes: dto.reason,
           },
@@ -1282,11 +1332,13 @@ export class OperationsService {
       }
     }
 
-    // Ensure newly generated job cards also have operatorId set
-    await this.prisma.jobCard.updateMany({
-      where: { orderId: order.id, operatorId: null },
-      data: { operatorId: targetUserId },
-    });
+    // Ensure newly generated job cards have operatorId set (only when assigning a machine operator)
+    if (!isTargetProdHead) {
+      await this.prisma.jobCard.updateMany({
+        where: { orderId: order.id, operatorId: null },
+        data: { operatorId: targetUserId },
+      });
+    }
 
     // 8. Audit & Event Emission
     await this.auditService.log({
@@ -1461,6 +1513,35 @@ export class OperationsService {
       isActive: o.isActive,
       activeJobCards: o.assignedJobs.length,
       activeAssignments: o.assignedTasks.length,
+    }));
+  }
+
+  async getEligibleProductionHeads() {
+    const heads = await this.prisma.user.findMany({
+      where: { role: UserRole.PRODUCTION_HEAD, isActive: true },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        role: true,
+        department: true,
+        isActive: true,
+        assignedTasks: {
+          where: { taskType: AssignmentTaskType.PRODUCTION, status: AssignmentStatus.ACTIVE },
+          select: { id: true },
+        },
+      },
+    });
+
+    return heads.map((h) => ({
+      id: h.id,
+      fullName: h.fullName,
+      email: h.email,
+      role: h.role,
+      department: h.department,
+      isActive: h.isActive,
+      activeJobCards: 0,
+      activeAssignments: h.assignedTasks.length,
     }));
   }
 

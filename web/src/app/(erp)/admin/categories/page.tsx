@@ -15,6 +15,10 @@ import {
   RiSearch2Line,
   RiUpload2Line,
   RiShoppingBag3Line,
+  RiArrowLeftSLine,
+  RiArrowRightSLine,
+  RiTableLine,
+  RiLayoutGridLine,
 } from 'react-icons/ri';
 import { api, ProductCategoryItem, resolveImageUrl } from '@/lib/api';
 
@@ -38,6 +42,27 @@ export default function AdminCategoriesPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Horizontal Slide and View Mode State
+  const slideContainerRef = useRef<HTMLDivElement>(null);
+  const [canSlideLeft, setCanSlideLeft] = useState(false);
+  const [canSlideRight, setCanSlideRight] = useState(true);
+  const [viewMode, setViewMode] = useState<'slide' | 'table'>('slide');
+
+  const checkSlideScroll = () => {
+    if (slideContainerRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = slideContainerRef.current;
+      setCanSlideLeft(scrollLeft > 10);
+      setCanSlideRight(scrollLeft < scrollWidth - clientWidth - 10);
+    }
+  };
+
+  const handleSlideScroll = (direction: 'left' | 'right') => {
+    if (slideContainerRef.current) {
+      const amount = direction === 'left' ? -290 : 290;
+      slideContainerRef.current.scrollBy({ left: amount, behavior: 'smooth' });
+    }
+  };
+
   const loadCategories = async () => {
     setIsLoading(true);
     try {
@@ -53,6 +78,18 @@ export default function AdminCategoriesPage() {
   useEffect(() => {
     loadCategories();
   }, []);
+
+  useEffect(() => {
+    // Initial check after render
+    const t = setTimeout(() => {
+      checkSlideScroll();
+    }, 100);
+    window.addEventListener('resize', checkSlideScroll);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('resize', checkSlideScroll);
+    };
+  }, [categories, viewMode, statusFilter, searchQuery]);
 
   // Summary Metrics calculated from actual backend data
   const totalCategoriesCount = categories.length;
@@ -198,11 +235,11 @@ export default function AdminCategoriesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* ============================================================ */}
       {/* 2. PAGE HEADER */}
       {/* ============================================================ */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/90 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 bg-white p-4 sm:p-5 rounded-xl border border-slate-200/90 shadow-xs">
         <div>
           <div className="flex items-center gap-2">
             <Link
@@ -212,20 +249,20 @@ export default function AdminCategoriesPage() {
             >
               <RiArrowLeftLine className="h-4 w-4" />
             </Link>
-            <h1 className="text-[24px] sm:text-[28px] font-semibold text-slate-900 tracking-tight leading-[1.2]">
+            <h1 className="text-xl sm:text-[28px] font-semibold text-slate-900 tracking-tight leading-[1.2]">
               Categories
             </h1>
           </div>
-          <p className="text-[13px] text-slate-500 mt-1">
+          <p className="text-xs sm:text-[13px] text-slate-500 mt-1">
             Manage product categories displayed in the Print Bazzar storefront.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 w-full sm:w-auto">
           <button
             type="button"
             onClick={openCreateModal}
-            className="flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-[13px] px-4 py-2.5 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 cursor-pointer"
+            className="w-full sm:w-auto justify-center flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs sm:text-[13px] px-4 py-2.5 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 cursor-pointer"
           >
             <RiAddLine className="h-4 w-4" />
             <span>+ Add Category</span>
@@ -236,73 +273,73 @@ export default function AdminCategoriesPage() {
       {/* ============================================================ */}
       {/* 3. SIMPLIFIED SUMMARY CARDS */}
       {/* ============================================================ */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {/* Total Categories */}
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-bold text-slate-500 uppercase font-mono block">
+        <div className="p-3 sm:p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase font-mono block">
             Total Categories
           </span>
-          <div className="text-2xl font-black text-slate-900 font-mono mt-1">
+          <div className="text-xl sm:text-2xl font-black text-slate-900 font-mono mt-0.5 sm:mt-1">
             {totalCategoriesCount}
           </div>
-          <span className="text-[10px] text-slate-400">All storefront categories</span>
+          <span className="text-[9.5px] sm:text-[10px] text-slate-400">All storefront categories</span>
         </div>
 
         {/* Active Categories */}
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-bold text-emerald-700 uppercase font-mono block">
+        <div className="p-3 sm:p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-bold text-emerald-700 uppercase font-mono block">
             Active Categories
           </span>
-          <div className="text-2xl font-black text-emerald-900 font-mono mt-1">
+          <div className="text-xl sm:text-2xl font-black text-emerald-900 font-mono mt-0.5 sm:mt-1">
             {activeCategoriesCount}
           </div>
-          <span className="text-[10px] text-emerald-600">Visible on customer store</span>
+          <span className="text-[9.5px] sm:text-[10px] text-emerald-600">Visible on customer store</span>
         </div>
 
         {/* Products Assigned */}
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-bold text-blue-700 uppercase font-mono block">
+        <div className="p-3 sm:p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-bold text-blue-700 uppercase font-mono block">
             Products Assigned
           </span>
-          <div className="text-2xl font-black text-blue-900 font-mono mt-1">
+          <div className="text-xl sm:text-2xl font-black text-blue-900 font-mono mt-0.5 sm:mt-1">
             {productsAssignedCount}
           </div>
-          <span className="text-[10px] text-blue-600">Total assigned product SKUs</span>
+          <span className="text-[9.5px] sm:text-[10px] text-blue-600">Total assigned product SKUs</span>
         </div>
 
         {/* Inactive Categories */}
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-          <span className="text-[11px] font-bold text-amber-700 uppercase font-mono block">
+        <div className="p-3 sm:p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
+          <span className="text-[10px] sm:text-[11px] font-bold text-amber-700 uppercase font-mono block">
             Inactive Categories
           </span>
-          <div className="text-2xl font-black text-amber-900 font-mono mt-1">
+          <div className="text-xl sm:text-2xl font-black text-amber-900 font-mono mt-0.5 sm:mt-1">
             {inactiveCategoriesCount}
           </div>
-          <span className="text-[10px] text-amber-600">Hidden from storefront</span>
+          <span className="text-[9.5px] sm:text-[10px] text-amber-600">Hidden from storefront</span>
         </div>
       </div>
 
       {/* ============================================================ */}
       {/* 4. FILTERS & SEARCH */}
       {/* ============================================================ */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-white p-3 sm:p-4 rounded-xl border border-slate-200/90 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
         {/* Status Filter Buttons */}
-        <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg">
+        <div className="flex items-center gap-1 sm:gap-1.5 bg-slate-100 p-1 rounded-lg overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => setStatusFilter('ALL')}
-            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition shrink-0 whitespace-nowrap ${
               statusFilter === 'ALL'
                 ? 'bg-white text-slate-900 shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            All Categories ({totalCategoriesCount})
+            All ({totalCategoriesCount})
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter('ACTIVE')}
-            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition shrink-0 whitespace-nowrap ${
               statusFilter === 'ACTIVE'
                 ? 'bg-white text-emerald-700 shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -313,7 +350,7 @@ export default function AdminCategoriesPage() {
           <button
             type="button"
             onClick={() => setStatusFilter('INACTIVE')}
-            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition shrink-0 whitespace-nowrap ${
               statusFilter === 'INACTIVE'
                 ? 'bg-white text-amber-700 shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -325,7 +362,7 @@ export default function AdminCategoriesPage() {
 
         {/* Search Input */}
         <div className="relative w-full md:w-80">
-          <RiSearch2Line className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <RiSearch2Line className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
@@ -346,7 +383,7 @@ export default function AdminCategoriesPage() {
       </div>
 
       {/* ============================================================ */}
-      {/* 5. FLAT CATEGORY TABLE */}
+      {/* 5. CATEGORY TABLE & MOBILE CARDS */}
       {/* ============================================================ */}
       <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
         {isLoading ? (
@@ -383,119 +420,315 @@ export default function AdminCategoriesPage() {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono">
-                  <th className="py-3 px-4">Category</th>
-                  <th className="py-3 px-4">Slug</th>
-                  <th className="py-3 px-4 text-center">Products</th>
-                  <th className="py-3 px-4">Storefront Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+          <>
+            {/* Category Header Bar with Slide Controls and View Switcher */}
+            <div className="px-3.5 sm:px-4 py-2.5 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-800">
+                  Categories ({filteredCategories.length})
+                </span>
+                {viewMode === 'slide' && (
+                  <span className="text-[10px] text-slate-500 font-mono hidden xs:inline">
+                    • Swipe horizontally or use arrows
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 ml-auto">
+                {/* View Mode Toggle: Slide vs Table */}
+                <div className="flex items-center gap-0.5 bg-white p-0.5 rounded-lg border border-slate-200 shadow-2xs">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('slide')}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer ${
+                      viewMode === 'slide'
+                        ? 'bg-[#FFED00] text-slate-950 font-bold shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-900'
+                    }`}
+                    title="Horizontal Slide Cards View"
+                  >
+                    <RiLayoutGridLine className="w-3.5 h-3.5" />
+                    <span>Slide</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('table')}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer ${
+                      viewMode === 'table'
+                        ? 'bg-[#FFED00] text-slate-950 font-bold shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-900'
+                    }`}
+                    title="Data Table View"
+                  >
+                    <RiTableLine className="w-3.5 h-3.5" />
+                    <span>Table</span>
+                  </button>
+                </div>
+
+                {/* Left & Right Slide Navigation Arrows (visible when in slide mode) */}
+                {viewMode === 'slide' && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleSlideScroll('left')}
+                      disabled={!canSlideLeft}
+                      className={`w-7 h-7 rounded-lg border flex items-center justify-center transition cursor-pointer ${
+                        canSlideLeft
+                          ? 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700 shadow-2xs'
+                          : 'border-slate-200 bg-slate-100 text-slate-300 cursor-not-allowed opacity-60'
+                      }`}
+                      title="Slide left"
+                    >
+                      <RiArrowLeftSLine className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSlideScroll('right')}
+                      disabled={!canSlideRight}
+                      className={`w-7 h-7 rounded-lg border flex items-center justify-center transition cursor-pointer ${
+                        canSlideRight
+                          ? 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700 shadow-2xs'
+                          : 'border-slate-200 bg-slate-100 text-slate-300 cursor-not-allowed opacity-60'
+                      }`}
+                      title="Slide right"
+                    >
+                      <RiArrowRightSLine className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* View 1: Horizontal Slide Responsive Cards */}
+            {viewMode === 'slide' && (
+              <div
+                ref={slideContainerRef}
+                onScroll={checkSlideScroll}
+                className="flex items-stretch gap-3 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory p-3.5 sm:p-4 bg-slate-50/60 touch-pan-x"
+                style={{
+                  scrollbarWidth: 'none',
+                  msOverflowStyle: 'none',
+                  WebkitOverflowScrolling: 'touch',
+                }}
+              >
                 {filteredCategories.map((cat) => {
                   const prodCount = cat._count?.products || 0;
                   return (
-                    <tr
+                    <div
                       key={cat.id}
-                      className="hover:bg-slate-50/70 transition-colors group"
+                      className="w-[270px] xs:w-[290px] min-w-[270px] xs:min-w-[290px] shrink-0 snap-start p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between space-y-3"
                     >
-                      {/* Column 1: Category */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-3">
-                          {cat.image ? (
-                            <img
-                              src={resolveImageUrl(cat.image)}
-                              alt={cat.name}
-                              className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-50"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded-lg border border-slate-200 bg-slate-100 flex items-center justify-center text-slate-400 shrink-0">
-                              <RiFoldersLine className="h-5 w-5" />
-                            </div>
-                          )}
-                          <div className="min-w-0">
-                            <span className="font-semibold text-slate-900 block truncate group-hover:text-slate-950">
-                              {cat.name}
-                            </span>
-                            {cat.description ? (
-                              <p className="text-[11px] text-slate-500 truncate max-w-md mt-0.5">
-                                {cat.description}
-                              </p>
-                            ) : (
-                              <span className="text-[10px] text-slate-400 font-mono">
-                                No description configured
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Column 2: Slug */}
-                      <td className="py-3.5 px-4 font-mono text-[11px] text-slate-600">
-                        <span className="bg-slate-100 px-2 py-0.5 rounded text-slate-700">
-                          /{cat.slug}
-                        </span>
-                      </td>
-
-                      {/* Column 3: Products */}
-                      <td className="py-3.5 px-4 text-center font-mono">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                            prodCount > 0
-                              ? 'bg-blue-50 text-blue-700 border border-blue-200/60'
-                              : 'bg-slate-100 text-slate-500'
-                          }`}
-                        >
-                          <RiShoppingBag3Line className="h-3 w-3" />
-                          <span>{prodCount}</span>
-                        </span>
-                      </td>
-
-                      {/* Column 4: Storefront Status */}
-                      <td className="py-3.5 px-4">
-                        {cat.isActive ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                            Active
-                          </span>
+                      {/* Top: Image, Name, Status */}
+                      <div className="flex items-start gap-3">
+                        {cat.image ? (
+                          <img
+                            src={resolveImageUrl(cat.image)}
+                            alt={cat.name}
+                            className="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0 bg-slate-50"
+                          />
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                            <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-                            Inactive
-                          </span>
+                          <div className="w-11 h-11 rounded-xl border border-slate-200 bg-slate-100 flex items-center justify-center text-slate-400 shrink-0">
+                            <RiFoldersLine className="h-5 w-5" />
+                          </div>
                         )}
-                      </td>
 
-                      {/* Column 5: Actions */}
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(cat)}
-                            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition cursor-pointer"
-                            title="Edit category"
-                          >
-                            <RiEditLine className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(cat.id, cat.name, prodCount)}
-                            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition cursor-pointer"
-                            title="Delete category"
-                          >
-                            <RiDeleteBin7Line className="h-4 w-4" />
-                          </button>
+                        <div className="min-w-0 flex-1">
+                          <span className="font-bold text-slate-900 text-xs block truncate" title={cat.name}>
+                            {cat.name}
+                          </span>
+                          <span className="font-mono text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 truncate inline-block max-w-[120px] mt-1">
+                            /{cat.slug}
+                          </span>
                         </div>
-                      </td>
-                    </tr>
+
+                        {/* Storefront Status Badge */}
+                        <span className="shrink-0">
+                          {cat.isActive ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              Active
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                              Inactive
+                            </span>
+                          )}
+                        </span>
+                      </div>
+
+                      {/* Middle: Product Count & Description */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold font-mono ${
+                              prodCount > 0
+                                ? 'bg-blue-50 text-blue-700 border border-blue-200/60'
+                                : 'bg-slate-100 text-slate-500'
+                            }`}
+                          >
+                            <RiShoppingBag3Line className="h-2.5 w-2.5" />
+                            <span>{prodCount} products</span>
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-400">
+                            Sort: {cat.sortOrder}
+                          </span>
+                        </div>
+
+                        {cat.description ? (
+                          <p className="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-100 line-clamp-2 min-h-[42px] leading-relaxed">
+                            {cat.description}
+                          </p>
+                        ) : (
+                          <div className="text-[11px] text-slate-400 italic bg-slate-50/60 p-2.5 rounded-xl border border-slate-100/60 min-h-[42px] flex items-center">
+                            No description configured
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Footer Row: Action Buttons */}
+                      <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-slate-100">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(cat)}
+                          className="flex-1 h-8 rounded-xl border border-slate-200 text-slate-700 bg-slate-50 hover:bg-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                        >
+                          <RiEditLine className="h-3.5 w-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(cat.id, cat.name, prodCount)}
+                          className="h-8 px-3 rounded-xl border border-rose-200 text-rose-600 bg-rose-50 hover:bg-rose-100 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                          title="Delete category"
+                        >
+                          <RiDeleteBin7Line className="h-3.5 w-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+                    </div>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </div>
+            )}
+
+            {/* View 2: Horizontally Scrollable Data Table */}
+            {viewMode === 'table' && (
+              <div className="overflow-x-auto min-w-full">
+              <table className="w-full text-left border-collapse min-w-[640px]">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono">
+                    <th className="py-3 px-4">Category</th>
+                    <th className="py-3 px-4">Slug</th>
+                    <th className="py-3 px-4 text-center">Products</th>
+                    <th className="py-3 px-4">Storefront Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {filteredCategories.map((cat) => {
+                    const prodCount = cat._count?.products || 0;
+                    return (
+                      <tr
+                        key={cat.id}
+                        className="hover:bg-slate-50/70 transition-colors group"
+                      >
+                        {/* Column 1: Category */}
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center gap-3">
+                            {cat.image ? (
+                              <img
+                                src={resolveImageUrl(cat.image)}
+                                alt={cat.name}
+                                className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-50"
+                              />
+                            ) : (
+                              <div className="w-10 h-10 rounded-lg border border-slate-200 bg-slate-100 flex items-center justify-center text-slate-400 shrink-0">
+                                <RiFoldersLine className="h-5 w-5" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <span className="font-semibold text-slate-900 block truncate group-hover:text-slate-950">
+                                {cat.name}
+                              </span>
+                              {cat.description ? (
+                                <p className="text-[11px] text-slate-500 truncate max-w-md mt-0.5">
+                                  {cat.description}
+                                </p>
+                              ) : (
+                                <span className="text-[10px] text-slate-400 font-mono">
+                                  No description configured
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Column 2: Slug */}
+                        <td className="py-3.5 px-4 font-mono text-[11px] text-slate-600">
+                          <span className="bg-slate-100 px-2 py-0.5 rounded text-slate-700">
+                            /{cat.slug}
+                          </span>
+                        </td>
+
+                        {/* Column 3: Products */}
+                        <td className="py-3.5 px-4 text-center font-mono">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                              prodCount > 0
+                                ? 'bg-blue-50 text-blue-700 border border-blue-200/60'
+                                : 'bg-slate-100 text-slate-500'
+                            }`}
+                          >
+                            <RiShoppingBag3Line className="h-3 w-3" />
+                            <span>{prodCount}</span>
+                          </span>
+                        </td>
+
+                        {/* Column 4: Storefront Status */}
+                        <td className="py-3.5 px-4">
+                          {cat.isActive ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              Active
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                              Inactive
+                            </span>
+                          )}
+                        </td>
+
+                        {/* Column 5: Actions */}
+                        <td className="py-3.5 px-4 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(cat)}
+                              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition cursor-pointer"
+                              title="Edit category"
+                            >
+                              <RiEditLine className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(cat.id, cat.name, prodCount)}
+                              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition cursor-pointer"
+                              title="Delete category"
+                            >
+                              <RiDeleteBin7Line className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            )}
+          </>
         )}
       </div>
 
@@ -503,10 +736,10 @@ export default function AdminCategoriesPage() {
       {/* 6. ADD / EDIT CATEGORY MODAL */}
       {/* ============================================================ */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] flex flex-col">
             {/* Modal Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+            <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/50 shrink-0">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
                   {editingCategory ? 'Edit Category' : 'Add Category'}
@@ -525,7 +758,7 @@ export default function AdminCategoriesPage() {
             </div>
 
             {/* Modal Form */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
               {formError && (
                 <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-600">
                   {formError}
@@ -610,7 +843,7 @@ export default function AdminCategoriesPage() {
                     </button>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="file"
                       accept="image/*"

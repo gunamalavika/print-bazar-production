@@ -73,6 +73,8 @@ export interface KanbanCardDto {
   allowedActions: string[];
   holdReason?: string;
   isHeld: boolean;
+  isRework?: boolean;
+  reworkReason?: string;
   version: number;
   artwork?: {
     id: string;
@@ -439,6 +441,7 @@ export interface DynamicProduct {
   isFeatured: boolean;
   tags: string[];
   keyPoints?: string[];
+  designGuidelines?: string | null;
   seoTitle?: string;
   seoDescription?: string;
   trackInventory: boolean;
@@ -1364,6 +1367,8 @@ export const api = {
     fetchApi<any[]>('/operations/assignees/designers'),
   getEligibleProductionOperators: () =>
     fetchApi<any[]>('/operations/assignees/operators'),
+  getEligibleProductionHeads: () =>
+    fetchApi<any[]>('/operations/assignees/production-heads'),
   getOrderReadiness: (orderId: string) =>
     fetchApi<any>(`/operations/orders/${orderId}/readiness`),
   releaseOrderToProduction: (orderId: string, data?: { managerOverrideReason?: string; notes?: string; assignedOperatorId?: string }) =>

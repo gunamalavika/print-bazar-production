@@ -1159,54 +1159,7 @@ export function RigidBoxProductView({ product }: RigidBoxProductViewProps) {
         </div>
       </div>
 
-      {/* ======================================================== */}
-      {/* BOTTOM TRUST FOOTER STRIP                                */}
-      {/* ======================================================== */}
-      <div className="border-t border-slate-200 bg-slate-50/70 py-6 mt-12">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-xs text-slate-700">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-900 shadow-2xs">
-                <RiShieldCheckLine className="w-5 h-5 text-slate-800" />
-              </div>
-              <div>
-                <span className="font-bold text-slate-900 block">Secure Payments</span>
-                <span className="text-[11px] text-slate-500">100% secure & encrypted</span>
-              </div>
-            </div>
 
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-900 shadow-2xs">
-                <RiAwardLine className="w-5 h-5 text-slate-800" />
-              </div>
-              <div>
-                <span className="font-bold text-slate-900 block">Professional Production</span>
-                <span className="text-[11px] text-slate-500">Advanced printing technology</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-900 shadow-2xs">
-                <RiCheckboxCircleLine className="w-5 h-5 text-slate-800" />
-              </div>
-              <div>
-                <span className="font-bold text-slate-900 block">Quality Assurance</span>
-                <span className="text-[11px] text-slate-500">Strict quality checks</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-900 shadow-2xs">
-                <RiTruckLine className="w-5 h-5 text-slate-800" />
-              </div>
-              <div>
-                <span className="font-bold text-slate-900 block">On-Time Delivery</span>
-                <span className="text-[11px] text-slate-500">Across India</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* ======================================================== */}
       {/* CART SIDE DRAWER                                         */}

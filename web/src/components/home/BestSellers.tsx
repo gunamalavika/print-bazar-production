@@ -5,7 +5,19 @@ import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ProductCard } from '@/components/ui';
 
-const BEST_SELLER_PRODUCTS = [
+export interface BestSellerProduct {
+  id: string;
+  name: string;
+  subtitle: string;
+  price: number;
+  pricePrefix?: string;
+  href: string;
+  image: string;
+  tag?: string;
+  slug?: string;
+}
+
+export const BEST_SELLER_PRODUCTS: BestSellerProduct[] = [
   {
     id: 'bs-01',
     name: 'Velvet Soft-Touch Business Cards',

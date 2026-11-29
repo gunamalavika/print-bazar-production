@@ -10,18 +10,26 @@ import {
   AlertTriangle,
   ArrowRight,
   ShieldCheck,
-  Printer,
   Truck,
-  Layers,
   ArrowLeft,
-  CheckCircle2,
   Sparkles,
   Lock,
+  Tag,
+  Check,
 } from 'lucide-react';
 import { formatCurrency, getEstimatedDeliveryText } from '@/lib/utils';
 import { useAuth } from '@/lib/auth-context';
 import { CustomerAuthModal } from '@/components/auth/CustomerAuthModal';
-import { Button, Badge, EmptyState } from '@/components/ui';
+import { Button } from '@/components/ui';
+
+const POPULAR_CATEGORIES = [
+  { name: 'Visiting Cards', href: '/products?category=visiting-cards' },
+  { name: 'Roll-Up Standees', href: '/products?category=signs-banners' },
+  { name: 'Custom Rigid Boxes', href: '/products/custom-rigid-box' },
+  { name: 'Corporate Apparel', href: '/products?category=corporate-apparel' },
+  { name: 'Marketing Flyers', href: '/products?category=marketing-materials' },
+  { name: 'Labels & Stickers', href: '/products?category=labels-stickers' },
+];
 
 export default function CartPage() {
   const router = useRouter();
@@ -74,7 +82,7 @@ export default function CartPage() {
     const item = updated[idx];
     item.quantity = newQty;
     if (item.unitPrice) {
-      item.totalPrice = item.unitPrice * newQty;
+      item.totalPrice = Math.round(item.unitPrice * newQty * 100) / 100;
       item.subtotal = item.totalPrice;
       const tax = Math.round(item.totalPrice * 0.18 * 100) / 100;
       item.taxAmount = tax;
@@ -89,29 +97,15 @@ export default function CartPage() {
     window.dispatchEvent(new Event('cart-updated'));
   };
 
-  const setItemPaymentMode = (idx: number, mode: 'FULL' | 'SPLIT_50') => {
-    const updated = [...cartItems];
-    const item = updated[idx];
-    item.paymentMode = mode;
-    const total = Number(item.grandTotal) || (Number(item.totalPrice) * 1.18);
-    if (mode === 'SPLIT_50') {
-      item.advanceAmount = Math.round(total * 0.5 * 100) / 100;
-      item.balanceAmount = Math.round((total - item.advanceAmount) * 100) / 100;
-    } else {
-      item.advanceAmount = total;
-      item.balanceAmount = 0;
-    }
-    setCartItems(updated);
-    setCartPaymentMode(mode);
-    localStorage.setItem('pb2_cart', JSON.stringify(updated));
-    window.dispatchEvent(new Event('cart-updated'));
-  };
-
   const subtotal = cartItems.reduce((acc, it) => acc + (Number(it.totalPrice) || 0), 0);
-  const discountAmount = discountApplied ? subtotal * 0.05 : 0;
-  const taxableAmount = Math.max(0, subtotal - discountAmount);
+  const totalShipping = cartItems.reduce((acc, it) => {
+    const fee = Number(it.shippingFee ?? (it.shippingSnapshot?.finalShippingAmount ?? (it.courierCharge ?? 0))) || 0;
+    return acc + fee;
+  }, 0);
+  const discountAmount = discountApplied ? Math.round(subtotal * 0.05 * 100) / 100 : 0;
+  const taxableAmount = Math.max(0, subtotal - discountAmount + totalShipping);
   const gstAmount = Math.round(taxableAmount * 0.18 * 100) / 100;
-  const totalAmount = taxableAmount + gstAmount;
+  const totalAmount = Math.round((taxableAmount + gstAmount) * 100) / 100;
 
   const isSplit = cartPaymentMode === 'SPLIT_50';
   const advanceAmountDue = isSplit ? Math.round(totalAmount * 0.5 * 100) / 100 : totalAmount;
@@ -242,6 +236,7 @@ export default function CartPage() {
       discountApplied,
       promoCode,
       subtotal,
+      shippingFee: totalShipping,
       discountAmount,
       taxableAmount,
       taxAmount: gstAmount,
@@ -260,239 +255,294 @@ export default function CartPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F8F8] pb-28 md:pb-24 w-full max-w-full overflow-x-hidden">
-      {/* Header */}
-      <div className="bg-white border-b border-[#E5E5E5] py-5 sm:py-7 px-4 sm:px-8">
-        <div className="mx-auto max-w-7xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#854D0E] bg-[#FEFCE8] px-2.5 py-0.5 rounded-[6px] border border-yellow-200 uppercase tracking-wider mb-1.5">
-              <ShoppingBag className="h-3.5 w-3.5 text-[#854D0E]" />
-              <span>SHOPPING CART & PREFLIGHT AUDIT</span>
-            </div>
-            <h1 className="text-[20px] sm:text-[24px] font-semibold text-black tracking-tight font-sans">
-              Review Configured Print Jobs ({cartItems.length})
-            </h1>
-          </div>
+    <div className="min-h-screen bg-[#F8FAFC] pb-24 md:pb-16 w-full max-w-full overflow-x-hidden">
+      {/* 1. Header & Navigation */}
+      <div className="bg-white border-b border-slate-200 py-5 sm:py-6 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl space-y-3">
+          <nav className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+            <Link href="/" className="hover:text-black transition-colors">
+              Home
+            </Link>
+            <span className="text-slate-400">/</span>
+            <span className="text-slate-900 font-semibold">Shopping Cart</span>
+          </nav>
 
-          <Link href="/products" className="self-start sm:self-auto">
-            <Button variant="outline" size="sm" className="min-h-[40px]">
-              <ArrowLeft className="h-3.5 w-3.5 mr-1" />
-              <span>Continue Shopping</span>
-            </Button>
-          </Link>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-[#FFED00] flex items-center justify-center border border-black/10 shadow-xs shrink-0">
+                <ShoppingBag className="h-5 w-5 text-black" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-lg sm:text-2xl font-black text-slate-950 tracking-tight">
+                    Shopping Cart
+                  </h1>
+                  <span className="text-xs font-bold font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                    {cartItems.length} {cartItems.length === 1 ? 'item' : 'items'}
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                  Review your items and proceed to secure checkout.
+                </p>
+              </div>
+            </div>
+
+            <Link href="/products" className="self-start sm:self-auto">
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:text-black bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Continue Shopping</span>
+              </button>
+            </Link>
+          </div>
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8">
-        {cartItems.length === 0 ? (
-          <EmptyState
-            icon={ShoppingBag}
-            title="Your Cart is Empty"
-            description="You haven't configured any print jobs yet. Browse our commercial catalogue and configure products with live specifications."
-            action={
-              <Link href="/products">
-                <Button variant="primary" size="md">
-                  <span>Explore Catalogue</span>
-                  <ArrowRight className="h-4 w-4 ml-1.5" />
-                </Button>
-              </Link>
-            }
-          />
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left Column: Cart Items List */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+        {isLoading ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-8 space-y-4">
-              {cartItems.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-card hover:border-slate-300 transition-all space-y-4"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-100 pb-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="bg-[#FFED00] text-slate-950 text-[9px] font-mono font-black px-1.5 py-0.5 rounded border border-[#E3A008]/40">
-                          {item.sku || 'PRINT-JOB'}
-                        </span>
-                        <h3 className="text-base font-bold text-slate-900 font-display">
-                          {item.productName || item.name || 'Commercial Print Item'}
-                        </h3>
-                      </div>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Production Quantity: <strong>{item.quantity} units</strong>
-                      </p>
-                      <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 mt-1 inline-flex">
-                        <Truck className="h-3 w-3 text-emerald-600" />
-                        <span>Expected Delivery: {getEstimatedDeliveryText(item.productionDays || 2).deliveryRange}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 self-end sm:self-auto">
-                      <span className="text-lg font-black text-slate-900 font-display">
-                        {formatCurrency(Number(item.totalPrice) || 0)}
-                      </span>
-                      <button
-                        onClick={() => removeItem(idx)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors"
-                        title="Remove item"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Specifications & Breakdown */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50/70 p-3.5 rounded-lg border border-slate-100">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-mono font-bold text-slate-400 uppercase block">
-                        CONFIGURED OPTIONS
-                      </span>
-                      {item.fieldValues && Object.keys(item.fieldValues).length > 0 ? (
-                        Object.entries(item.fieldValues).map(([k, v]: [string, any]) => (
-                          <div key={k} className="flex justify-between text-slate-700">
-                            <span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}:</span>
-                            <span className="font-bold text-slate-900">{String(v)}</span>
-                          </div>
-                        ))
-                      ) : (
-                        <p className="text-slate-500 italic">Standard Factory Specs</p>
-                      )}
-                    </div>
-
-                    <div className="space-y-1 sm:border-l sm:border-slate-200 sm:pl-3">
-                      <span className="text-[10px] font-mono font-bold text-slate-400 uppercase block">
-                        ARTWORK & PREPRESS STATUS
-                      </span>
-                      {item.artworkFiles && Object.keys(item.artworkFiles).length > 0 ? (
-                        <div className="space-y-1">
-                          {Object.entries(item.artworkFiles).map(([slotKey, file]: [string, any]) => (
-                            <div key={slotKey} className="flex items-center gap-1.5 text-emerald-800 font-bold text-[11px]">
-                              <FileCheck className="h-3 w-3 text-emerald-600 flex-shrink-0" />
-                              <span className="uppercase text-[9px] font-mono bg-purple-100 text-purple-900 px-1.5 py-0.5 rounded font-black">
-                                {slotKey.replace(/_/g, ' ')}
-                              </span>
-                              <span className="truncate max-w-[140px] text-slate-800 font-medium">{file.originalFileName}</span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : item.artworkFile ? (
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-1.5 text-emerald-800 font-bold">
-                            <FileCheck className="h-3.5 w-3.5 text-emerald-600" />
-                            <span className="truncate max-w-[200px]">{item.artworkFile.originalFileName}</span>
-                          </div>
-                          <span className="text-[10px] text-slate-500 block font-mono">
-                            {item.artworkFile.actualMegapixels ? `${item.artworkFile.actualMegapixels} MP Resolution` : 'File Ready'}
-                          </span>
-                        </div>
-                      ) : isItemMissingArtwork(item) ? (
-                        <div className="p-1.5 bg-amber-50 rounded border border-amber-300 text-amber-900 text-[11px] font-bold flex items-center gap-1.5">
-                          <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                          <span>Artwork upload required before checkout</span>
-                        </div>
-                      ) : (
-                        <span className="text-slate-500 text-[11px] block">
-                          No artwork required for this item
-                        </span>
-                      )}
-
-                      {item.selectedDesignService && (
-                        <div className="pt-1 text-[11px] font-bold text-amber-900 flex items-center gap-1">
-                          <Sparkles className="h-3 w-3 text-[#E3A008]" />
-                          <span>In-house Design Service Included</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Multi-Variant Line Breakdown if configured */}
-                  {item.variantLines && item.variantLines.length > 0 && (
-                    <div className="p-3 bg-amber-50/70 rounded-lg border border-amber-200/90 space-y-2">
-                      <div className="flex items-center justify-between text-[11px] font-mono font-bold text-amber-950 uppercase tracking-wider">
-                        <span>Multi-Variant Combination Breakdown</span>
-                        <span className="bg-amber-100 text-amber-900 px-2 py-0.5 rounded border border-amber-300">
-                          {item.quantity} Total Pcs
-                        </span>
-                      </div>
-                      <div className="divide-y divide-amber-200/60 text-xs">
-                        {item.variantLines.map((vl: any, vIdx: number) => {
-                          const comboStr = Object.entries(vl.combination || {})
-                            .map(([k, v]) => `${k.toUpperCase()}: ${v}`)
-                            .join(' • ');
-                          return (
-                            <div key={vIdx} className="py-1.5 flex items-center justify-between text-slate-800">
-                              <span className="font-semibold text-slate-900">{comboStr}</span>
-                              <span className="font-mono font-bold text-amber-900 bg-white px-2 py-0.5 rounded border border-amber-200">
-                                {vl.quantity} pcs {vl.unitPrice ? `(@ ₹${Number(vl.unitPrice).toFixed(2)})` : ''}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Quantity Controller & Payment Term */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-600">Quantity:</span>
-                      {item.variantLines && item.variantLines.length > 0 ? (
-                        <span className="px-3 py-1 text-xs font-mono font-bold text-slate-900 bg-slate-100 rounded-lg border border-slate-200">
-                          {item.quantity} pcs ({item.variantLines.length} variant combinations)
-                        </span>
-                      ) : (
-                        <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white shadow-xs">
-                          <button
-                            onClick={() => updateQuantity(idx, Math.max(1, item.quantity - 50))}
-                            className="px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100"
-                          >
-                            -
-                          </button>
-                          <span className="px-3 py-1 text-xs font-mono font-bold text-slate-900 border-x border-slate-200">
-                            {item.quantity}
-                          </span>
-                          <button
-                            onClick={() => updateQuantity(idx, item.quantity + 50)}
-                            className="px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100"
-                          >
-                            +
-                          </button>
-                        </div>
-                      )}
-                      <span className="text-[11px] text-slate-500 font-mono ml-2">
-                        ₹{(Number(item.totalPrice) / item.quantity).toFixed(2)} / unit
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Terms:</span>
-                      <button
-                        type="button"
-                        onClick={() => setItemPaymentMode(idx, item.paymentMode === 'SPLIT_50' ? 'FULL' : 'SPLIT_50')}
-                        className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1.5 ${
-                          item.paymentMode === 'SPLIT_50'
-                            ? 'bg-amber-50 text-amber-900 border-amber-300'
-                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
-                        }`}
-                      >
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#E3A008]" />
-                        <span>{item.paymentMode === 'SPLIT_50' ? '50% Split Milestone' : 'Full Settlement (100%)'}</span>
-                      </button>
-                    </div>
-                  </div>
+              {[1, 2].map((n) => (
+                <div key={n} className="bg-white rounded-xl border border-slate-200 p-5 space-y-3 animate-pulse">
+                  <div className="h-5 bg-slate-100 rounded w-1/3" />
+                  <div className="h-16 bg-slate-50 rounded-lg w-full" />
+                  <div className="h-8 bg-slate-100 rounded w-1/4" />
                 </div>
               ))}
+            </div>
+            <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-5 space-y-3 animate-pulse">
+              <div className="h-6 bg-slate-100 rounded w-1/2" />
+              <div className="h-24 bg-slate-50 rounded w-full" />
+              <div className="h-10 bg-slate-100 rounded w-full" />
+            </div>
+          </div>
+        ) : cartItems.length === 0 ? (
+          /* Empty State */
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-8 sm:p-12 text-center max-w-xl mx-auto shadow-2xs my-6 sm:my-10 space-y-6">
+            <div className="w-16 h-16 mx-auto rounded-full bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600 shadow-2xs">
+              <ShoppingBag className="h-8 w-8 stroke-[1.8] text-amber-500" />
+            </div>
+
+            <div className="space-y-1.5">
+              <h2 className="text-lg sm:text-xl font-black text-slate-950">
+                Your cart is empty
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
+                You haven't added any items to your cart yet. Browse our catalogue to configure and order custom prints.
+              </p>
+            </div>
+
+            <div>
+              <Link
+                href="/products"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs transition-transform active:scale-95 cursor-pointer"
+              >
+                <span>Explore Products</span>
+                <ArrowRight className="h-4 w-4 ml-0.5" />
+              </Link>
+            </div>
+
+            {/* Quick Category Discover Pills */}
+            <div className="pt-4 border-t border-slate-100 space-y-2.5">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block font-mono">
+                POPULAR CATEGORIES
+              </span>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {POPULAR_CATEGORIES.map((cat) => (
+                  <Link
+                    key={cat.href}
+                    href={cat.href}
+                    className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 hover:text-black text-xs font-semibold rounded-lg border border-slate-200 transition-colors"
+                  >
+                    {cat.name}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Column: Cart Items List */}
+            <div className="lg:col-span-8 space-y-4">
+              {cartItems.map((item, idx) => {
+                const itemQty = Number(item.quantity) || 1;
+                const itemTotalPrice = Number(item.totalPrice) || 0;
+                const unitPrice = item.unitPrice ? Number(item.unitPrice) : itemQty > 0 ? itemTotalPrice / itemQty : 0;
+
+                return (
+                  <div
+                    key={idx}
+                    className="bg-white rounded-xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs hover:border-slate-300 transition-all space-y-3.5"
+                  >
+                    {/* Item Top: Title, Unit Price & Remove */}
+                    <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                            {item.productName || item.name || 'Custom Print Item'}
+                          </h3>
+                          {item.sku && (
+                            <span className="text-[10px] font-mono font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                              {item.sku}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
+                          <span>
+                            <strong>{itemQty.toLocaleString()} units</strong>
+                            {unitPrice > 0 && ` (@ ₹${unitPrice.toFixed(2)}/unit)`}
+                          </span>
+                          <span className="text-slate-300">•</span>
+                          <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                            <Truck className="h-3 w-3" />
+                            <span>Arrival: {getEstimatedDeliveryText(item.productionDays || 2).deliveryRange}</span>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span className="text-base sm:text-lg font-black text-slate-900 font-mono">
+                          {formatCurrency(itemTotalPrice)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(idx)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
+                          title="Remove item"
+                          aria-label="Remove item"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Specifications & Artwork Status */}
+                    <div className="space-y-2 text-xs">
+                      {/* Configured Options Pills */}
+                      {item.fieldValues && Object.keys(item.fieldValues).length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {Object.entries(item.fieldValues).map(([k, v]: [string, any]) => (
+                            <span
+                              key={k}
+                              className="inline-flex items-center gap-1 bg-slate-50 text-slate-700 px-2 py-1 rounded-md border border-slate-200 text-[11px]"
+                            >
+                              <span className="text-slate-500 capitalize">{k.replace(/([A-Z])/g, ' $1')}:</span>
+                              <strong className="text-slate-900">{String(v)}</strong>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Artwork Status Pill */}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {item.artworkFiles && Object.keys(item.artworkFiles).length > 0 ? (
+                          <div className="flex items-center gap-1.5 text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 text-[11px] font-semibold">
+                            <FileCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                            <span>Artwork uploaded ({Object.keys(item.artworkFiles).length} files)</span>
+                          </div>
+                        ) : item.artworkFile ? (
+                          <div className="flex items-center gap-1.5 text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 text-[11px] font-semibold">
+                            <FileCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                            <span className="truncate max-w-[200px]">
+                              {item.artworkFile.originalFileName || 'Artwork Ready'}
+                            </span>
+                          </div>
+                        ) : isItemMissingArtwork(item) ? (
+                          <div className="flex items-center gap-1.5 text-amber-900 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 text-[11px] font-bold">
+                            <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                            <span>Artwork upload required</span>
+                          </div>
+                        ) : null}
+
+                        {item.selectedDesignService && (
+                          <div className="flex items-center gap-1 text-amber-900 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 text-[11px] font-bold">
+                            <Sparkles className="h-3 w-3 text-amber-600" />
+                            <span>Design Service Included</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Multi-Variant Line Breakdown if configured */}
+                    {item.variantLines && item.variantLines.length > 0 && (
+                      <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px] font-bold text-slate-700">
+                          <span>Variant Breakdown</span>
+                          <span className="text-slate-500 font-mono">{item.quantity} Total Pcs</span>
+                        </div>
+                        <div className="divide-y divide-slate-200/60 text-xs">
+                          {item.variantLines.map((vl: any, vIdx: number) => {
+                            const comboStr = Object.entries(vl.combination || {})
+                              .map(([k, v]) => `${k}: ${v}`)
+                              .join(' • ');
+                            return (
+                              <div key={vIdx} className="py-1 flex items-center justify-between text-slate-700">
+                                <span className="font-medium text-slate-800">{comboStr}</span>
+                                <span className="font-mono text-slate-900 font-bold">
+                                  {vl.quantity} pcs {vl.unitPrice ? `(@ ₹${Number(vl.unitPrice).toFixed(2)})` : ''}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Quantity Stepper Controller */}
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-medium text-slate-500">Qty:</span>
+                        {item.variantLines && item.variantLines.length > 0 ? (
+                          <span className="px-2.5 py-1 text-xs font-mono font-bold text-slate-900 bg-slate-100 rounded-md border border-slate-200">
+                            {item.quantity} pcs
+                          </span>
+                        ) : (
+                          <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white shadow-2xs">
+                            <button
+                              type="button"
+                              onClick={() => updateQuantity(idx, Math.max(1, itemQty - 50))}
+                              className="px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer transition-colors"
+                              aria-label="Decrease quantity"
+                            >
+                              -
+                            </button>
+                            <span className="px-3 py-1 text-xs font-mono font-bold text-slate-900 border-x border-slate-200">
+                              {itemQty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => updateQuantity(idx, itemQty + 50)}
+                              className="px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer transition-colors"
+                              aria-label="Increase quantity"
+                            >
+                              +
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <span className="text-xs font-mono text-slate-600">
+                        Subtotal: <strong className="text-slate-900">{formatCurrency(itemTotalPrice)}</strong>
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
             {/* Right Column: Order Summary & Checkout */}
             <div className="lg:col-span-4 space-y-4">
-              <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-elevated space-y-4">
-                <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 font-display border-b border-slate-100 pb-3">
+              <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
+                <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
                   Order Summary
                 </h3>
 
-                {/* Payment Mode Selector */}
+                {/* Payment Option Selector */}
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-mono font-bold text-slate-400 uppercase block">
+                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block font-mono">
                     Payment Terms
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -504,14 +554,14 @@ export default function CartPage() {
                         setCartItems(updated);
                         localStorage.setItem('pb2_cart', JSON.stringify(updated));
                       }}
-                      className={`p-2.5 rounded-xl border text-left transition-all ${
+                      className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
                         cartPaymentMode === 'FULL'
-                          ? 'border-slate-900 bg-amber-50/40 ring-1 ring-slate-900 shadow-xs'
+                          ? 'border-slate-900 bg-amber-50/40 shadow-xs'
                           : 'border-slate-200 bg-white hover:border-slate-300'
                       }`}
                     >
-                      <span className="text-xs font-bold text-slate-900 block font-display">100% Full Pay</span>
-                      <span className="text-[10px] text-slate-500 font-mono">Single settlement</span>
+                      <span className="text-xs font-bold text-slate-900 block">100% Full</span>
+                      <span className="text-[10px] text-slate-500 font-mono">Single payment</span>
                     </button>
 
                     <button
@@ -522,13 +572,13 @@ export default function CartPage() {
                         setCartItems(updated);
                         localStorage.setItem('pb2_cart', JSON.stringify(updated));
                       }}
-                      className={`p-2.5 rounded-xl border text-left transition-all ${
+                      className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
                         cartPaymentMode === 'SPLIT_50'
-                          ? 'border-slate-900 bg-amber-50/40 ring-1 ring-slate-900 shadow-xs'
+                          ? 'border-slate-900 bg-amber-50/40 shadow-xs'
                           : 'border-slate-200 bg-white hover:border-slate-300'
                       }`}
                     >
-                      <span className="text-xs font-bold text-slate-900 block font-display">50% Split</span>
+                      <span className="text-xs font-bold text-slate-900 block">50% Split</span>
                       <span className="text-[10px] text-amber-700 font-mono font-bold">50% now / 50% dispatch</span>
                     </button>
                   </div>
@@ -540,65 +590,72 @@ export default function CartPage() {
                     type="text"
                     value={promoCode}
                     onChange={(e) => setPromoCode(e.target.value)}
-                    placeholder="Promo Code (SAVE5)"
-                    className="flex-1 h-9 px-3 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900 uppercase font-mono font-bold"
+                    placeholder="Coupon (e.g. SAVE5)"
+                    className="flex-1 h-9 px-3 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900 uppercase font-mono font-semibold"
                   />
-                  <Button type="submit" variant="outline" size="sm">
+                  <button
+                    type="submit"
+                    className="px-3.5 h-9 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-lg transition-colors cursor-pointer"
+                  >
                     Apply
-                  </Button>
+                  </button>
                 </form>
 
                 {discountApplied && (
                   <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-[11px] font-bold text-emerald-800 flex items-center justify-between">
-                    <span>5% Bulk Promo Applied</span>
-                    <span>- {formatCurrency(discountAmount)}</span>
+                    <span className="flex items-center gap-1.5">
+                      <Tag className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>5% Promo Applied (SAVE5)</span>
+                    </span>
+                    <span>-{formatCurrency(discountAmount)}</span>
                   </div>
                 )}
 
-                {/* Price Calculation Rows */}
-                <div className="space-y-2 text-xs">
+                {/* Price Breakdown */}
+                <div className="space-y-2 text-xs pt-1">
                   <div className="flex justify-between text-slate-600">
-                    <span>Subtotal ({cartItems.length} items)</span>
+                    <span>Subtotal ({cartItems.length} {cartItems.length === 1 ? 'item' : 'items'})</span>
                     <span className="font-mono font-bold text-slate-900">{formatCurrency(subtotal)}</span>
                   </div>
 
                   {discountApplied && (
                     <div className="flex justify-between text-emerald-700 font-medium">
-                      <span>Discount (SAVE5)</span>
+                      <span>Discount</span>
                       <span className="font-mono font-bold">-{formatCurrency(discountAmount)}</span>
                     </div>
                   )}
 
                   <div className="flex justify-between text-slate-600">
-                    <span>Estimated GST (18%)</span>
-                    <span className="font-mono font-bold text-slate-900">{formatCurrency(gstAmount)}</span>
+                    <span>Courier & Delivery Charge</span>
+                    {totalShipping > 0 ? (
+                      <span className="font-mono font-bold text-slate-900">+{formatCurrency(totalShipping)}</span>
+                    ) : (
+                      <span className="font-mono font-bold text-emerald-700">FREE</span>
+                    )}
                   </div>
 
                   <div className="flex justify-between text-slate-600">
-                    <span>Standard Express Shipping</span>
-                    <span className="font-mono font-bold text-emerald-700">FREE</span>
+                    <span>GST (18% on Goods & Courier)</span>
+                    <span className="font-mono font-bold text-slate-900">+{formatCurrency(gstAmount)}</span>
                   </div>
 
                   <div className="pt-3 border-t border-slate-100 flex justify-between items-baseline">
                     <div>
-                      <span className="text-xs font-bold text-slate-600 block">
-                        Total Order Value
+                      <span className="text-xs font-bold text-slate-700 block">
+                        Total Amount
                       </span>
-                      <span className="text-[10px] text-slate-400 font-mono">Includes 18% GST</span>
+                      <span className="text-[10px] text-slate-400">Inclusive of all taxes & courier</span>
                     </div>
-                    <span className="text-lg font-black text-slate-900 font-display">
+                    <span className="text-lg sm:text-xl font-black text-slate-950 font-mono">
                       {formatCurrency(totalAmount)}
                     </span>
                   </div>
 
                   {/* Split Milestone Breakdown Block */}
                   {isSplit && (
-                    <div className="p-3 bg-amber-50/70 rounded-xl border border-amber-200/80 space-y-2 text-xs">
+                    <div className="p-3 bg-amber-50/70 rounded-xl border border-amber-200/80 space-y-2 text-xs mt-2">
                       <div className="flex items-center justify-between text-[11px] font-bold text-amber-900">
-                        <span className="flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full bg-[#E3A008]" />
-                          Deposit Due Today (50%):
-                        </span>
+                        <span>Deposit Due Today (50%):</span>
                         <span className="font-mono font-black text-slate-950 text-sm">
                           {formatCurrency(advanceAmountDue)}
                         </span>
@@ -615,28 +672,27 @@ export default function CartPage() {
 
                 {/* Missing Artwork Alert Banner */}
                 {hasMissingArtwork && (
-                  <div className="p-3 bg-amber-50 rounded-xl border border-amber-300 text-xs text-amber-950 font-medium flex items-start gap-2">
+                  <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-950 font-medium flex items-start gap-2">
                     <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold block">Artwork Upload Required</span>
-                      <span className="text-[11px] text-amber-800">
-                        Please upload your required artwork files for items in your cart before proceeding to checkout.
+                      <span className="text-[11px] text-amber-800 leading-tight block mt-0.5">
+                        Please upload required artwork files for items in your cart to proceed.
                       </span>
                     </div>
                   </div>
                 )}
 
                 {/* Checkout Button */}
-                <Button
-                  variant="primary"
-                  size="lg"
-                  className={`w-full ${
-                    hasMissingArtwork
-                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed border-slate-300 opacity-60'
-                      : 'shadow-brand'
-                  }`}
+                <button
+                  type="button"
                   disabled={hasMissingArtwork}
                   onClick={handleProceedToCheckout}
+                  className={`w-full h-12 font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs flex items-center justify-center gap-2 transition-transform active:scale-[0.99] cursor-pointer ${
+                    hasMissingArtwork
+                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed border-slate-300 opacity-60'
+                      : 'bg-[#FFED00] hover:bg-[#F2E100] text-black'
+                  }`}
                 >
                   {hasMissingArtwork ? (
                     <span className="flex items-center gap-1.5 font-bold">
@@ -650,18 +706,22 @@ export default function CartPage() {
                         : `Proceed to Checkout (${formatCurrency(totalAmount)})`}
                     </span>
                   )}
-                  {!hasMissingArtwork && <ArrowRight className="h-4 w-4 ml-1.5" />}
-                </Button>
+                  {!hasMissingArtwork && <ArrowRight className="h-4 w-4" />}
+                </button>
 
                 {/* Trust Badges */}
-                <div className="pt-2 border-t border-slate-100 space-y-1.5 text-[11px] text-slate-500 font-medium">
+                <div className="pt-3 border-t border-slate-100 space-y-2 text-[11px] text-slate-500 font-medium">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                    <span>ISO 12647-2 Press Color Calibrated</span>
+                    <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <span>100% Quality & Print Guarantee</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Truck className="h-3.5 w-3.5 text-sky-600" />
-                    <span>Real-time Order Milestones & Live Tracking</span>
+                    <Truck className="h-4 w-4 text-sky-600 shrink-0" />
+                    <span>Pan-India Delivery with Live Milestone Tracking</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Lock className="h-4 w-4 text-slate-500 shrink-0" />
+                    <span>Secure SSL 256-bit Encrypted Checkout</span>
                   </div>
                 </div>
               </div>

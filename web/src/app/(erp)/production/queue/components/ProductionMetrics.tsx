@@ -34,15 +34,15 @@ export function ProductionMetrics({ metrics, shiftInfo }: ProductionMetricsProps
   return (
     <div className="space-y-3">
       {/* Live Manufacturing Velocity Indicators */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 sm:gap-3">
         {/* Active Jobs Total */}
-        <div className="bg-white border border-slate-200/90 rounded-xl p-3.5 shadow-xs flex flex-col justify-between">
+        <div className="bg-white border border-slate-200/90 rounded-xl p-3 sm:p-3.5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-mono uppercase font-bold text-slate-500">ACTIVE SHOP JOBS</span>
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
           </div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-[22px] font-bold text-slate-900 font-mono leading-none">
+            <span className="text-xl sm:text-[22px] font-bold text-slate-900 font-mono leading-none">
               {metrics.activeJobs}
             </span>
             <span className="text-[10px] text-slate-500 font-medium">In Pipeline</span>
@@ -50,13 +50,13 @@ export function ProductionMetrics({ metrics, shiftInfo }: ProductionMetricsProps
         </div>
 
         {/* Printing Running */}
-        <div className="bg-amber-50/50 border border-amber-200/90 rounded-xl p-3.5 shadow-xs flex flex-col justify-between">
+        <div className="bg-amber-50/50 border border-amber-200/90 rounded-xl p-3 sm:p-3.5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-mono uppercase font-bold text-amber-900">PRINTING</span>
             <RiPrinterLine className="h-4 w-4 text-[#E3A008]" />
           </div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-[22px] font-bold text-amber-950 font-mono leading-none">
+            <span className="text-xl sm:text-[22px] font-bold text-amber-950 font-mono leading-none">
               {metrics.printing}
             </span>
             <span className="text-[10px] text-amber-800 font-medium">Press Running</span>
@@ -64,13 +64,13 @@ export function ProductionMetrics({ metrics, shiftInfo }: ProductionMetricsProps
         </div>
 
         {/* Finishing Post-Press */}
-        <div className="bg-purple-50/50 border border-purple-200/90 rounded-xl p-3.5 shadow-xs flex flex-col justify-between">
+        <div className="bg-purple-50/50 border border-purple-200/90 rounded-xl p-3 sm:p-3.5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-mono uppercase font-bold text-purple-900">FINISHING</span>
             <RiTimeLine className="h-4 w-4 text-purple-600" />
           </div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-[22px] font-bold text-purple-950 font-mono leading-none">
+            <span className="text-xl sm:text-[22px] font-bold text-purple-950 font-mono leading-none">
               {metrics.finishing}
             </span>
             <span className="text-[10px] text-purple-800 font-medium">Post-Press</span>
@@ -78,13 +78,13 @@ export function ProductionMetrics({ metrics, shiftInfo }: ProductionMetricsProps
         </div>
 
         {/* Final QC Inspection */}
-        <div className="bg-emerald-50/50 border border-emerald-200/90 rounded-xl p-3.5 shadow-xs flex flex-col justify-between">
+        <div className="bg-emerald-50/50 border border-emerald-200/90 rounded-xl p-3 sm:p-3.5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-mono uppercase font-bold text-emerald-900">FINAL QC</span>
             <RiCheckboxCircleLine className="h-4 w-4 text-emerald-600" />
           </div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-[22px] font-bold text-emerald-950 font-mono leading-none">
+            <span className="text-xl sm:text-[22px] font-bold text-emerald-950 font-mono leading-none">
               {metrics.finalQc}
             </span>
             <span className="text-[10px] text-emerald-800 font-medium">Gate Review</span>
@@ -92,13 +92,13 @@ export function ProductionMetrics({ metrics, shiftInfo }: ProductionMetricsProps
         </div>
 
         {/* Packing Station */}
-        <div className="bg-cyan-50/50 border border-cyan-200/90 rounded-xl p-3.5 shadow-xs flex flex-col justify-between">
+        <div className="bg-cyan-50/50 border border-cyan-200/90 rounded-xl p-3 sm:p-3.5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-mono uppercase font-bold text-cyan-900">PACKING</span>
             <RiBox3Line className="h-4 w-4 text-cyan-600" />
           </div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-[22px] font-bold text-cyan-950 font-mono leading-none">
+            <span className="text-xl sm:text-[22px] font-bold text-cyan-950 font-mono leading-none">
               {metrics.packing}
             </span>
             <span className="text-[10px] text-cyan-800 font-medium">Bundling</span>
@@ -106,13 +106,13 @@ export function ProductionMetrics({ metrics, shiftInfo }: ProductionMetricsProps
         </div>
 
         {/* Ready For Dispatch */}
-        <div className="bg-orange-50/50 border border-orange-200/90 rounded-xl p-3.5 shadow-xs flex flex-col justify-between">
+        <div className="bg-orange-50/50 border border-orange-200/90 rounded-xl p-3 sm:p-3.5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-mono uppercase font-bold text-orange-900">STAGE DISPATCH</span>
             <RiTruckLine className="h-4 w-4 text-orange-600" />
           </div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-[22px] font-bold text-orange-950 font-mono leading-none">
+            <span className="text-xl sm:text-[22px] font-bold text-orange-950 font-mono leading-none">
               {metrics.readyForDispatch}
             </span>
             <span className="text-[10px] text-orange-800 font-medium">Waybill Staged</span>
@@ -121,7 +121,7 @@ export function ProductionMetrics({ metrics, shiftInfo }: ProductionMetricsProps
 
         {/* Holds / Exceptions (Spans 2 columns on mobile for balanced layout) */}
         <div
-          className={`col-span-2 sm:col-span-1 border rounded-xl p-3.5 shadow-xs flex flex-row sm:flex-col items-center sm:items-stretch justify-between transition-colors ${
+          className={`col-span-2 sm:col-span-1 border rounded-xl p-3 sm:p-3.5 shadow-xs flex flex-row sm:flex-col items-center sm:items-stretch justify-between transition-colors ${
             metrics.onHold > 0
               ? 'bg-rose-50/60 border-rose-300'
               : 'bg-white border-slate-200/90'
@@ -150,7 +150,7 @@ export function ProductionMetrics({ metrics, shiftInfo }: ProductionMetricsProps
           </div>
           <div className="text-right sm:text-left mt-0 sm:mt-1">
             <span
-              className={`text-[22px] font-bold font-mono leading-none ${
+              className={`text-xl sm:text-[22px] font-bold font-mono leading-none ${
                 metrics.onHold > 0 ? 'text-rose-950' : 'text-slate-900'
               }`}
             >

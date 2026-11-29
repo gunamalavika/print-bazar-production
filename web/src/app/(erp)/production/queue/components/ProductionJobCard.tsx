@@ -171,6 +171,12 @@ export function ProductionJobCard({
             <span className="text-[10px] font-mono text-slate-400 font-medium truncate">
               • {card.jobNumber}
             </span>
+            {card.isRework && (
+              <span className="bg-rose-100 text-rose-800 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border border-rose-300 inline-flex items-center gap-1 shadow-2xs">
+                <RiAlertFill className="h-2.5 w-2.5 text-rose-600 shrink-0" />
+                <span>REWORK</span>
+              </span>
+            )}
           </div>
 
           <div className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
@@ -386,6 +392,19 @@ export function ProductionJobCard({
           {card.slaBadgeText}
         </span>
       </div>
+
+      {/* Rework / Revision Directives Alert Banner */}
+      {card.isRework && (
+        <div className="bg-rose-50 border border-rose-200 rounded-lg p-2 text-xs text-rose-900 flex items-start gap-1.5 shadow-2xs">
+          <RiAlertFill className="h-3.5 w-3.5 text-rose-600 flex-shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <span className="font-bold block text-[10px] uppercase tracking-wider text-rose-800 font-mono">
+              REWORK / REVISION DIRECTIVES:
+            </span>
+            <span className="text-[11px] line-clamp-2">{card.reworkReason || 'Quality defect flagged during inspection. Repress / rework required.'}</span>
+          </div>
+        </div>
+      )}
 
       {/* On Hold Alert Banner */}
       {card.isHeld && (

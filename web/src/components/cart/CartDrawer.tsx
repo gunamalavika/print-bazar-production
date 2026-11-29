@@ -978,7 +978,7 @@ export function CartDrawer({
                             isUploadDisabled
                               ? 'opacity-40 cursor-not-allowed bg-slate-100/90 border-slate-200 select-none'
                               : !wantsDesignService
-                              ? 'bg-white border-2 border-slate-950 shadow-xs cursor-pointer'
+                              ? 'bg-white border-slate-950 shadow-xs cursor-pointer'
                               : 'bg-white/70 border-slate-200 hover:border-slate-300 cursor-pointer'
                           }`}
                         >
@@ -1023,7 +1023,7 @@ export function CartDrawer({
                             isHireDesignerDisabled
                               ? 'opacity-40 cursor-not-allowed bg-slate-100/90 border-slate-200 select-none'
                               : wantsDesignService
-                              ? 'bg-amber-100/90 border-2 border-amber-500 shadow-xs ring-1 ring-amber-400 cursor-pointer'
+                              ? 'bg-amber-100/90 border-amber-500 shadow-xs cursor-pointer'
                               : 'bg-white/70 border-slate-200 hover:border-amber-300 cursor-pointer'
                           }`}
                         >
@@ -1409,8 +1409,18 @@ export function CartDrawer({
                 <span className="text-xs font-mono font-bold text-slate-800 block">
                   {qty.toLocaleString()} units
                 </span>
-                <span className="text-[10px] text-emerald-700 font-medium">
-                  {wantsDesignService && activeDesignFee > 0 ? '+ Design Fee Incl.' : 'Free Delivery'}
+                <span className={`text-[10px] font-semibold ${shippingTotal > 0 ? 'text-slate-600 font-mono' : 'text-emerald-700'}`}>
+                  {shippingTotal > 0
+                    ? wantsDesignService && activeDesignFee > 0
+                      ? `+ Design & ${formatCurrency(shippingTotal)} Courier`
+                      : `+ ${formatCurrency(shippingTotal)} Courier`
+                    : item?.shippingSnapshot?.deliveryMethod === 'STORE_PICKUP'
+                    ? 'Store Pickup (₹0)'
+                    : wantsDesignService && activeDesignFee > 0
+                    ? '+ Design Fee Incl.'
+                    : (item?.shippingSnapshot?.isFreeShippingApplied || (item?.shippingSnapshot?.status === 'CALCULATED' && item?.shippingSnapshot?.finalShippingAmount === 0))
+                    ? 'Free Delivery'
+                    : 'Courier at Checkout'}
                 </span>
               </div>
             </div>

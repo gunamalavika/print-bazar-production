@@ -88,6 +88,9 @@ export function PackingStation() {
   const [scaleWeightKg, setScaleWeightKg] = useState<number | null>(null);
   const printerName = 'Zebra ZT411 (4×6 Thermal)';
 
+  // Mobile Zone Tab: 'QUEUE' | 'WORKSTATION' | 'LABEL'
+  const [mobileTab, setMobileTab] = useState<'QUEUE' | 'WORKSTATION' | 'LABEL'>('QUEUE');
+
   const fetchQueue = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -133,6 +136,7 @@ export function PackingStation() {
     setPrintCount(0);
     setIsCompleted(false);
     setScaleWeightKg(null);
+    setMobileTab('WORKSTATION');
   };
 
   // Add carton
@@ -290,7 +294,7 @@ export function PackingStation() {
   const canComplete = Boolean(selectedJob && !isCompleted);
 
   return (
-    <div className="mx-auto max-w-[1600px] space-y-4">
+    <div className="mx-auto max-w-[1600px] space-y-4 px-2.5 sm:px-6 pb-12">
       {/* 1. Station Header */}
       <PackingStationHeader
         onRefresh={fetchQueue}
@@ -336,10 +340,50 @@ export function PackingStation() {
         </div>
       )}
 
+      {/* Mobile Zone Selector (Visible on mobile/tablet, hidden on lg+) */}
+      <div className="flex lg:hidden items-center p-1 bg-slate-100 border border-slate-200 rounded-xl gap-1 overflow-x-auto no-scrollbar scroll-smooth">
+        <button
+          type="button"
+          onClick={() => setMobileTab('QUEUE')}
+          className={`flex-1 py-2 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
+            mobileTab === 'QUEUE'
+              ? 'bg-slate-900 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <RiBox3Line className="h-4 w-4 text-amber-400" />
+          <span>Queue ({jobs.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setMobileTab('WORKSTATION')}
+          className={`flex-1 py-2 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
+            mobileTab === 'WORKSTATION'
+              ? 'bg-amber-400 text-slate-950 shadow-xs font-black'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <span>Workbench {selectedJob ? `(#${selectedJob.orderNumber})` : ''}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setMobileTab('LABEL')}
+          className={`flex-1 py-2 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
+            mobileTab === 'LABEL'
+              ? 'bg-blue-600 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <span>Label &amp; Cartons ({cartons.length})</span>
+        </button>
+      </div>
+
       {/* 3. Three-Zone Industrial Workstation Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* LEFT ZONE (3.5 cols): Job Queue */}
-        <div className="lg:col-span-3">
+        {/* LEFT ZONE: Job Queue */}
+        <div className={`lg:col-span-3 ${mobileTab === 'QUEUE' ? 'block' : 'hidden lg:block'}`}>
           <PackingJobQueue
             jobs={jobs}
             selectedJobId={selectedJob?.id || null}
@@ -353,8 +397,8 @@ export function PackingStation() {
           />
         </div>
 
-        {/* CENTER ZONE (5 cols): Selected Job + Packing Form */}
-        <div className="lg:col-span-5 space-y-4">
+        {/* CENTER ZONE: Selected Job + Packing Form */}
+        <div className={`lg:col-span-5 space-y-4 ${mobileTab === 'WORKSTATION' ? 'block' : 'hidden lg:block'}`}>
           {selectedJob ? (
             <>
               <JobDetailsPanel job={selectedJob} />
@@ -365,20 +409,37 @@ export function PackingStation() {
                 currentSequenceNumber={cartons.length + 1}
                 scaleWeightKg={scaleWeightKg}
               />
+              {/* Mobile Quick Switch to Label */}
+              <div className="lg:hidden pt-2">
+                <button
+                  type="button"
+                  onClick={() => setMobileTab('LABEL')}
+                  className="w-full py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs"
+                >
+                  <span>Go to Label &amp; Packed Cartons ({cartons.length}) →</span>
+                </button>
+              </div>
             </>
           ) : (
-            <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center text-slate-400 shadow-xs">
+            <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-12 text-center text-slate-400 shadow-xs">
               <RiBox3Line className="h-10 w-10 mx-auto mb-2 text-slate-300" />
-              <h3 className="text-sm font-bold text-slate-700">Select a Job from the Left Queue</h3>
+              <h3 className="text-sm font-bold text-slate-700">Select a Job from the Queue</h3>
               <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                Click any Final QC-approved job on the left to begin carton packing and calibrated weight verification.
+                Click any Final QC-approved job in the Queue to begin carton packing and calibrated weight verification.
               </p>
+              <button
+                type="button"
+                onClick={() => setMobileTab('QUEUE')}
+                className="mt-3 lg:hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold"
+              >
+                ← View Orders Queue ({jobs.length})
+              </button>
             </div>
           )}
         </div>
 
-        {/* RIGHT ZONE (3.5 cols): Shipping Label Preview + Packed Cartons */}
-        <div className="lg:col-span-4 space-y-4">
+        {/* RIGHT ZONE: Shipping Label Preview + Packed Cartons */}
+        <div className={`lg:col-span-4 space-y-4 ${mobileTab === 'LABEL' ? 'block' : 'hidden lg:block'}`}>
           {selectedJob ? (
             <>
               <ShippingLabelPreview
@@ -408,12 +469,19 @@ export function PackingStation() {
               />
             </>
           ) : (
-            <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center text-slate-400 shadow-xs">
+            <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-12 text-center text-slate-400 shadow-xs">
               <RiBox3Line className="h-10 w-10 mx-auto mb-2 text-slate-300" />
               <h3 className="text-sm font-bold text-slate-700">Shipping Label Preview Awaiting Job</h3>
               <p className="text-xs text-slate-400 mt-1">
                 4×6 thermal shipping label mockup will generate once a job is selected.
               </p>
+              <button
+                type="button"
+                onClick={() => setMobileTab('QUEUE')}
+                className="mt-3 lg:hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold"
+              >
+                ← View Orders Queue ({jobs.length})
+              </button>
             </div>
           )}
         </div>

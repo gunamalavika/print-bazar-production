@@ -152,7 +152,7 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
                   ? 'ml-auto items-end text-right'
                   : 'items-start text-left';
 
-              const titleText = currentSlide?.title || settings.heroTitle || 'Commercial Print Excellence,';
+              const titleText = currentSlide?.title || settings.heroTitle || 'Custom Printing Made';
               const highlightText = currentSlide?.titleHighlight !== undefined ? currentSlide.titleHighlight : settings.heroHighlightText;
               const titleColor = currentSlide?.titleColor || settings.heroTitleColor || '#FFFFFF';
               const titleFont = currentSlide?.titleFontFamily || settings.heroTitleFontFamily || 'inherit';
@@ -160,16 +160,16 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
               const descriptionText = currentSlide?.description || settings.heroDescription;
               const descriptionColor = currentSlide?.descriptionColor || settings.heroDescriptionColor || '#E5E5E5';
 
-              const badgeText = currentSlide?.badgeText || settings.heroBadgeText || 'COMMERCIAL PRINTING & PACKAGING OS';
+              const badgeText = currentSlide?.badgeText || settings.heroBadgeText || 'QUALITY GUARANTEED';
               const badgeBg = currentSlide?.badgeBgColor || '#FFED00';
               const badgeTextCol = currentSlide?.badgeTextColor || '#000000';
 
-              const primaryBtnText = currentSlide?.primaryBtnText || settings.heroPrimaryBtnText || 'START CUSTOM CONFIGURATION';
+              const primaryBtnText = currentSlide?.primaryBtnText || settings.heroPrimaryBtnText || 'Customize & Order';
               const primaryBtnHref = currentSlide?.primaryBtnHref || settings.heroPrimaryBtnHref || '/products/premium-visiting-cards';
               const primaryBtnBg = currentSlide?.primaryBtnBgColor || settings.heroPrimaryBtnBgColor || '#FFED00';
               const primaryBtnTextCol = currentSlide?.primaryBtnTextColor || settings.heroPrimaryBtnTextColor || '#000000';
 
-              const secondaryBtnText = currentSlide?.secondaryBtnText || settings.heroSecondaryBtnText || 'EXPLORE 2026 CATALOGUE';
+              const secondaryBtnText = currentSlide?.secondaryBtnText || settings.heroSecondaryBtnText || 'View Products';
               const secondaryBtnHref = currentSlide?.secondaryBtnHref || settings.heroSecondaryBtnHref || '/products';
               const secondaryBtnBg = currentSlide?.secondaryBtnBgColor || settings.heroSecondaryBtnBgColor || '#FFFFFF';
               const secondaryBtnTextCol = currentSlide?.secondaryBtnTextColor || settings.heroSecondaryBtnTextColor || '#000000';
@@ -183,7 +183,7 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
                       style={{ backgroundColor: badgeBg, color: badgeTextCol }}
                     >
                       <span className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full" style={{ backgroundColor: badgeTextCol }} />
-                      <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider">
+                      <span className="text-[10px] sm:text-[11px] font-sans font-bold uppercase tracking-wider">
                         {badgeText}
                       </span>
                     </div>
@@ -394,7 +394,7 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
                   </button>
                 );
               })}
-              <span className="ml-0.5 pl-2 border-l border-white/20 text-[9.5px] sm:text-[10px] font-mono font-bold text-white/90 tracking-wider">
+              <span className="ml-0.5 pl-2 border-l border-white/20 text-[9.5px] sm:text-[10px] font-sans font-bold text-white/90 tracking-wider">
                 {String(activeSlideIdx + 1).padStart(2, '0')}/
                 {String(activeHeroSlides.length).padStart(2, '0')}
               </span>

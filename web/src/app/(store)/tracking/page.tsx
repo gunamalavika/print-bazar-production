@@ -1,12 +1,30 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Truck, Search, ArrowRight, ShieldCheck, Clock } from 'lucide-react';
+import { Button } from '@/components/ui';
 
 export default function TrackingLandingPage() {
   const [orderNumber, setOrderNumber] = useState('');
+  const [recentOrder, setRecentOrder] = useState<string | null>(null);
   const router = useRouter();
+
+  // Pick up recent order number if stored
+  useEffect(() => {
+    try {
+      const activeCart = sessionStorage.getItem('pb2_active_cart');
+      if (activeCart) {
+        const parsed = JSON.parse(activeCart);
+        if (parsed?.orderNumber) {
+          setRecentOrder(parsed.orderNumber);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const handleTrack = (e: React.FormEvent) => {
     e.preventDefault();
@@ -17,53 +35,83 @@ export default function TrackingLandingPage() {
   };
 
   return (
-    <div className="min-h-[70vh] bg-neutral-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8 bg-white p-6 sm:p-8 rounded-2xl border border-neutral-200 shadow-sm text-center">
-        <div className="mx-auto w-14 h-14 rounded-full bg-[#FFED00] flex items-center justify-center shadow-xs">
-          <Truck className="w-7 h-7 text-black" />
-        </div>
+    <div className="min-h-[75vh] bg-[#F8F8F8] flex items-center justify-center py-12 sm:py-16 px-4 sm:px-6 w-full max-w-full overflow-x-hidden font-sans">
+      <div className="max-w-md w-full space-y-5 sm:space-y-6">
         
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black text-black tracking-tight">
-            Track Your Order
-          </h1>
-          <p className="mt-2 text-xs sm:text-sm text-neutral-600">
-            Enter your order number or tracking ID below to check live manufacturing and shipping progress.
-          </p>
+        {/* Main Tracking Card */}
+        <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-xs text-center space-y-5">
+          {/* Circular Icon */}
+          <div className="mx-auto w-16 h-16 rounded-full bg-[#FFED00] flex items-center justify-center shadow-2xs border border-[#E3A008]/40">
+            <Truck className="w-8 h-8 text-black stroke-[2.2]" />
+          </div>
+          
+          <div className="space-y-1.5">
+            <h1 className="text-2xl sm:text-3xl font-bold text-neutral-900 tracking-tight">
+              Track Your Order
+            </h1>
+            <p className="text-sm sm:text-base text-neutral-600 max-w-sm mx-auto leading-relaxed">
+              Enter your order number or tracking ID to view live production, packaging, and courier dispatch updates.
+            </p>
+          </div>
+
+          <form onSubmit={handleTrack} className="space-y-3.5 pt-1">
+            <div className="relative">
+              <input
+                type="text"
+                value={orderNumber}
+                onChange={(e) => setOrderNumber(e.target.value)}
+                placeholder="e.g. PB-2026-0001"
+                required
+                className="w-full h-12 px-4 pl-11 text-sm sm:text-base bg-slate-50 border border-slate-300 rounded-[8px] focus:outline-none focus:border-black focus:bg-white text-slate-900 placeholder:text-slate-400 font-mono font-medium transition-colors"
+              />
+              <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              className="w-full h-12 bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-sm sm:text-base rounded-[8px] border border-neutral-300 shadow-xs flex items-center justify-center gap-2"
+            >
+              <span>Track Order Status</span>
+              <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
+            </Button>
+          </form>
+
+          {/* Shortcut to recent order if present */}
+          {recentOrder && (
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => router.push(`/tracking/${encodeURIComponent(recentOrder)}`)}
+                className="text-xs sm:text-sm text-amber-900 hover:text-black font-semibold underline cursor-pointer inline-flex items-center gap-1"
+              >
+                <span>View Recent Order (#{recentOrder})</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* Quick Info Grid */}
+          <div className="pt-4 border-t border-slate-100 grid grid-cols-2 gap-3 text-left text-xs sm:text-sm text-slate-600">
+            <div className="flex items-start gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+              <Clock className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
+              <span className="leading-tight">Live milestones from proof to delivery</span>
+            </div>
+            <div className="flex items-start gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+              <ShieldCheck className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
+              <span className="leading-tight">Real-time courier sync & delivery updates</span>
+            </div>
+          </div>
         </div>
 
-        <form onSubmit={handleTrack} className="mt-6 space-y-4">
-          <div className="relative">
-            <input
-              type="text"
-              value={orderNumber}
-              onChange={(e) => setOrderNumber(e.target.value)}
-              placeholder="e.g. PB-2026-0001"
-              required
-              className="w-full px-4 py-3 pl-10 text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:outline-none focus:border-black focus:ring-1 focus:ring-black text-black placeholder:text-neutral-400 font-medium"
-            />
-            <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          </div>
-
-          <button
-            type="submit"
-            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-black hover:bg-neutral-800 text-white font-bold text-sm transition-all shadow-xs cursor-pointer active:scale-[0.99]"
-          >
-            <span>Track Order</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </form>
-
-        <div className="pt-6 border-t border-neutral-100 grid grid-cols-2 gap-4 text-xs text-neutral-500 text-left">
-          <div className="flex items-start gap-2">
-            <Clock className="w-4 h-4 text-neutral-700 shrink-0 mt-0.5" />
-            <span>Live timeline from prepress to doorstep delivery</span>
-          </div>
-          <div className="flex items-start gap-2">
-            <ShieldCheck className="w-4 h-4 text-neutral-700 shrink-0 mt-0.5" />
-            <span>Real-time courier sync & delivery notifications</span>
-          </div>
+        {/* Back Link */}
+        <div className="text-center text-xs sm:text-sm text-slate-500">
+          <Link href="/products" className="hover:text-black transition-colors font-medium">
+            ← Back to All Products
+          </Link>
         </div>
+
       </div>
     </div>
   );

@@ -17,22 +17,22 @@ const STATS = [
   {
     icon: Package,
     value: '50,000+',
-    label: 'Jobs Successfully Dispatched',
+    label: 'Orders Delivered',
   },
   {
     icon: FileText,
     value: '1,200+',
-    label: 'Commercial Substrate Configurations',
+    label: 'Custom Print Options',
   },
   {
     icon: Clock,
     value: '99.4%',
-    label: 'SLA On-Time Production Rate',
+    label: 'On-Time Delivery',
   },
   {
     icon: Star,
     value: '4.9 / 5',
-    label: 'B2B Client Quality Rating',
+    label: 'Customer Rating',
   },
 ];
 
@@ -44,27 +44,27 @@ export function TrustSection() {
           {/* Left Column: Why Businesses Trust Us */}
           <div className="lg:col-span-5 space-y-5">
             <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#E3A008] block">
-              ENTERPRISE OPERATIONAL TRUST
+              WHY CHOOSE US
             </span>
 
             <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight leading-tight font-display">
-              Engineered for Quality, Speed and Industrial Scale.
+              Quality Printing You Can Rely On
             </h2>
 
             <p className="text-sm text-slate-600 leading-relaxed max-w-md">
-              We connect commercial enterprises, agency partners, and growing brands directly to calibrated press machinery with automated job cards, zero pricing drift, and guaranteed turnaround SLAs.
+              Direct factory printing with honest pricing, fast turnarounds, and reliable quality for businesses of every size.
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-3">
               <Link href="/products">
                 <Button variant="primary" size="md">
-                  <span>Explore B2B Products</span>
+                  <span>Explore Products</span>
                   <ArrowRight className="h-4 w-4 ml-1" />
                 </Button>
               </Link>
               <Link href="/account">
                 <Button variant="outline" size="md">
-                  <span>Corporate Accounts</span>
+                  <span>Business Account</span>
                 </Button>
               </Link>
             </div>

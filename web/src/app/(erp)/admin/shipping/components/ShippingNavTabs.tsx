@@ -31,8 +31,8 @@ export function ShippingNavTabs() {
   const pathname = usePathname();
 
   return (
-    <div className="border-b border-slate-200 bg-white mb-6 -mx-4 sm:-mx-6 px-4 sm:px-6">
-      <div className="flex items-center space-x-1 overflow-x-auto no-scrollbar py-2">
+    <div className="border-b border-slate-200 bg-white mb-4 sm:mb-6 -mx-3 sm:-mx-6 px-3 sm:px-6">
+      <div className="flex items-center gap-1 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x py-2">
         {NAV_TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = tab.exact ? pathname === tab.href : pathname?.startsWith(tab.href);
@@ -40,13 +40,13 @@ export function ShippingNavTabs() {
             <Link
               key={tab.href}
               href={tab.href}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+              className={`flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                 isActive
                   ? 'bg-sky-50 text-sky-700 font-bold shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
-              <Icon className={`w-4 h-4 ${isActive ? 'text-sky-600' : 'text-slate-400'}`} />
+              <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-sky-600' : 'text-slate-400'}`} />
               <span>{tab.label}</span>
             </Link>
           );

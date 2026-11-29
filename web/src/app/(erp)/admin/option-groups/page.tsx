@@ -420,17 +420,17 @@ export default function OptionGroupsLibraryPage() {
   const RepresentativeIcon = getGroupIcon(formName, formCode, formInputType);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* ======================================================== */}
       {/* 1. COMPACT PAGE HEADER                                   */}
       {/* ======================================================== */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-transparent pt-1">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 bg-transparent pt-1">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-300/80 flex items-center justify-center text-amber-600 shadow-2xs flex-shrink-0">
-            <RiApps2Line className="w-6 h-6 text-amber-500" />
+            <RiApps2Line className="w-5 h-5 sm:w-6 sm:h-6 text-amber-500" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 leading-tight">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 leading-tight">
               Option Groups Library
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -439,10 +439,10 @@ export default function OptionGroupsLibraryPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full md:w-auto">
           {/* Search Input */}
-          <div className="relative w-64">
-            <RiSearch2Line className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative w-full sm:w-64">
+            <RiSearch2Line className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
@@ -456,7 +456,7 @@ export default function OptionGroupsLibraryPage() {
           <button
             type="button"
             onClick={handleStartCreateNew}
-            className="h-9 px-4 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-2xs border border-[#E3A008]/40 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+            className="h-9 px-4 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 shadow-2xs border border-[#E3A008]/40 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
           >
             <RiAddLine className="w-4 h-4 stroke-[1.5]" />
             <span>Create Option Group</span>
@@ -492,12 +492,12 @@ export default function OptionGroupsLibraryPage() {
       {/* ======================================================== */}
       {/* 2. HORIZONTAL OPTION-GROUP SELECTOR                     */}
       {/* ======================================================== */}
-      <div className="relative flex items-center gap-2">
+      <div className="relative flex items-center gap-1.5 sm:gap-2">
         {/* Left Scroll Navigation Arrow */}
         <button
           type="button"
           onClick={handleScrollLeft}
-          className="w-8 h-8 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center shadow-2xs transition-colors cursor-pointer flex-shrink-0"
+          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center shadow-2xs transition-colors cursor-pointer flex-shrink-0"
           title="Scroll left"
         >
           <RiArrowLeftSLine className="w-4 h-4" />
@@ -506,8 +506,8 @@ export default function OptionGroupsLibraryPage() {
         {/* Scrollable Container */}
         <div
           ref={selectorRef}
-          className="flex-1 flex items-center gap-3 overflow-x-auto no-scrollbar scroll-smooth py-1 px-0.5"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          className="flex-1 flex items-center gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar scroll-smooth py-1 px-0.5"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
         >
           {isLoading ? (
             <div className="py-6 px-4 text-xs text-slate-400 flex items-center gap-2">
@@ -528,7 +528,7 @@ export default function OptionGroupsLibraryPage() {
                   key={group.id}
                   type="button"
                   onClick={() => selectGroup(group)}
-                  className={`flex-shrink-0 w-[128px] h-[106px] p-3.5 rounded-2xl text-left transition-all cursor-pointer flex flex-col justify-between ${
+                  className={`flex-shrink-0 w-[124px] sm:w-[128px] h-[102px] sm:h-[106px] p-3 sm:p-3.5 rounded-2xl text-left transition-all cursor-pointer flex flex-col justify-between ${
                     isSelected
                       ? 'bg-[#FFFDE6] border-2 border-[#FFED00] shadow-xs ring-1 ring-amber-300/40'
                       : 'bg-white border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50/60 shadow-2xs'
@@ -565,7 +565,7 @@ export default function OptionGroupsLibraryPage() {
 
           {/* Special "New Group" card if currently creating */}
           {isCreatingNew && (
-            <div className="flex-shrink-0 w-[128px] h-[106px] p-3.5 rounded-2xl bg-[#FFFDE6] border-2 border-[#FFED00] shadow-xs flex flex-col justify-between">
+            <div className="flex-shrink-0 w-[124px] sm:w-[128px] h-[102px] sm:h-[106px] p-3 sm:p-3.5 rounded-2xl bg-[#FFFDE6] border-2 border-[#FFED00] shadow-xs flex flex-col justify-between">
               <div className="text-amber-600">
                 <RiAddLine className="w-5 h-5" />
               </div>
@@ -593,28 +593,28 @@ export default function OptionGroupsLibraryPage() {
       {/* ======================================================== */}
       {/* 3. SELECTED GROUP EDITOR                                */}
       {/* ======================================================== */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-xs space-y-6">
+      <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-4 sm:p-7 shadow-xs space-y-5 sm:space-y-6">
         {/* Editor Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-          <div className="flex items-center gap-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 sm:pb-5 border-b border-slate-100">
+          <div className="flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0">
             {/* Group Icon in Yellow Box */}
-            <div className="w-12 h-12 bg-[#FFED00] text-black rounded-xl flex items-center justify-center border border-amber-300/80 shadow-2xs flex-shrink-0">
-              <RepresentativeIcon className="w-6 h-6 text-black" />
+            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#FFED00] text-black rounded-xl flex items-center justify-center border border-amber-300/80 shadow-2xs flex-shrink-0 mt-0.5 sm:mt-0">
+              <RepresentativeIcon className="w-5 h-5 sm:w-6 sm:h-6 text-black" />
             </div>
 
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight break-words">
                   {isCreatingNew ? (formName || 'New Option Group') : (formName || 'Option Group')}
                 </h2>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 ${
+                  className={`px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 shrink-0 ${
                     formIsActive
                       ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                       : 'bg-slate-100 text-slate-600 border border-slate-200'
                   }`}
                 >
-                  {formIsActive && <RiCheckLine className="w-3.5 h-3.5 stroke-[2]" />}
+                  {formIsActive && <RiCheckLine className="w-3 h-3 stroke-[2]" />}
                   {formIsActive ? 'Active' : 'Inactive'}
                 </span>
               </div>
@@ -624,11 +624,11 @@ export default function OptionGroupsLibraryPage() {
                 </p>
                 {!isCreatingNew && currentGroup && (
                   (currentGroup.mappedProductsCount || 0) > 0 ? (
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
                       Mapped to {currentGroup.mappedProductsCount} product{(currentGroup.mappedProductsCount || 0) > 1 ? 's' : ''}
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
                       Unmapped (0 products)
                     </span>
                   )
@@ -638,13 +638,13 @@ export default function OptionGroupsLibraryPage() {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2.5 self-end sm:self-auto">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x whitespace-nowrap w-full sm:w-auto pt-1 sm:pt-0 pb-0.5 justify-start sm:justify-end shrink-0">
             {!isCreatingNew && currentGroup && (
               <button
                 type="button"
                 onClick={() => setDeleteConfirmGroup(currentGroup)}
                 disabled={(currentGroup.mappedProductsCount || 0) > 0}
-                className={`h-9 px-3.5 text-xs font-bold rounded-lg flex items-center gap-1.5 border transition-colors ${
+                className={`h-9 px-3 text-xs font-bold rounded-lg flex items-center gap-1.5 border transition-colors shrink-0 whitespace-nowrap ${
                   (currentGroup.mappedProductsCount || 0) > 0
                     ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-75'
                     : 'bg-rose-50/80 hover:bg-rose-100 text-rose-600 border-rose-200 cursor-pointer'
@@ -655,10 +655,10 @@ export default function OptionGroupsLibraryPage() {
                     : 'Delete this option group'
                 }
               >
-                <RiDeleteBin7Line className="w-4 h-4" />
+                <RiDeleteBin7Line className="w-4 h-4 shrink-0" />
                 <span>
                   {(currentGroup.mappedProductsCount || 0) > 0
-                    ? `Cannot Delete (${currentGroup.mappedProductsCount} Mapped)`
+                    ? `Cannot Delete (${currentGroup.mappedProductsCount})`
                     : 'Delete Group'}
                 </span>
               </button>
@@ -668,9 +668,9 @@ export default function OptionGroupsLibraryPage() {
               type="button"
               onClick={handleSaveGroup}
               disabled={isSaving}
-              className="h-9 px-4 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center gap-1.5 border border-[#E3A008]/40 shadow-2xs transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+              className="h-9 px-4 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 border border-[#E3A008]/40 shadow-2xs transition-all active:scale-95 cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap"
             >
-              <RiCheckLine className="w-4 h-4 stroke-[2]" />
+              <RiCheckLine className="w-4 h-4 stroke-[2] shrink-0" />
               <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
             </button>
           </div>
@@ -679,11 +679,11 @@ export default function OptionGroupsLibraryPage() {
         {/* ======================================================== */}
         {/* 4. EDITOR TABS                                           */}
         {/* ======================================================== */}
-        <div className="flex items-center gap-1 border-b border-slate-200">
+        <div className="flex items-center gap-1 border-b border-slate-200 overflow-x-auto no-scrollbar -mx-4 sm:mx-0 px-4 sm:px-0">
           <button
             type="button"
             onClick={() => setActiveTab('settings')}
-            className={`pb-3 px-3 sm:px-4 text-xs flex items-center gap-2 cursor-pointer transition-colors relative ${
+            className={`pb-3 px-3 sm:px-4 text-xs flex items-center gap-2 cursor-pointer transition-colors relative shrink-0 whitespace-nowrap ${
               activeTab === 'settings'
                 ? 'font-bold text-slate-900 border-b-2 border-[#FFED00]'
                 : 'font-medium text-slate-500 hover:text-slate-800'
@@ -696,7 +696,7 @@ export default function OptionGroupsLibraryPage() {
           <button
             type="button"
             onClick={() => setActiveTab('values')}
-            className={`pb-3 px-3 sm:px-4 text-xs flex items-center gap-2 cursor-pointer transition-colors relative ${
+            className={`pb-3 px-3 sm:px-4 text-xs flex items-center gap-2 cursor-pointer transition-colors relative shrink-0 whitespace-nowrap ${
               activeTab === 'values'
                 ? 'font-bold text-slate-900 border-b-2 border-[#FFED00]'
                 : 'font-medium text-slate-500 hover:text-slate-800'
@@ -830,7 +830,7 @@ export default function OptionGroupsLibraryPage() {
             </div>
 
             {/* Right Column: Status & Visibility (4 Cols) */}
-            <div className="lg:col-span-4 space-y-6 pt-1 lg:pl-4 lg:border-l lg:border-slate-100">
+            <div className="lg:col-span-4 space-y-6 pt-4 lg:pt-1 border-t border-slate-100 lg:border-t-0 lg:pl-4 lg:border-l lg:border-slate-100">
               {/* Status Section */}
               <div className="space-y-3">
                 <h3 className="text-sm font-bold text-slate-900">Status & Visibility</h3>
@@ -874,7 +874,7 @@ export default function OptionGroupsLibraryPage() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setIsBulkModalOpen(true)}
@@ -887,7 +887,7 @@ export default function OptionGroupsLibraryPage() {
                 <button
                   type="button"
                   onClick={() => handleOpenAddValueModal()}
-                  className="h-8 px-3.5 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center gap-1.5 border border-[#E3A008]/40 shadow-2xs transition-colors cursor-pointer"
+                  className="h-8 px-3.5 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 border border-[#E3A008]/40 shadow-2xs transition-colors cursor-pointer flex-1 sm:flex-initial"
                 >
                   <RiAddLine className="w-4 h-4 stroke-[2]" />
                   <span>Add Value</span>
@@ -895,7 +895,7 @@ export default function OptionGroupsLibraryPage() {
               </div>
             </div>
 
-            {/* Values Table */}
+            {/* Values Table & Mobile Cards */}
             {formOptions.length === 0 ? (
               <div className="p-8 border-2 border-dashed border-slate-200 rounded-2xl text-center space-y-3 bg-slate-50/50">
                 <RiListSettingsLine className="w-8 h-8 mx-auto text-slate-400" />
@@ -920,108 +920,209 @@ export default function OptionGroupsLibraryPage() {
                 </button>
               </div>
             ) : (
-              <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px] tracking-wider border-b border-slate-200">
-                    <tr>
-                      <th className="py-2.5 px-3 w-12 text-center">Order</th>
-                      <th className="py-2.5 px-3">Option Label</th>
-                      <th className="py-2.5 px-3">Value Code</th>
-                      {formEnableAdditionalPricing && (
-                        <th className="py-2.5 px-3 w-28">Price Add-on</th>
-                      )}
-                      <th className="py-2.5 px-3 text-center w-20">Default</th>
-                      <th className="py-2.5 px-3 text-right w-24">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {formOptions.map((opt, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
-                        {/* Order Buttons */}
-                        <td className="py-2.5 px-3 text-center">
-                          <div className="flex items-center justify-center gap-0.5">
-                            <button
-                              type="button"
-                              onClick={() => handleMoveValue(idx, 'UP')}
-                              disabled={idx === 0}
-                              className="p-1 hover:bg-slate-200 rounded text-slate-500 disabled:opacity-20 cursor-pointer"
-                              title="Move Up"
-                            >
-                              <RiArrowUpLine className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleMoveValue(idx, 'DOWN')}
-                              disabled={idx === formOptions.length - 1}
-                              className="p-1 hover:bg-slate-200 rounded text-slate-500 disabled:opacity-20 cursor-pointer"
-                              title="Move Down"
-                            >
-                              <RiArrowDownLine className="w-3.5 h-3.5" />
-                            </button>
+              <>
+                {/* Mobile View: Clean Value Cards */}
+                <div className="space-y-3 md:hidden">
+                  {formOptions.map((opt, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3.5 rounded-xl border border-slate-200 bg-white shadow-2xs space-y-2.5"
+                    >
+                      {/* Top Row: Label & Value Code */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="font-bold text-slate-900 text-xs break-words">
+                            {opt.label}
                           </div>
-                        </td>
+                          <div className="font-mono text-[11px] text-slate-500 mt-0.5 truncate">
+                            Code: {opt.value}
+                          </div>
+                        </div>
 
-                        {/* Label */}
-                        <td className="py-2.5 px-3 font-semibold text-slate-900">
-                          {opt.label}
-                        </td>
-
-                        {/* Value Code */}
-                        <td className="py-2.5 px-3 font-mono text-[11px] text-slate-600">
-                          {opt.value}
-                        </td>
-
-                        {/* Price Modifier */}
-                        {formEnableAdditionalPricing && (
-                          <td className="py-2.5 px-3 font-mono font-semibold text-slate-800">
-                            {Number(opt.priceModifier || 0) > 0 ? (
-                              <span className="text-emerald-700 font-bold">
-                                +{formatCurrency(Number(opt.priceModifier))}
-                              </span>
-                            ) : (
-                              <span className="text-slate-400">₹0.00</span>
-                            )}
-                          </td>
-                        )}
-
-                        {/* Default Radio */}
-                        <td className="py-2.5 px-3 text-center">
+                        {/* Default Badge / Radio */}
+                        <label className="flex items-center gap-1.5 shrink-0 cursor-pointer bg-slate-50 hover:bg-slate-100 border border-slate-200 px-2 py-1 rounded-lg">
                           <input
                             type="radio"
-                            name="group_default_option"
+                            name="group_default_option_mobile"
                             checked={Boolean(opt.isDefault)}
                             onChange={() => handleSetDefaultValue(idx)}
-                            className="w-4 h-4 text-black focus:ring-black cursor-pointer accent-amber-500"
-                            title="Set as default selection"
+                            className="w-3.5 h-3.5 text-black focus:ring-black cursor-pointer accent-amber-500"
                           />
-                        </td>
+                          <span className={`text-[10px] font-bold ${opt.isDefault ? 'text-amber-700' : 'text-slate-500'}`}>
+                            {opt.isDefault ? 'Default' : 'Set Default'}
+                          </span>
+                        </label>
+                      </div>
 
-                        {/* Actions */}
-                        <td className="py-2.5 px-3 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenAddValueModal(idx)}
-                              className="p-1.5 hover:bg-slate-200 text-slate-600 rounded transition-colors cursor-pointer"
-                              title="Edit Value"
-                            >
-                              <RiEditLine className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteValue(idx)}
-                              className="p-1.5 hover:bg-rose-100 text-rose-600 rounded transition-colors cursor-pointer"
-                              title="Delete Value"
-                            >
-                              <RiDeleteBin7Line className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
+                      {/* Middle: Price Modifier if enabled */}
+                      {formEnableAdditionalPricing && (
+                        <div className="text-xs">
+                          <span className="text-slate-500 text-[11px]">Price Add-on: </span>
+                          {Number(opt.priceModifier || 0) > 0 ? (
+                            <span className="text-emerald-700 font-bold font-mono">
+                              +{formatCurrency(Number(opt.priceModifier))}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400 font-mono">₹0.00</span>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Footer: Order & Action Buttons */}
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                        {/* Order Controls */}
+                        <div className="flex items-center gap-1">
+                          <span className="text-[11px] font-mono text-slate-400 mr-0.5">#{idx + 1}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleMoveValue(idx, 'UP')}
+                            disabled={idx === 0}
+                            className="h-7 px-2 bg-slate-100 hover:bg-slate-200 rounded text-slate-600 disabled:opacity-20 flex items-center gap-1 text-[11px] font-medium cursor-pointer"
+                            title="Move Up"
+                          >
+                            <RiArrowUpLine className="w-3.5 h-3.5" />
+                            <span>Up</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleMoveValue(idx, 'DOWN')}
+                            disabled={idx === formOptions.length - 1}
+                            className="h-7 px-2 bg-slate-100 hover:bg-slate-200 rounded text-slate-600 disabled:opacity-20 flex items-center gap-1 text-[11px] font-medium cursor-pointer"
+                            title="Move Down"
+                          >
+                            <RiArrowDownLine className="w-3.5 h-3.5" />
+                            <span>Down</span>
+                          </button>
+                        </div>
+
+                        {/* Edit & Delete */}
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenAddValueModal(idx)}
+                            className="h-7 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer"
+                          >
+                            <RiEditLine className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteValue(idx)}
+                            className="h-7 px-2 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer"
+                            title="Delete"
+                          >
+                            <RiDeleteBin7Line className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop & Tablet View: Structured Data Table */}
+                <div className="hidden md:block border border-slate-200 rounded-xl overflow-x-auto bg-white shadow-2xs">
+                  <table className="w-full text-left text-xs min-w-[550px]">
+                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px] tracking-wider border-b border-slate-200">
+                      <tr>
+                        <th className="py-2.5 px-3 w-12 text-center">Order</th>
+                        <th className="py-2.5 px-3">Option Label</th>
+                        <th className="py-2.5 px-3">Value Code</th>
+                        {formEnableAdditionalPricing && (
+                          <th className="py-2.5 px-3 w-28">Price Add-on</th>
+                        )}
+                        <th className="py-2.5 px-3 text-center w-20">Default</th>
+                        <th className="py-2.5 px-3 text-right w-24">Actions</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {formOptions.map((opt, idx) => (
+                        <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
+                          {/* Order Buttons */}
+                          <td className="py-2.5 px-3 text-center">
+                            <div className="flex items-center justify-center gap-0.5">
+                              <button
+                                type="button"
+                                onClick={() => handleMoveValue(idx, 'UP')}
+                                disabled={idx === 0}
+                                className="p-1 hover:bg-slate-200 rounded text-slate-500 disabled:opacity-20 cursor-pointer"
+                                title="Move Up"
+                              >
+                                <RiArrowUpLine className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleMoveValue(idx, 'DOWN')}
+                                disabled={idx === formOptions.length - 1}
+                                className="p-1 hover:bg-slate-200 rounded text-slate-500 disabled:opacity-20 cursor-pointer"
+                                title="Move Down"
+                              >
+                                <RiArrowDownLine className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+
+                          {/* Label */}
+                          <td className="py-2.5 px-3 font-semibold text-slate-900">
+                            {opt.label}
+                          </td>
+
+                          {/* Value Code */}
+                          <td className="py-2.5 px-3 font-mono text-[11px] text-slate-600">
+                            {opt.value}
+                          </td>
+
+                          {/* Price Modifier */}
+                          {formEnableAdditionalPricing && (
+                            <td className="py-2.5 px-3 font-mono font-semibold text-slate-800">
+                              {Number(opt.priceModifier || 0) > 0 ? (
+                                <span className="text-emerald-700 font-bold">
+                                  +{formatCurrency(Number(opt.priceModifier))}
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">₹0.00</span>
+                              )}
+                            </td>
+                          )}
+
+                          {/* Default Radio */}
+                          <td className="py-2.5 px-3 text-center">
+                            <input
+                              type="radio"
+                              name="group_default_option"
+                              checked={Boolean(opt.isDefault)}
+                              onChange={() => handleSetDefaultValue(idx)}
+                              className="w-4 h-4 text-black focus:ring-black cursor-pointer accent-amber-500"
+                              title="Set as default selection"
+                            />
+                          </td>
+
+                          {/* Actions */}
+                          <td className="py-2.5 px-3 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenAddValueModal(idx)}
+                                className="p-1.5 hover:bg-slate-200 text-slate-600 rounded transition-colors cursor-pointer"
+                                title="Edit Value"
+                              >
+                                <RiEditLine className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteValue(idx)}
+                                className="p-1.5 hover:bg-rose-100 text-rose-600 rounded transition-colors cursor-pointer"
+                                title="Delete Value"
+                              >
+                                <RiDeleteBin7Line className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         )}
@@ -1031,8 +1132,8 @@ export default function OptionGroupsLibraryPage() {
       {/* MODAL 1: ADD / EDIT SINGLE OPTION VALUE                  */}
       {/* ======================================================== */}
       {isAddValueModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-4 sm:p-6 space-y-3.5 sm:space-y-4 shadow-xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900">
                 {editingValueIdx !== null ? 'Edit Option Value' : 'Add New Option Value'}
@@ -1040,13 +1141,13 @@ export default function OptionGroupsLibraryPage() {
               <button
                 type="button"
                 onClick={() => setIsAddValueModalOpen(false)}
-                className="text-slate-400 hover:text-slate-800 cursor-pointer"
+                className="text-slate-400 hover:text-slate-800 cursor-pointer p-1"
               >
                 <RiCloseLine className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="space-y-3.5">
+            <div className="space-y-3 sm:space-y-3.5">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-800">
                   Option Label <span className="text-rose-500">*</span>
@@ -1112,7 +1213,7 @@ export default function OptionGroupsLibraryPage() {
               <button
                 type="button"
                 onClick={() => setIsAddValueModalOpen(false)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
+                className="px-3.5 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
               >
                 Cancel
               </button>
@@ -1132,8 +1233,8 @@ export default function OptionGroupsLibraryPage() {
       {/* MODAL 2: BULK VALUES PASTE                               */}
       {/* ======================================================== */}
       {isBulkModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-4 sm:p-6 space-y-3.5 sm:space-y-4 shadow-xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">Bulk Add Option Values</h3>
@@ -1144,7 +1245,7 @@ export default function OptionGroupsLibraryPage() {
               <button
                 type="button"
                 onClick={() => setIsBulkModalOpen(false)}
-                className="text-slate-400 hover:text-slate-800 cursor-pointer"
+                className="text-slate-400 hover:text-slate-800 cursor-pointer p-1"
               >
                 <RiCloseLine className="w-5 h-5" />
               </button>
@@ -1173,18 +1274,18 @@ export default function OptionGroupsLibraryPage() {
               />
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-              <span className="text-xs text-slate-500 font-mono">
+            <div className="flex flex-col-reverse xs:flex-row items-stretch xs:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <span className="text-xs text-slate-500 font-mono text-center xs:text-left">
                 {bulkInputText.trim()
                   ? `${bulkInputText.trim().split('\n').filter((l) => l.trim()).length} lines detected`
                   : '0 lines'}
               </span>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 justify-end">
                 <button
                   type="button"
                   onClick={() => setIsBulkModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
+                  className="px-3.5 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1206,8 +1307,8 @@ export default function OptionGroupsLibraryPage() {
       {/* MODAL 3: DELETE CONFIRMATION                             */}
       {/* ======================================================== */}
       {deleteConfirmGroup && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-4 sm:p-6 space-y-3.5 sm:space-y-4 shadow-xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center gap-3 text-rose-600">
               <div className="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center flex-shrink-0">
                 <RiDeleteBin7Line className="w-5 h-5 text-rose-600" />

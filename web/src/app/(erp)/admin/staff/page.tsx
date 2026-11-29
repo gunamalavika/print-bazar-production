@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   Users,
@@ -19,7 +19,6 @@ import {
   Check,
   Layers,
   Building2,
-  Briefcase,
   UserCheck,
   RefreshCw,
   Lock,
@@ -660,172 +659,145 @@ export default function StaffAdminPage() {
   const activeStationsCount = new Set(eligibleStaffList.map((s) => s.station)).size;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* 1. Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-        <div>
-          <div className="flex items-center gap-2 text-[12px] font-mono font-semibold text-slate-500 uppercase tracking-wider">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-slate-200">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-mono font-semibold text-slate-500 uppercase tracking-wider">
             <span>FACTORY ROSTER & RBAC</span>
             <span>•</span>
             <span className="text-slate-900 font-bold">SHOP-FLOOR OPERATORS</span>
           </div>
-          <h1 className="text-[24px] sm:text-[28px] font-semibold text-slate-900 tracking-tight leading-[1.2] mt-1">
+          <h1 className="text-xl sm:text-2xl md:text-[28px] font-bold text-slate-900 tracking-tight leading-[1.2] mt-1">
             Staff Roster & Employee Login Access
           </h1>
-          <p className="text-[13px] sm:text-[14px] text-slate-500 leading-normal mt-0.5">
+          <p className="text-xs sm:text-[13px] text-slate-500 leading-relaxed mt-0.5">
             Active plant shifts, station allocations, employee usernames & passwords for workstation login.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto no-scrollbar scroll-smooth touch-pan-x whitespace-nowrap pt-1 sm:pt-0 pb-0.5">
           <Link
             href="/login"
             target="_blank"
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-200 transition"
+            className="flex-1 sm:flex-none justify-center flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-200 transition shrink-0 whitespace-nowrap"
             title="Open Employee Login Portal in a new tab"
           >
-            <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
-            <span>Employee Login Portal</span>
+            <ExternalLink className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+            <span>Login Portal</span>
           </Link>
           <button
             onClick={handleResetToDefault}
             title="Reset to default seed roster"
-            className="p-2 border border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-700 rounded-lg transition"
+            className="p-2 border border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-700 rounded-lg transition shrink-0 cursor-pointer"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
           <button
             onClick={handleOpenAddModal}
-            className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-[13px] px-4 py-2.5 rounded-lg shadow-sm transition active:scale-[0.98]"
+            className="flex-1 sm:flex-none justify-center flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-[13px] px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-lg shadow-sm transition active:scale-[0.98] shrink-0 whitespace-nowrap cursor-pointer"
           >
-            <Plus className="h-4 w-4 text-amber-300" />
-            <span>Assign Operator to Shift</span>
+            <Plus className="h-4 w-4 text-amber-300 shrink-0" />
+            <span>Assign Operator</span>
           </button>
         </div>
       </div>
 
       {/* 2. Key Metrics Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Total Staff</span>
-            <Users className="h-4 w-4 text-slate-400" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-2xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-medium gap-1">
+            <span className="truncate">Total Staff</span>
+            <Users className="h-4 w-4 text-slate-400 shrink-0" />
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">{totalStaffCount}</span>
-            <span className="text-[11px] font-mono text-slate-400">Personnel</span>
+          <div className="mt-1 sm:mt-1.5 flex items-baseline gap-1.5 sm:gap-2">
+            <span className="text-xl sm:text-2xl font-bold text-slate-900">{totalStaffCount}</span>
+            <span className="text-[10px] sm:text-[11px] font-mono text-slate-400">Personnel</span>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Active On Floor</span>
-            <CheckCircle className="h-4 w-4 text-emerald-500" />
+        <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-2xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-medium gap-1">
+            <span className="truncate">Active On Floor</span>
+            <CheckCircle className="h-4 w-4 text-emerald-500 shrink-0" />
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-emerald-700">{onDutyCount}</span>
-            <span className="text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
+          <div className="mt-1 sm:mt-1.5 flex flex-wrap items-baseline gap-1.5">
+            <span className="text-xl sm:text-2xl font-bold text-emerald-700">{onDutyCount}</span>
+            <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded shrink-0">
               ON DUTY
             </span>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Multi-Role Staff</span>
-            <Layers className="h-4 w-4 text-amber-500" />
+        <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-2xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-medium gap-1">
+            <span className="truncate">Multi-Role</span>
+            <Layers className="h-4 w-4 text-amber-500 shrink-0" />
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">{multiRoleCount}</span>
-            <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+          <div className="mt-1 sm:mt-1.5 flex flex-wrap items-baseline gap-1.5">
+            <span className="text-xl sm:text-2xl font-bold text-slate-900">{multiRoleCount}</span>
+            <span className="text-[10px] font-semibold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 shrink-0">
               Cross-Trained
             </span>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Assigned Stations</span>
-            <Building2 className="h-4 w-4 text-blue-500" />
+        <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-2xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-medium gap-1">
+            <span className="truncate">Assigned Stations</span>
+            <Building2 className="h-4 w-4 text-blue-500 shrink-0" />
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">{activeStationsCount}</span>
-            <span className="text-[11px] font-mono text-slate-400">Lines Active</span>
+          <div className="mt-1 sm:mt-1.5 flex items-baseline gap-1.5 sm:gap-2">
+            <span className="text-xl sm:text-2xl font-bold text-slate-900">{activeStationsCount}</span>
+            <span className="text-[10px] sm:text-[11px] font-mono text-slate-400">Lines Active</span>
           </div>
         </div>
       </div>
 
       {/* 3. Filter Bar & Search */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between shadow-2xs">
+      <div className="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3 flex flex-col md:flex-row gap-2.5 sm:gap-3 items-stretch md:items-center justify-between shadow-2xs">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search name, ID, email, username, role, or station..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-[13px] bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white transition"
+            placeholder="Search name, ID, email, username, role..."
+            className="w-full pl-9 pr-8 py-2 text-xs sm:text-[13px] bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white transition"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x pb-0.5">
           {/* Shift Filter Pills */}
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-medium">
-            <button
-              onClick={() => setSelectedShiftFilter('ALL')}
-              className={`px-2.5 py-1 rounded-md transition ${
-                selectedShiftFilter === 'ALL'
-                  ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              All Shifts
-            </button>
-            <button
-              onClick={() => setSelectedShiftFilter('Shift A')}
-              className={`px-2.5 py-1 rounded-md transition ${
-                selectedShiftFilter === 'Shift A'
-                  ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Shift A
-            </button>
-            <button
-              onClick={() => setSelectedShiftFilter('Shift B')}
-              className={`px-2.5 py-1 rounded-md transition ${
-                selectedShiftFilter === 'Shift B'
-                  ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Shift B
-            </button>
-            <button
-              onClick={() => setSelectedShiftFilter('General')}
-              className={`px-2.5 py-1 rounded-md transition ${
-                selectedShiftFilter === 'General'
-                  ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              General
-            </button>
+          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-medium shrink-0">
+            {['ALL', 'Shift A', 'Shift B', 'General'].map((shift) => (
+              <button
+                key={shift}
+                onClick={() => setSelectedShiftFilter(shift)}
+                className={`px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs transition shrink-0 whitespace-nowrap cursor-pointer ${
+                  selectedShiftFilter === shift
+                    ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {shift === 'ALL' ? 'All Shifts' : shift}
+              </button>
+            ))}
           </div>
 
           {/* Department Dropdown Filter */}
           <select
             value={selectedDeptFilter}
             onChange={(e) => setSelectedDeptFilter(e.target.value)}
-            className="text-xs bg-slate-50 border border-slate-200 text-slate-700 font-medium py-1.5 px-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400"
+            className="text-xs bg-slate-50 border border-slate-200 text-slate-700 font-medium py-1.5 px-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400 shrink-0 w-full sm:w-auto"
           >
             <option value="ALL">All Departments</option>
             {AVAILABLE_DEPARTMENTS.map((dept) => (
@@ -837,42 +809,44 @@ export default function StaffAdminPage() {
         </div>
       </div>
 
-      {/* 4. Roster Table */}
-      <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <h2 className="text-[12px] font-semibold text-slate-700 uppercase tracking-wider">
+      {/* 4. Roster Table & Mobile Card View */}
+      <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+        <div className="p-3 sm:p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <h2 className="text-[11px] sm:text-[12px] font-semibold text-slate-700 uppercase tracking-wider truncate">
               Shift Operators Roster ({filteredStaff.length} Members)
             </h2>
             {onDutyCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0 whitespace-nowrap">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
                 {onDutyCount} On-Duty
               </span>
             )}
           </div>
-          <div className="flex items-center gap-3">
-            <span className="text-[11px] font-mono text-slate-400">
+          
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-[10px] sm:text-[11px] font-mono text-slate-400">
               {selectedShiftFilter === 'ALL' ? 'Plant-Wide Matrix' : selectedShiftFilter}
             </span>
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
+        {/* Shift Operators Roster Table - Smooth Horizontal Scroll on Mobile & Desktop */}
+        <div className="overflow-x-auto no-scrollbar scroll-smooth touch-pan-x">
+          <table className="w-full text-left whitespace-nowrap min-w-[780px]">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-600 font-mono text-[12px] font-semibold uppercase bg-slate-50">
-                <th className="p-3.5">EMPLOYEE & LOGIN ID</th>
-                <th className="p-3.5 min-w-[190px]">ROLES (RBAC)</th>
-                <th className="p-3.5">DEPARTMENT</th>
-                <th className="p-3.5">ASSIGNED STATION</th>
-                <th className="p-3.5">SHIFT</th>
-                <th className="p-3.5 text-center">DUTY</th>
-                <th className="p-3.5 text-center">LOGIN ACCESS</th>
-                <th className="p-3.5 text-right">ACTIONS</th>
+              <tr className="border-b border-slate-200 text-slate-600 font-mono text-[11px] sm:text-[12px] font-semibold uppercase bg-slate-50">
+                <th className="p-3 sm:p-3.5 min-w-[210px]">EMPLOYEE & LOGIN ID</th>
+                <th className="p-3 sm:p-3.5 min-w-[180px]">ROLES (RBAC)</th>
+                <th className="p-3 sm:p-3.5 min-w-[120px]">DEPARTMENT</th>
+                <th className="p-3 sm:p-3.5 min-w-[150px]">ASSIGNED STATION</th>
+                <th className="p-3 sm:p-3.5 min-w-[120px]">SHIFT</th>
+                <th className="p-3 sm:p-3.5 text-center min-w-[95px]">DUTY</th>
+                <th className="p-3 sm:p-3.5 text-center min-w-[110px]">LOGIN ACCESS</th>
+                <th className="p-3 sm:p-3.5 text-right min-w-[95px]">ACTIONS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-[13px]">
+            <tbody className="divide-y divide-slate-100 text-xs sm:text-[13px]">
               {filteredStaff.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="p-8 text-center text-slate-400">
@@ -890,19 +864,19 @@ export default function StaffAdminPage() {
                   return (
                     <tr key={staff.id} className="hover:bg-slate-50/80 transition-colors group">
                       {/* Employee details & login */}
-                      <td className="p-3.5">
-                        <div className="flex items-start gap-2.5">
-                          <div className="h-8 w-8 rounded-full bg-slate-900 text-amber-300 font-semibold flex items-center justify-center text-[11px] shrink-0 shadow-2xs mt-0.5">
+                      <td className="p-3 sm:p-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="h-8 w-8 rounded-full bg-slate-900 text-amber-300 font-semibold flex items-center justify-center text-[11px] shrink-0 shadow-2xs">
                             {staff.name.substring(0, 2).toUpperCase()}
                           </div>
                           <div>
-                            <strong className="block text-slate-900 font-semibold text-[13px] leading-tight">
+                            <strong className="block text-slate-900 font-semibold text-xs sm:text-[13px] leading-tight">
                               {staff.name}
                             </strong>
                             <div className="flex items-center gap-1.5 mt-0.5">
-                              <span className="text-[11px] font-mono text-slate-400">{staff.id}</span>
+                              <span className="text-[10.5px] font-mono text-slate-400">{staff.id}</span>
                               <span className="text-slate-300">•</span>
-                              <span className="text-[11px] font-mono text-slate-600 truncate max-w-[150px]" title={staff.email}>
+                              <span className="text-[10.5px] font-mono text-slate-600 truncate max-w-[150px]" title={staff.email}>
                                 {staff.email}
                               </span>
                             </div>
@@ -911,12 +885,12 @@ export default function StaffAdminPage() {
                       </td>
 
                       {/* Multi-role badges */}
-                      <td className="p-3.5">
+                      <td className="p-3 sm:p-3.5">
                         <div className="flex flex-wrap gap-1.5 max-w-[240px]">
                           {roles.map((r) => (
                             <span
                               key={r}
-                              className="inline-flex items-center gap-1 bg-slate-900 text-amber-300 text-[10.5px] font-mono font-semibold px-2 py-0.5 rounded-md border border-slate-700 shadow-2xs"
+                              className="inline-flex items-center gap-1 bg-slate-900 text-amber-300 text-[10px] sm:text-[10.5px] font-mono font-semibold px-2 py-0.5 rounded-md border border-slate-700 shadow-2xs"
                             >
                               <ShieldCheck className="h-2.5 w-2.5 text-amber-400" />
                               {r}
@@ -926,42 +900,43 @@ export default function StaffAdminPage() {
                       </td>
 
                       {/* Department */}
-                      <td className="p-3.5 font-mono text-slate-600 text-[12px]">
+                      <td className="p-3 sm:p-3.5 font-mono text-slate-600 text-[11px] sm:text-[12px]">
                         {staff.department}
                       </td>
 
                       {/* Station */}
-                      <td className="p-3.5 text-[13px] font-medium text-slate-900">
+                      <td className="p-3 sm:p-3.5 text-xs sm:text-[13px] font-medium text-slate-900">
                         {staff.station}
                       </td>
 
                       {/* Shift */}
-                      <td className="p-3.5 text-[12px] text-slate-500 font-mono">
+                      <td className="p-3 sm:p-3.5 text-[11px] sm:text-[12px] text-slate-500 font-mono">
                         {staff.shift}
                       </td>
 
                       {/* Floor Duty Status */}
-                      <td className="p-3.5 text-center">
+                      <td className="p-3 sm:p-3.5 text-center">
                         {staff.status === 'ACTIVE_ON_FLOOR' ? (
-                          <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-emerald-200">
+                          <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 text-[10.5px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full border border-emerald-200">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                             ON DUTY
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-slate-200">
+                          <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 text-[10.5px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full border border-slate-200">
                             OFF SHIFT
                           </span>
                         )}
                       </td>
 
                       {/* Login Access Badge & View */}
-                      <td className="p-3.5 text-center">
+                      <td className="p-3 sm:p-3.5 text-center">
                         <button
+                          type="button"
                           onClick={() => {
                             setCredentialsStaff(staff);
                             setShowCredPassword(false);
                           }}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition cursor-pointer"
                           title="View login username & password"
                         >
                           <KeyRound className="h-3 w-3 text-amber-600" />
@@ -970,29 +945,32 @@ export default function StaffAdminPage() {
                       </td>
 
                       {/* Actions: Edit, Credentials & Delete */}
-                      <td className="p-3.5 text-right">
+                      <td className="p-3 sm:p-3.5 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <button
+                            type="button"
                             onClick={() => {
                               setCredentialsStaff(staff);
                               setShowCredPassword(false);
                             }}
                             title="View / Copy Login Credentials"
-                            className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-md transition"
+                            className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-md transition cursor-pointer"
                           >
                             <Lock className="h-4 w-4" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleOpenEditModal(staff)}
                             title="Edit Operator Assignment"
-                            className="p-1.5 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-md transition"
+                            className="p-1.5 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-md transition cursor-pointer"
                           >
                             <Edit3 className="h-4 w-4" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => setStaffToDelete(staff)}
                             title="Delete / Remove Operator"
-                            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition"
+                            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition cursor-pointer"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -1005,6 +983,17 @@ export default function StaffAdminPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Mobile Horizontal Scroll Indicator Footer */}
+        {filteredStaff.length > 0 && (
+          <div className="flex md:hidden items-center justify-between px-3 py-1.5 bg-slate-50 border-t border-slate-200 text-[10px] text-slate-500 font-mono">
+            <span className="flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+              Showing {filteredStaff.length} operators
+            </span>
+            <span className="text-slate-400 font-bold">&larr; Swipe table horizontally &rarr;</span>
+          </div>
+        )}
       </div>
 
       {/* 5. Assign / Edit Operator Modal (With Username & Password) */}
@@ -1150,7 +1139,7 @@ export default function StaffAdminPage() {
                 <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
                   Floor Duty Status
                 </label>
-                <div className="flex items-center gap-4 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
                   <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-800">
                     <input
                       type="radio"
@@ -1287,7 +1276,7 @@ export default function StaffAdminPage() {
                   </div>
                 </div>
 
-                <div className="pt-1 flex items-center justify-between">
+                <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                   <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-800">
                     <input
                       type="checkbox"
@@ -1320,7 +1309,7 @@ export default function StaffAdminPage() {
                         type="button"
                         key={role.id}
                         onClick={() => handleToggleRole(role.id)}
-                        className={`flex items-center justify-between p-2 rounded-lg text-left text-xs transition border ${
+                        className={`flex items-center justify-between p-2 rounded-lg text-left text-xs transition border cursor-pointer ${
                           isSelected
                             ? 'bg-slate-900 border-slate-900 text-white shadow-2xs'
                             : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
@@ -1354,18 +1343,18 @@ export default function StaffAdminPage() {
           </div>
 
           {/* Modal Actions */}
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <div className="pt-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition"
+              className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition cursor-pointer text-center"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-sm transition flex items-center gap-1.5 disabled:opacity-50"
+              className="w-full sm:w-auto justify-center px-5 py-2 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-sm transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               <Check className="h-3.5 w-3.5 text-amber-300" />
               <span>{isSubmitting ? 'Saving...' : editingStaffId ? 'Update Assignment & Login' : 'Assign to Shift & Save Login'}</span>
@@ -1385,21 +1374,21 @@ export default function StaffAdminPage() {
         {credentialsStaff && (
           <div className="space-y-4">
             {/* Operator Card */}
-            <div className="flex items-center justify-between p-3.5 bg-slate-900 text-white rounded-xl">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-amber-400 text-slate-950 font-bold flex items-center justify-center text-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 bg-slate-900 text-white rounded-xl">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="h-10 w-10 rounded-full bg-amber-400 text-slate-950 font-bold flex items-center justify-center text-sm shrink-0">
                   {credentialsStaff.name.substring(0, 2).toUpperCase()}
                 </div>
-                <div>
-                  <h4 className="font-bold text-sm text-white">{credentialsStaff.name}</h4>
-                  <div className="flex items-center gap-2 text-xs text-slate-300 mt-0.5">
-                    <span className="font-mono text-amber-300">{credentialsStaff.id}</span>
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-bold text-sm text-white truncate">{credentialsStaff.name}</h4>
+                  <div className="flex items-center gap-2 text-xs text-slate-300 mt-0.5 truncate">
+                    <span className="font-mono text-amber-300 shrink-0">{credentialsStaff.id}</span>
                     <span>•</span>
-                    <span>{credentialsStaff.department}</span>
+                    <span className="truncate">{credentialsStaff.department}</span>
                   </div>
                 </div>
               </div>
-              <span className="text-[11px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-semibold">
+              <span className="self-start sm:self-auto text-[11px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-semibold shrink-0">
                 ACTIVE
               </span>
             </div>
@@ -1411,11 +1400,11 @@ export default function StaffAdminPage() {
                 <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
                   Login Email / Username
                 </label>
-                <div className="flex items-center justify-between bg-white border border-slate-200 rounded-lg p-2 font-mono text-xs text-slate-900">
-                  <span className="select-all font-semibold">{credentialsStaff.email}</span>
+                <div className="flex items-center justify-between bg-white border border-slate-200 rounded-lg p-2 font-mono text-xs text-slate-900 gap-2 min-w-0">
+                  <span className="select-all font-semibold truncate">{credentialsStaff.email}</span>
                   <button
                     onClick={() => handleCopyText(credentialsStaff.email, 'email')}
-                    className="p-1 text-slate-400 hover:text-slate-800 transition"
+                    className="p-1 text-slate-400 hover:text-slate-800 transition shrink-0 cursor-pointer"
                     title="Copy Email"
                   >
                     {copyFeedback === 'email' ? (
@@ -1435,21 +1424,21 @@ export default function StaffAdminPage() {
                   </label>
                   <button
                     onClick={() => setShowCredPassword(!showCredPassword)}
-                    className="text-[11px] text-slate-500 hover:text-slate-800 flex items-center gap-1"
+                    className="text-[11px] text-slate-500 hover:text-slate-800 flex items-center gap-1 cursor-pointer"
                   >
                     {showCredPassword ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                     <span>{showCredPassword ? 'Hide' : 'Show'}</span>
                   </button>
                 </div>
-                <div className="flex items-center justify-between bg-white border border-slate-200 rounded-lg p-2 font-mono text-xs text-slate-900">
-                  <span className="font-semibold select-all">
+                <div className="flex items-center justify-between bg-white border border-slate-200 rounded-lg p-2 font-mono text-xs text-slate-900 gap-2 min-w-0">
+                  <span className="font-semibold select-all truncate">
                     {showCredPassword ? credentialsStaff.password || 'Admin@12345' : '••••••••••••'}
                   </span>
                   <button
                     onClick={() =>
                       handleCopyText(credentialsStaff.password || 'Admin@12345', 'pass')
                     }
-                    className="p-1 text-slate-400 hover:text-slate-800 transition"
+                    className="p-1 text-slate-400 hover:text-slate-800 transition shrink-0 cursor-pointer"
                     title="Copy Password"
                   >
                     {copyFeedback === 'pass' ? (
@@ -1462,9 +1451,9 @@ export default function StaffAdminPage() {
               </div>
 
               {/* Assigned Station & Destination */}
-              <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-xs">
-                <span className="text-slate-500">Assigned Station:</span>
-                <span className="font-semibold text-slate-900">{credentialsStaff.station}</span>
+              <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-xs gap-2 min-w-0">
+                <span className="text-slate-500 shrink-0">Assigned Station:</span>
+                <span className="font-semibold text-slate-900 truncate" title={credentialsStaff.station}>{credentialsStaff.station}</span>
               </div>
             </div>
 

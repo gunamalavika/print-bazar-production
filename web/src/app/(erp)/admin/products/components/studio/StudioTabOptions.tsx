@@ -957,9 +957,47 @@ export function StudioTabOptions({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column: Group Selector (4 cols) */}
-          <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden flex flex-col">
+        <div className="space-y-4">
+          {/* Mobile Group Switcher (Visible on mobile screens) */}
+          <div className="lg:hidden bg-white rounded-xl border border-slate-200 p-2 shadow-2xs">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 px-1">
+              Select Option Group ({optionGroups.length}):
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x pb-0.5">
+              {filteredGroups.map((group) => {
+                const actualIdx = optionGroups.findIndex((g) => g.id === group.id);
+                const isSelected = actualIdx === selectedGroupIndex;
+                const activeCount = group.options.filter((o) => o.isActive !== false).length;
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    onClick={() => setSelectedGroupIndex(actualIdx)}
+                    className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                      isSelected
+                        ? 'bg-slate-900 text-white shadow-2xs'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    <span>{group.name}</span>
+                    <span
+                      className={`text-[9px] px-1.5 py-0.2 rounded-full font-mono ${
+                        isSelected
+                          ? 'bg-amber-400 text-slate-950 font-bold'
+                          : 'bg-white text-slate-600 border border-slate-200'
+                      }`}
+                    >
+                      {activeCount}/{group.options.length}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+            {/* Left Column: Group Selector (4 cols, desktop) */}
+            <div className="hidden lg:flex lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden flex-col">
             <div className="p-3 bg-slate-50 border-b border-slate-200 space-y-2">
               <div className="relative">
                 <RiSearch2Line className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -1557,23 +1595,24 @@ export function StudioTabOptions({
             </div>
           )}
         </div>
+      </div>
       )}
 
       {/* Step 2 Bottom Navigation & Validation Bar */}
-      <div className="bg-white border border-slate-200/90 rounded-xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
+      <div className="bg-white border border-slate-200/90 rounded-xl p-3.5 sm:p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           {onNavigateToTab && (
             <button
               type="button"
               onClick={() => onNavigateToTab('BASICS')}
-              className="px-3.5 py-2 border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
+              className="w-full sm:w-auto text-center px-3.5 py-2 border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
             >
               ← Back to Step 1: Basic Details
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-slate-600">
           <span className="font-semibold text-slate-900">Step 2 Summary:</span>
           <span className="bg-slate-100 border border-slate-200 px-2 py-0.5 rounded font-mono text-[11px]">
             {optionGroups.length} Groups
@@ -1581,18 +1620,15 @@ export function StudioTabOptions({
           <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded font-mono font-bold text-[11px]">
             {totalActiveChoices} Selected Choices
           </span>
-          <span className="bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded font-mono text-[11px]">
-            ~{estimatedCartesianCombos.toLocaleString()} Combinations Moving to Next Stages
-          </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
             onClick={handleProceedToNextStage}
-            className="flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-4 py-2.5 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 cursor-pointer"
+            className="w-full sm:w-auto justify-center flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-4 py-2.5 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 cursor-pointer"
           >
-            <span>Next: 3. Option Dependencies & Rules</span>
+            <span>Next: 3. Option Rules</span>
             <RiArrowRightLine className="w-4 h-4" />
           </button>
         </div>

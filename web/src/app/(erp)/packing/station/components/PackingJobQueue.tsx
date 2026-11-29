@@ -42,7 +42,7 @@ export function PackingJobQueue({
   });
 
   return (
-    <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden flex flex-col h-full min-h-[640px] max-h-[calc(100vh-230px)]">
+    <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden flex flex-col h-full min-h-[320px] lg:min-h-[640px] max-h-[520px] lg:max-h-[calc(100vh-230px)]">
       {/* Queue Header */}
       <div className="p-3.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
         <div>
@@ -82,11 +82,11 @@ export function PackingJobQueue({
         </div>
 
         {/* Filter Pills */}
-        <div className="flex items-center gap-1 mt-2 overflow-x-auto pb-0.5 text-[10px] font-bold">
+        <div className="flex items-center gap-1.5 mt-2 overflow-x-auto no-scrollbar scroll-smooth pb-0.5 text-[10px] font-bold">
           <button
             type="button"
             onClick={() => onFilterTabChange('ALL')}
-            className={`px-2 py-1 rounded-md transition ${
+            className={`px-2.5 py-1 rounded-md transition shrink-0 whitespace-nowrap cursor-pointer ${
               filterTab === 'ALL'
                 ? 'bg-slate-900 text-white shadow-2xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -97,7 +97,7 @@ export function PackingJobQueue({
           <button
             type="button"
             onClick={() => onFilterTabChange('URGENT')}
-            className={`px-2 py-1 rounded-md transition ${
+            className={`px-2.5 py-1 rounded-md transition shrink-0 whitespace-nowrap cursor-pointer ${
               filterTab === 'URGENT'
                 ? 'bg-rose-600 text-white shadow-2xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -108,7 +108,7 @@ export function PackingJobQueue({
           <button
             type="button"
             onClick={() => onFilterTabChange('COURIER')}
-            className={`px-2 py-1 rounded-md transition ${
+            className={`px-2.5 py-1 rounded-md transition shrink-0 whitespace-nowrap cursor-pointer ${
               filterTab === 'COURIER'
                 ? 'bg-blue-600 text-white shadow-2xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -119,7 +119,7 @@ export function PackingJobQueue({
           <button
             type="button"
             onClick={() => onFilterTabChange('PICKUP')}
-            className={`px-2 py-1 rounded-md transition ${
+            className={`px-2.5 py-1 rounded-md transition shrink-0 whitespace-nowrap cursor-pointer ${
               filterTab === 'PICKUP'
                 ? 'bg-purple-600 text-white shadow-2xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'

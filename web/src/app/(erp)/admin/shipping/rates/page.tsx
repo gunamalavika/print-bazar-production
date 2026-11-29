@@ -190,30 +190,30 @@ export default function ShippingRatesPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
+    <div className="p-3 sm:p-6 max-w-7xl mx-auto space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Weight Slabs & Rate Cards</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-2">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Weight Slabs & Rate Cards</h1>
+          <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
             Configure tiered weight slabs (e.g. 0–500g, 501g–1kg, 1kg–2kg) and excess weight charges per kilogram.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto no-scrollbar scroll-smooth touch-pan-x whitespace-nowrap pt-1 sm:pt-0 pb-0.5">
           <button
             onClick={fetchRateCards}
             disabled={loading}
-            className="flex items-center gap-1.5 px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+            className="flex-1 sm:flex-none justify-center flex items-center gap-1.5 px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shrink-0 whitespace-nowrap cursor-pointer disabled:opacity-50"
           >
-            <RiRefreshLine className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
+            <RiRefreshLine className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
           </button>
           <button
             onClick={openCreateModal}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold shadow-xs transition cursor-pointer"
+            className="flex-1 sm:flex-none justify-center flex items-center gap-1.5 px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold shadow-xs transition shrink-0 whitespace-nowrap cursor-pointer"
           >
-            <RiAddLine className="w-4 h-4" />
-            Add Rate Card
+            <RiAddLine className="w-4 h-4 shrink-0" />
+            <span>Add Rate Card</span>
           </button>
         </div>
       </div>
@@ -221,52 +221,52 @@ export default function ShippingRatesPage() {
       <ShippingNavTabs />
 
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="p-3.5 sm:p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <RiAlertLine className="w-5 h-5 text-rose-500 shrink-0" />
-            <span>{error}</span>
+            <span className="break-words">{error}</span>
           </div>
-          <button onClick={fetchRateCards} className="underline font-bold">Retry</button>
+          <button onClick={fetchRateCards} className="underline font-bold shrink-0 self-start sm:self-auto cursor-pointer">Retry</button>
         </div>
       )}
 
       {/* Rate Cards Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {loading && rateCards.length === 0 ? (
-          <div className="col-span-2 py-12 text-center text-slate-400 bg-white border border-slate-200 rounded-xl">
+          <div className="col-span-1 lg:col-span-2 py-12 text-center text-slate-400 bg-white border border-slate-200 rounded-xl text-xs">
             Loading shipping rate cards...
           </div>
         ) : rateCards.length === 0 ? (
-          <div className="col-span-2 py-12 text-center text-slate-400 bg-white border border-slate-200 rounded-xl">
+          <div className="col-span-1 lg:col-span-2 py-12 text-center text-slate-400 bg-white border border-slate-200 rounded-xl text-xs">
             No rate cards found. Create your first zone rate card.
           </div>
         ) : (
           rateCards.map((card) => (
-            <div key={card.id} className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-4">
-              <div className="flex items-start justify-between pb-3 border-b border-slate-100">
-                <div>
+            <div key={card.id} className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-2xs space-y-3 sm:space-y-4">
+              <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-bold text-slate-900">{card.name}</h3>
-                    <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800">
+                    <h3 className="text-xs sm:text-sm font-bold text-slate-900 truncate">{card.name}</h3>
+                    <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800 shrink-0">
                       {card.zone?.zoneCode || 'ZONE'}
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
+                  <div className="text-[11px] text-slate-500 mt-0.5 truncate">
                     Zone: <strong>{card.zone?.zoneName || card.zone?.name || 'Assigned Zone'}</strong> &bull; Carrier: {card.carrierName || 'Standard'}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     onClick={() => openEditModal(card)}
-                    className="p-1.5 text-slate-600 hover:text-sky-600 hover:bg-sky-50 rounded transition"
+                    className="p-1.5 text-slate-600 hover:text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer"
                     title="Edit Rate Card"
                   >
                     <RiEditLine className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => handleDelete(card)}
-                    className="p-1.5 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded transition"
+                    className="p-1.5 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded transition cursor-pointer"
                     title="Delete Rate Card"
                   >
                     <RiDeleteBin7Line className="w-4 h-4" />
@@ -308,11 +308,11 @@ export default function ShippingRatesPage() {
               </div>
 
               {/* Excess Weight Rule */}
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200/80 flex items-center justify-between text-xs">
-                <div className="text-slate-600">
+              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200/80 flex flex-col xs:flex-row xs:items-center justify-between gap-1 text-xs">
+                <div className="text-slate-600 text-[11px] sm:text-xs">
                   Excess Weight Beyond Last Slab:
                 </div>
-                <div className="font-mono font-bold text-slate-900">
+                <div className="font-mono font-bold text-slate-900 text-[11px] sm:text-xs shrink-0">
                   +{formatCurrency(card.additionalWeightPerKg ?? card.additionalWeightRatePerKg ?? 0)} / kg
                 </div>
               </div>

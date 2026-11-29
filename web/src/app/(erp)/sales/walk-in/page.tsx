@@ -722,20 +722,20 @@ export default function WalkInOrdersPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-12">
+    <div className="mx-auto max-w-7xl space-y-4 sm:space-y-6 pb-12 px-2.5 sm:px-6">
       {/* ------------------------------------------------------------- */}
       {/* HEADER & CONTEXT BAR                                          */}
       {/* ------------------------------------------------------------- */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-200/90 pb-4 sm:pb-5 bg-white p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border shadow-xs">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-mono uppercase font-bold text-amber-600 tracking-wider">
+          <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-mono uppercase font-bold text-amber-600 tracking-wider flex-wrap">
             <span className="bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-black">
               POS COUNTER DESK
             </span>
-            <span>•</span>
+            <span className="hidden xs:inline">•</span>
             <span className="text-slate-600">OVER-THE-COUNTER & PHONE ORDERS</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-display mt-1">
+          <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight font-display mt-1">
             Walk-in & Direct Counter Order Creation
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -743,9 +743,9 @@ export default function WalkInOrdersPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <Link href="/sales/orders">
-            <Button variant="outline" size="md" className="flex items-center gap-1.5 font-bold">
+        <div className="flex flex-col xs:flex-row items-stretch xs:items-center gap-2 w-full sm:w-auto">
+          <Link href="/sales/orders" className="w-full xs:w-auto">
+            <Button variant="outline" size="md" className="w-full justify-center flex items-center gap-1.5 font-bold">
               <RiShoppingBag3Line className="h-4 w-4" />
               <span>Orders Master Queue</span>
             </Button>
@@ -754,7 +754,7 @@ export default function WalkInOrdersPage() {
             variant="dark"
             size="md"
             onClick={handleResetOrder}
-            className="flex items-center gap-1.5 bg-slate-900 text-white font-bold"
+            className="w-full xs:w-auto justify-center flex items-center gap-1.5 bg-slate-900 text-white font-bold"
           >
             <RiAddLine className="h-4 w-4" />
             <span>New Walk-in Order</span>
@@ -766,15 +766,15 @@ export default function WalkInOrdersPage() {
       {/* SUCCESS CONFIRMATION MODAL / SCREEN                           */}
       {/* ------------------------------------------------------------- */}
       {createdOrderResult ? (
-        <div className="bg-white border-2 border-emerald-500/80 rounded-2xl p-6 sm:p-10 shadow-elevated space-y-8 animate-in zoom-in-95 duration-200">
+        <div className="bg-white border-2 border-emerald-500/80 rounded-xl sm:rounded-2xl p-4 sm:p-10 shadow-elevated space-y-6 sm:space-y-8 animate-in zoom-in-95 duration-200">
           <div className="text-center max-w-xl mx-auto space-y-2">
-            <div className="h-16 w-16 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto shadow-inner">
-              <RiCheckboxCircleLine className="h-10 w-10 stroke-[1.5]" />
+            <div className="h-14 w-14 sm:h-16 sm:w-16 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto shadow-inner">
+              <RiCheckboxCircleLine className="h-8 w-8 sm:h-10 sm:w-10 stroke-[1.5]" />
             </div>
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+            <span className="text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
               Walk-in Order Successfully Generated
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-display">
+            <h2 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight font-display">
               Order #{createdOrderResult.orderNumber}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600">
@@ -783,8 +783,8 @@ export default function WalkInOrdersPage() {
           </div>
 
           {/* Receipt Snapshot Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 text-xs">
+            <div className="p-3.5 sm:p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
               <span className="text-[10px] font-mono uppercase font-bold text-slate-400 block">
                 CUSTOMER & CONTACT
               </span>
@@ -794,7 +794,7 @@ export default function WalkInOrdersPage() {
               {customerCompany && <div className="text-slate-700 font-semibold">{customerCompany}</div>}
             </div>
 
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+            <div className="p-3.5 sm:p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
               <span className="text-[10px] font-mono uppercase font-bold text-slate-400 block">
                 PRODUCT & RUN SIZE
               </span>
@@ -805,7 +805,7 @@ export default function WalkInOrdersPage() {
               </div>
             </div>
 
-            <div className="p-4 bg-amber-50/60 rounded-xl border border-amber-200/80 space-y-1.5">
+            <div className="p-3.5 sm:p-4 bg-amber-50/60 rounded-xl border border-amber-200/80 space-y-1.5">
               <span className="text-[10px] font-mono uppercase font-bold text-amber-900 block">
                 PAYMENT SETTLEMENT
               </span>
@@ -825,20 +825,20 @@ export default function WalkInOrdersPage() {
           </div>
 
           {/* Action Footer */}
-          <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-center gap-3">
+          <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full">
             <Button
               type="button"
               variant="outline"
               size="lg"
               onClick={() => window.print()}
-              className="flex items-center gap-2"
+              className="w-full sm:w-auto justify-center flex items-center gap-2"
             >
               <RiPrinterLine className="h-4 w-4" />
               <span>Print Thermal / POS Receipt</span>
             </Button>
 
-            <Link href={`/sales/orders/${createdOrderResult.orderNumber}`}>
-              <Button type="button" variant="primary" size="lg" className="flex items-center gap-2 font-bold">
+            <Link href={`/sales/orders/${createdOrderResult.orderNumber}`} className="w-full sm:w-auto">
+              <Button type="button" variant="primary" size="lg" className="w-full justify-center flex items-center gap-2 font-bold">
                 <RiEyeLine className="h-4 w-4" />
                 <span>View in Orders Master</span>
               </Button>
@@ -849,7 +849,7 @@ export default function WalkInOrdersPage() {
               variant="dark"
               size="lg"
               onClick={handleResetOrder}
-              className="flex items-center gap-2 bg-slate-900 text-white font-bold"
+              className="w-full sm:w-auto justify-center flex items-center gap-2 bg-slate-900 text-white font-bold"
             >
               <RiAddLine className="h-4 w-4" />
               <span>Create Another Walk-in Order</span>
@@ -860,10 +860,10 @@ export default function WalkInOrdersPage() {
         /* ------------------------------------------------------------- */
         /* MULTI-STAGE POS ORDER ENTRY FLOW                              */
         /* ------------------------------------------------------------- */
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           {/* Stepper Progress Bar */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 shadow-xs">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
               {[
                 { num: 1, label: 'Select Product', icon: RiShoppingBag3Line },
                 { num: 2, label: 'Customer Intake', icon: RiUser3Line },
@@ -879,7 +879,7 @@ export default function WalkInOrdersPage() {
                     key={step.num}
                     type="button"
                     onClick={() => setCurrentStep(step.num)}
-                    className={`p-2.5 rounded-xl border text-left transition-all flex items-center gap-2.5 cursor-pointer ${isActive
+                    className={`p-2 sm:p-2.5 rounded-lg sm:rounded-xl border text-left transition-all flex items-center gap-2 sm:gap-2.5 cursor-pointer ${isActive
                       ? 'border-slate-900 bg-slate-900 text-white shadow-xs font-bold'
                       : isPassed
                         ? 'border-emerald-200 bg-emerald-50 text-slate-900 font-bold'
@@ -887,20 +887,20 @@ export default function WalkInOrdersPage() {
                       }`}
                   >
                     <div
-                      className={`h-7 w-7 rounded-lg flex items-center justify-center flex-shrink-0 text-xs font-mono font-bold ${isActive
+                      className={`h-6 w-6 sm:h-7 sm:w-7 rounded-md sm:rounded-lg flex items-center justify-center flex-shrink-0 text-[11px] sm:text-xs font-mono font-bold ${isActive
                         ? 'bg-[#FFED00] text-slate-950 font-black'
                         : isPassed
                           ? 'bg-emerald-600 text-white'
                           : 'bg-slate-100 text-slate-500'
                         }`}
                     >
-                      {isPassed ? <RiCheckLine className="h-4 w-4 stroke-[3]" /> : `0${step.num}`}
+                      {isPassed ? <RiCheckLine className="h-3.5 w-3.5 sm:h-4 sm:w-4 stroke-[3]" /> : `0${step.num}`}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[10px] font-mono uppercase tracking-wider opacity-70">
+                      <div className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider opacity-70">
                         Stage 0{step.num}
                       </div>
-                      <div className="text-xs font-bold truncate">{step.label}</div>
+                      <div className="text-[11px] sm:text-xs font-bold truncate">{step.label}</div>
                     </div>
                   </button>
                 );
@@ -910,8 +910,8 @@ export default function WalkInOrdersPage() {
 
           {/* STEP 1: PRODUCT SELECTION */}
           {currentStep === 1 && (
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-card space-y-6">
-              <div className="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-4 sm:p-7 shadow-card space-y-4 sm:space-y-6">
+              <div className="border-b border-slate-100 pb-3 sm:pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <span className="text-[10px] font-mono font-black uppercase text-amber-600 tracking-wider">
                     Stage 01 • Product Catalogue
@@ -935,7 +935,7 @@ export default function WalkInOrdersPage() {
               </div>
 
               {/* Category Filter Pills */}
-              <div className="flex gap-2 overflow-x-auto pb-1 custom-scrollbar">
+              <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar -mx-2 px-2 sm:mx-0 sm:px-0">
                 <button
                   type="button"
                   onClick={() => setSelectedCategoryId('ALL')}
@@ -1012,7 +1012,7 @@ export default function WalkInOrdersPage() {
                   size="lg"
                   disabled={!selectedProduct}
                   onClick={() => setCurrentStep(2)}
-                  className="flex items-center gap-2 font-bold"
+                  className="w-full sm:w-auto justify-center flex items-center gap-2 font-bold"
                 >
                   <span>Continue with {selectedProduct?.name || 'Product'}</span>
                   <RiArrowRightLine className="h-4 w-4" />
@@ -1023,8 +1023,8 @@ export default function WalkInOrdersPage() {
 
           {/* STEP 2: CUSTOMER INTAKE */}
           {currentStep === 2 && (
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-card space-y-6">
-              <div className="border-b border-slate-100 pb-4">
+            <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-4 sm:p-7 shadow-card space-y-4 sm:space-y-6">
+              <div className="border-b border-slate-100 pb-3 sm:pb-4">
                 <span className="text-[10px] font-mono font-black uppercase text-amber-600 tracking-wider">
                   Stage 02 • Customer Information
                 </span>
@@ -1217,8 +1217,8 @@ export default function WalkInOrdersPage() {
               </div>
 
               {/* Step 2 Footer */}
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-                <Button type="button" variant="outline" size="md" onClick={() => setCurrentStep(1)}>
+              <div className="pt-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+                <Button type="button" variant="outline" size="md" onClick={() => setCurrentStep(1)} className="w-full sm:w-auto justify-center">
                   <RiArrowLeftLine className="h-4 w-4 mr-1.5" />
                   <span>Back to Product</span>
                 </Button>
@@ -1228,7 +1228,7 @@ export default function WalkInOrdersPage() {
                   size="lg"
                   disabled={!customerName.trim() || !customerPhone.trim()}
                   onClick={() => setCurrentStep(3)}
-                  className="flex items-center gap-2 font-bold"
+                  className="w-full sm:w-auto justify-center flex items-center gap-2 font-bold"
                 >
                   <span>Continue to Specs & Media</span>
                   <RiArrowRightLine className="h-4 w-4 ml-1.5" />
@@ -1239,8 +1239,8 @@ export default function WalkInOrdersPage() {
 
           {/* STEP 3: SPECIFICATIONS & MEDIA PREFLIGHT */}
           {currentStep === 3 && selectedProduct && (
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-card space-y-6">
-              <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-4 sm:p-7 shadow-card space-y-4 sm:space-y-6">
+              <div className="border-b border-slate-100 pb-3 sm:pb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span className="text-[10px] font-mono font-black uppercase text-amber-600 tracking-wider">
                     Stage 03 • Configuration & Preflight
@@ -1358,7 +1358,7 @@ export default function WalkInOrdersPage() {
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 sm:gap-2.5">
                   {STANDARD_PRESETS.map((preset) => {
                     if (preset < (selectedProduct.minQuantity || 1)) return null;
                     const isSel = quantity === preset;
@@ -1367,13 +1367,13 @@ export default function WalkInOrdersPage() {
                         key={preset}
                         type="button"
                         onClick={() => setQuantity(preset)}
-                        className={`p-3 rounded-xl text-center border transition-all cursor-pointer ${isSel
+                        className={`p-2 sm:p-3 rounded-lg sm:rounded-xl text-center border transition-all cursor-pointer ${isSel
                           ? 'border-slate-900 bg-slate-900 text-[#FFED00] font-black shadow-xs'
                           : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-bold'
                           }`}
                       >
-                        <div className="text-sm font-mono">{preset.toLocaleString()}</div>
-                        <div className="text-[10px] uppercase font-mono opacity-80">Units</div>
+                        <div className="text-xs sm:text-sm font-mono">{preset.toLocaleString()}</div>
+                        <div className="text-[9px] sm:text-[10px] uppercase font-mono opacity-80">Units</div>
                       </button>
                     );
                   })}
@@ -1536,26 +1536,26 @@ export default function WalkInOrdersPage() {
               </div>
 
               {/* Live Authoritative Quote Bar in Stage 03 */}
-              <div className="p-4 bg-slate-900 text-white rounded-xl flex flex-wrap items-center justify-between gap-4">
+              <div className="p-4 bg-slate-900 text-white rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
                 <div>
                   <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
                     Live Configured Estimate ({quantity.toLocaleString()} Units)
                   </span>
-                  <div className="text-lg font-black text-[#FFED00] font-display">
-                    {isCalculating ? 'Calculating...' : formatCurrency(grandTotalAmount)}
-                    <span className="text-xs font-normal text-slate-300 ml-2">
+                  <div className="text-lg font-black text-[#FFED00] font-display flex flex-wrap items-baseline gap-x-2">
+                    <span>{isCalculating ? 'Calculating...' : formatCurrency(grandTotalAmount)}</span>
+                    <span className="text-xs font-normal text-slate-300">
                       (Subtotal: {formatCurrency(subtotalAmount)} + GST: {formatCurrency(taxAmount)})
                     </span>
                   </div>
                 </div>
-                <div className="text-right text-xs text-slate-300 font-mono">
+                <div className="text-left sm:text-right text-xs text-slate-300 font-mono">
                   {selectedSpecsSummary.length} spec(s) configured
                 </div>
               </div>
 
               {/* Step 3 Footer */}
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-                <Button type="button" variant="outline" size="md" onClick={() => setCurrentStep(2)}>
+              <div className="pt-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+                <Button type="button" variant="outline" size="md" onClick={() => setCurrentStep(2)} className="w-full sm:w-auto justify-center">
                   <RiArrowLeftLine className="h-4 w-4 mr-1.5" />
                   <span>Back to Customer</span>
                 </Button>
@@ -1564,7 +1564,7 @@ export default function WalkInOrdersPage() {
                   variant="primary"
                   size="lg"
                   onClick={() => setCurrentStep(4)}
-                  className="flex items-center gap-2 font-bold"
+                  className="w-full sm:w-auto justify-center flex items-center gap-2 font-bold"
                 >
                   <span>Continue to Payment & Review</span>
                   <RiArrowRightLine className="h-4 w-4 ml-1.5" />
@@ -1577,21 +1577,21 @@ export default function WalkInOrdersPage() {
           {currentStep === 4 && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Left Column: Order Summary & Review */}
-              <div className="lg:col-span-7 space-y-6">
-                <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-card space-y-5">
+              <div className="lg:col-span-7 space-y-4 sm:space-y-6">
+                <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-card space-y-4 sm:space-y-5">
                   <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
                     <div>
                       <span className="text-[10px] font-mono font-black uppercase text-amber-600 tracking-wider">
                         Stage 04 • Final Review
                       </span>
-                      <h3 className="text-base font-black text-slate-900 font-display">
+                      <h3 className="text-sm sm:text-base font-black text-slate-900 font-display">
                         Configuration & Customer Snapshot
                       </h3>
                     </div>
                     <Badge variant="brand">{quantity.toLocaleString()} Pcs</Badge>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-3 text-xs">
                     <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                       <span className="text-[10px] font-mono font-bold text-slate-400 uppercase block">Product</span>
                       <span className="font-bold text-slate-900">{selectedProduct?.name}</span>
@@ -1685,8 +1685,8 @@ export default function WalkInOrdersPage() {
               </div>
 
               {/* Right Column: Authoritative Bill & Payment Collector */}
-              <div className="lg:col-span-5 space-y-5">
-                <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-elevated space-y-5">
+              <div className="lg:col-span-5 space-y-4 sm:space-y-5">
+                <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-elevated space-y-4 sm:space-y-5">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div className="flex items-center gap-2">
                       <RiFlashlightLine className="h-4 w-4 text-[#E3A008]" />
@@ -1724,7 +1724,7 @@ export default function WalkInOrdersPage() {
                       <span className="text-xs font-black uppercase tracking-wider text-slate-900">
                         Total Amount
                       </span>
-                      <span className="text-2xl font-black text-slate-950 font-display">
+                      <span className="text-xl sm:text-2xl font-black text-slate-950 font-display">
                         {formatCurrency(grandTotalAmount)}
                       </span>
                     </div>
@@ -1830,22 +1830,34 @@ export default function WalkInOrdersPage() {
                     </div>
                   )}
 
-                  {/* Submission CTA */}
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="lg"
-                    disabled={!isFormValid || isSubmitting}
-                    onClick={handleCreateWalkInOrder}
-                    className="w-full font-black text-sm py-3.5 shadow-md flex items-center justify-center gap-2"
-                  >
-                    <RiPrinterLine className="h-5 w-5" />
-                    <span>
-                      {isSubmitting
-                        ? 'Creating Order & Job Card...'
-                        : `Collect ${formatCurrency(amountToCollectNow)} & Generate Order`}
-                    </span>
-                  </Button>
+                  {/* Submission CTA & Navigation */}
+                  <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      onClick={() => setCurrentStep(3)}
+                      className="w-full sm:w-auto justify-center flex items-center gap-1.5 font-bold"
+                    >
+                      <RiArrowLeftLine className="h-4 w-4" />
+                      <span>Back to Specs</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="lg"
+                      disabled={!isFormValid || isSubmitting}
+                      onClick={handleCreateWalkInOrder}
+                      className="flex-1 font-black text-sm py-3.5 shadow-md flex items-center justify-center gap-2"
+                    >
+                      <RiPrinterLine className="h-5 w-5" />
+                      <span>
+                        {isSubmitting
+                          ? 'Creating Order & Job Card...'
+                          : `Collect ${formatCurrency(amountToCollectNow)} & Generate Order`}
+                      </span>
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1893,8 +1905,14 @@ export default function WalkInOrdersPage() {
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
-            <Button type="button" variant="outline" size="md" onClick={() => setIsTermsModalOpen(false)}>
+          <div className="pt-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-2.5 sm:gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              onClick={() => setIsTermsModalOpen(false)}
+              className="w-full sm:w-auto justify-center"
+            >
               Close
             </Button>
             <Button
@@ -1905,6 +1923,7 @@ export default function WalkInOrdersPage() {
                 setTermsAccepted(true);
                 setIsTermsModalOpen(false);
               }}
+              className="w-full sm:w-auto justify-center"
             >
               <RiCheckLine className="h-4 w-4 mr-1.5" />
               <span>Accept & Confirm</span>

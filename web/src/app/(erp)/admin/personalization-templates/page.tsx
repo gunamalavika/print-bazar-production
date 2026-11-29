@@ -694,17 +694,17 @@ export default function PersonalizationTemplatesPage() {
   const RepresentativeIcon = getTemplateIcon(formName, formCategory);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* ======================================================== */}
       {/* 1. COMPACT PAGE HEADER                                   */}
       {/* ======================================================== */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-transparent pt-1">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 bg-transparent pt-1">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-300/80 flex items-center justify-center text-amber-600 shadow-2xs flex-shrink-0">
-            <RiFileList3Line className="w-6 h-6 text-amber-500" />
+            <RiFileList3Line className="w-5 h-5 sm:w-6 sm:h-6 text-amber-500" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 leading-tight">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 leading-tight">
               Personalization Templates
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -713,10 +713,10 @@ export default function PersonalizationTemplatesPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full md:w-auto">
           {/* Search Input */}
-          <div className="relative w-64">
-            <RiSearch2Line className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative w-full sm:w-64">
+            <RiSearch2Line className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
@@ -730,7 +730,7 @@ export default function PersonalizationTemplatesPage() {
           <button
             type="button"
             onClick={handleStartCreateNew}
-            className="h-9 px-4 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-2xs border border-[#E3A008]/40 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+            className="h-9 px-4 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 shadow-2xs border border-[#E3A008]/40 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
           >
             <RiAddLine className="w-4 h-4 stroke-[1.5]" />
             <span>Create Template</span>
@@ -766,12 +766,12 @@ export default function PersonalizationTemplatesPage() {
       {/* ======================================================== */}
       {/* 2. HORIZONTAL TEMPLATE SELECTOR                          */}
       {/* ======================================================== */}
-      <div className="relative flex items-center gap-2">
+      <div className="relative flex items-center gap-1.5 sm:gap-2">
         {/* Left Scroll Navigation Arrow */}
         <button
           type="button"
           onClick={handleScrollLeft}
-          className="w-8 h-8 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center shadow-2xs transition-colors cursor-pointer flex-shrink-0"
+          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center shadow-2xs transition-colors cursor-pointer flex-shrink-0"
           title="Scroll left"
         >
           <RiArrowLeftSLine className="w-4 h-4" />
@@ -780,8 +780,8 @@ export default function PersonalizationTemplatesPage() {
         {/* Scrollable Container */}
         <div
           ref={selectorRef}
-          className="flex-1 flex items-center gap-3 overflow-x-auto no-scrollbar scroll-smooth py-1 px-0.5"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          className="flex-1 flex items-center gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar scroll-smooth py-1 px-0.5"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
         >
           {isLoading ? (
             <div className="py-6 px-4 text-xs text-slate-400 flex items-center gap-2">
@@ -802,7 +802,7 @@ export default function PersonalizationTemplatesPage() {
                   key={template.id}
                   type="button"
                   onClick={() => selectTemplate(template)}
-                  className={`flex-shrink-0 w-[128px] h-[106px] p-3.5 rounded-2xl text-left transition-all cursor-pointer flex flex-col justify-between ${
+                  className={`flex-shrink-0 w-[124px] sm:w-[128px] h-[102px] sm:h-[106px] p-3 sm:p-3.5 rounded-2xl text-left transition-all cursor-pointer flex flex-col justify-between ${
                     isSelected
                       ? 'bg-[#FFFDE6] border-2 border-[#FFED00] shadow-xs ring-1 ring-amber-300/40'
                       : 'bg-white border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50/60 shadow-2xs'
@@ -837,7 +837,7 @@ export default function PersonalizationTemplatesPage() {
 
           {/* Special "New Template" card if currently creating */}
           {isCreatingNew && (
-            <div className="flex-shrink-0 w-[128px] h-[106px] p-3.5 rounded-2xl bg-[#FFFDE6] border-2 border-[#FFED00] shadow-xs flex flex-col justify-between">
+            <div className="flex-shrink-0 w-[124px] sm:w-[128px] h-[102px] sm:h-[106px] p-3 sm:p-3.5 rounded-2xl bg-[#FFFDE6] border-2 border-[#FFED00] shadow-xs flex flex-col justify-between">
               <div className="text-amber-600">
                 <RiAddLine className="w-5 h-5" />
               </div>
@@ -855,7 +855,7 @@ export default function PersonalizationTemplatesPage() {
         <button
           type="button"
           onClick={handleScrollRight}
-          className="w-8 h-8 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center shadow-2xs transition-colors cursor-pointer flex-shrink-0"
+          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center shadow-2xs transition-colors cursor-pointer flex-shrink-0"
           title="Scroll right"
         >
           <RiArrowRightSLine className="w-4 h-4" />
@@ -865,48 +865,48 @@ export default function PersonalizationTemplatesPage() {
       {/* ======================================================== */}
       {/* 3. SELECTED TEMPLATE EDITOR                              */}
       {/* ======================================================== */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-xs space-y-6">
+      <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-4 sm:p-7 shadow-xs space-y-5 sm:space-y-6">
         {/* Editor Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-          <div className="flex items-center gap-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 sm:pb-5 border-b border-slate-100">
+          <div className="flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0">
             {/* Template Icon in Yellow Box */}
-            <div className="w-12 h-12 bg-[#FFED00] text-black rounded-xl flex items-center justify-center border border-amber-300/80 shadow-2xs flex-shrink-0">
-              <RepresentativeIcon className="w-6 h-6 text-black" />
+            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#FFED00] text-black rounded-xl flex items-center justify-center border border-amber-300/80 shadow-2xs flex-shrink-0 mt-0.5 sm:mt-0">
+              <RepresentativeIcon className="w-5 h-5 sm:w-6 sm:h-6 text-black" />
             </div>
 
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight break-words">
                   {isCreatingNew ? (formName || 'New Personalization Template') : (formName || 'Personalization Template')}
                 </h2>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 ${
+                  className={`px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 shrink-0 ${
                     formIsActive
                       ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                       : 'bg-slate-100 text-slate-600 border border-slate-200'
                   }`}
                 >
-                  {formIsActive && <RiCheckLine className="w-3.5 h-3.5 stroke-[2]" />}
+                  {formIsActive && <RiCheckLine className="w-3 h-3 stroke-[2]" />}
                   {formIsActive ? 'Active' : 'Inactive'}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 font-mono mt-0.5">
+              <p className="text-xs text-slate-500 font-mono mt-0.5 truncate">
                 Code: {formCode || '—'} {formCategory ? `• Category: ${formCategory}` : ''}
               </p>
             </div>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2.5 self-end sm:self-auto">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x whitespace-nowrap w-full sm:w-auto pt-1 sm:pt-0 pb-0.5 justify-start sm:justify-end shrink-0">
             {!isCreatingNew && currentTemplate && (
               <button
                 type="button"
                 onClick={() => handleDuplicate(currentTemplate)}
                 disabled={isSaving}
-                className="h-9 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg flex items-center gap-1.5 border border-slate-200 transition-colors cursor-pointer disabled:opacity-50"
+                className="h-9 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg flex items-center gap-1.5 border border-slate-200 transition-colors cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap"
                 title="Duplicate template"
               >
-                <RiFileCopyLine className="w-4 h-4" />
+                <RiFileCopyLine className="w-4 h-4 shrink-0" />
                 <span>Duplicate</span>
               </button>
             )}
@@ -916,11 +916,11 @@ export default function PersonalizationTemplatesPage() {
                 type="button"
                 onClick={() => setDeleteConfirmTemplate(currentTemplate)}
                 disabled={isSaving}
-                className="h-9 px-3.5 bg-rose-50/80 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-lg flex items-center gap-1.5 border border-rose-200 transition-colors cursor-pointer disabled:opacity-50"
+                className="h-9 px-3 bg-rose-50/80 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-lg flex items-center gap-1.5 border border-rose-200 transition-colors cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap"
                 title="Delete this template"
               >
-                <RiDeleteBin7Line className="w-4 h-4" />
-                <span>Delete Template</span>
+                <RiDeleteBin7Line className="w-4 h-4 shrink-0" />
+                <span>Delete</span>
               </button>
             )}
 
@@ -928,9 +928,9 @@ export default function PersonalizationTemplatesPage() {
               type="button"
               onClick={handleSaveTemplate}
               disabled={isSaving}
-              className="h-9 px-4 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center gap-1.5 border border-[#E3A008]/40 shadow-2xs transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+              className="h-9 px-4 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 border border-[#E3A008]/40 shadow-2xs transition-all active:scale-95 cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap"
             >
-              <RiCheckLine className="w-4 h-4 stroke-[2]" />
+              <RiCheckLine className="w-4 h-4 stroke-[2] shrink-0" />
               <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
             </button>
           </div>
@@ -939,11 +939,11 @@ export default function PersonalizationTemplatesPage() {
         {/* ======================================================== */}
         {/* 4. EDITOR TABS                                           */}
         {/* ======================================================== */}
-        <div className="flex items-center gap-1 border-b border-slate-200">
+        <div className="flex items-center gap-1 border-b border-slate-200 overflow-x-auto no-scrollbar -mx-4 sm:mx-0 px-4 sm:px-0">
           <button
             type="button"
             onClick={() => setActiveTab('settings')}
-            className={`pb-3 px-3 sm:px-4 text-xs flex items-center gap-2 cursor-pointer transition-colors relative ${
+            className={`pb-3 px-3 sm:px-4 text-xs flex items-center gap-2 cursor-pointer transition-colors relative shrink-0 whitespace-nowrap ${
               activeTab === 'settings'
                 ? 'font-bold text-slate-900 border-b-2 border-[#FFED00]'
                 : 'font-medium text-slate-500 hover:text-slate-800'
@@ -956,7 +956,7 @@ export default function PersonalizationTemplatesPage() {
           <button
             type="button"
             onClick={() => setActiveTab('fields')}
-            className={`pb-3 px-3 sm:px-4 text-xs flex items-center gap-2 cursor-pointer transition-colors relative ${
+            className={`pb-3 px-3 sm:px-4 text-xs flex items-center gap-2 cursor-pointer transition-colors relative shrink-0 whitespace-nowrap ${
               activeTab === 'fields'
                 ? 'font-bold text-slate-900 border-b-2 border-[#FFED00]'
                 : 'font-medium text-slate-500 hover:text-slate-800'
@@ -975,7 +975,7 @@ export default function PersonalizationTemplatesPage() {
               setActiveTab('simulator');
               handleRunSimulatorValidation();
             }}
-            className={`pb-3 px-3 sm:px-4 text-xs flex items-center gap-2 cursor-pointer transition-colors relative ${
+            className={`pb-3 px-3 sm:px-4 text-xs flex items-center gap-2 cursor-pointer transition-colors relative shrink-0 whitespace-nowrap ${
               activeTab === 'simulator'
                 ? 'font-bold text-slate-900 border-b-2 border-[#FFED00]'
                 : 'font-medium text-slate-500 hover:text-slate-800'
@@ -1050,7 +1050,7 @@ export default function PersonalizationTemplatesPage() {
             </div>
 
             {/* Right Column: Status & Visibility + Presets (4 Cols) */}
-            <div className="lg:col-span-4 space-y-6 pt-1 lg:pl-4 lg:border-l lg:border-slate-100">
+            <div className="lg:col-span-4 space-y-6 pt-4 lg:pt-1 border-t border-slate-100 lg:border-t-0 lg:pl-4 lg:border-l lg:border-slate-100">
               {/* Status Section */}
               <div className="space-y-3">
                 <h3 className="text-sm font-bold text-slate-900">Status & Visibility</h3>
@@ -1127,7 +1127,7 @@ export default function PersonalizationTemplatesPage() {
               <button
                 type="button"
                 onClick={handleOpenAddField}
-                className="h-8 px-3.5 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center gap-1.5 border border-[#E3A008]/40 shadow-2xs transition-colors cursor-pointer"
+                className="h-8 px-3.5 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 border border-[#E3A008]/40 shadow-2xs transition-colors cursor-pointer w-full sm:w-auto"
               >
                 <RiAddLine className="w-4 h-4 stroke-[2]" />
                 <span>Add Field</span>
@@ -1135,7 +1135,7 @@ export default function PersonalizationTemplatesPage() {
             </div>
 
             {/* Scope Legend Pills */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-slate-50/80 border border-slate-200 rounded-xl text-xs text-slate-600">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 p-3 bg-slate-50/80 border border-slate-200 rounded-xl text-xs text-slate-600">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0" />
                 <span>
@@ -1150,7 +1150,7 @@ export default function PersonalizationTemplatesPage() {
               </div>
             </div>
 
-            {/* Fields Table */}
+            {/* Fields Table & Mobile Cards */}
             {formFields.length === 0 ? (
               <div className="p-8 border-2 border-dashed border-slate-200 rounded-2xl text-center space-y-3 bg-slate-50/50">
                 <RiFileList3Line className="w-8 h-8 mx-auto text-slate-400" />
@@ -1169,150 +1169,275 @@ export default function PersonalizationTemplatesPage() {
                 </button>
               </div>
             ) : (
-              <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px] tracking-wider border-b border-slate-200">
-                    <tr>
-                      <th className="py-2.5 px-3 w-12 text-center">Order</th>
-                      <th className="py-2.5 px-3">Field Name</th>
-                      <th className="py-2.5 px-3">Code</th>
-                      <th className="py-2.5 px-3">Type</th>
-                      <th className="py-2.5 px-3">Scope</th>
-                      <th className="py-2.5 px-3 text-center">Required</th>
-                      <th className="py-2.5 px-3">Validation Rules</th>
-                      <th className="py-2.5 px-3 text-right w-24">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {formFields.map((f, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
-                        {/* Order Buttons */}
-                        <td className="py-2.5 px-3 text-center">
-                          <div className="flex items-center justify-center gap-0.5">
-                            <button
-                              type="button"
-                              onClick={() => handleMoveField(idx, 'UP')}
-                              disabled={idx === 0}
-                              className="p-1 hover:bg-slate-200 rounded text-slate-500 disabled:opacity-20 cursor-pointer"
-                              title="Move Up"
-                            >
-                              <RiArrowUpLine className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleMoveField(idx, 'DOWN')}
-                              disabled={idx === formFields.length - 1}
-                              className="p-1 hover:bg-slate-200 rounded text-slate-500 disabled:opacity-20 cursor-pointer"
-                              title="Move Down"
-                            >
-                              <RiArrowDownLine className="w-3.5 h-3.5" />
-                            </button>
+              <>
+                {/* Mobile View: Clean Responsive Cards */}
+                <div className="space-y-3 md:hidden">
+                  {formFields.map((f, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3.5 rounded-xl border border-slate-200 bg-white shadow-2xs space-y-2.5"
+                    >
+                      {/* Top Row: Name & Scope */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="font-bold text-slate-900 text-xs flex items-center gap-1.5 flex-wrap">
+                            <span className="break-words">{f.name}</span>
+                            {f.isRequired ? (
+                              <span className="text-[10px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-1.5 py-0.2 rounded shrink-0">
+                                Required
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-medium text-slate-400 bg-slate-50 border border-slate-200 px-1.5 py-0.2 rounded shrink-0">
+                                Optional
+                              </span>
+                            )}
                           </div>
-                        </td>
+                          <div className="font-mono text-[11px] text-slate-500 mt-0.5 truncate">
+                            Code: {f.code}
+                          </div>
+                        </div>
 
-                        {/* Field Name */}
-                        <td className="py-2.5 px-3">
-                          <div className="font-semibold text-slate-900">{f.name}</div>
-                          {f.helperText && (
-                            <div className="text-[11px] text-slate-400 truncate max-w-xs">{f.helperText}</div>
-                          )}
-                        </td>
+                        {/* Scope Badge */}
+                        <span
+                          className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                            f.scope === 'PER_ORDER'
+                              ? 'bg-blue-50 text-blue-700 border-blue-200'
+                              : 'bg-purple-50 text-purple-700 border-purple-200'
+                          }`}
+                        >
+                          {f.scope === 'PER_ORDER' ? 'Shared' : 'Per-Item'}
+                        </span>
+                      </div>
 
-                        {/* Code */}
-                        <td className="py-2.5 px-3 font-mono text-[11px] text-slate-600">
-                          {f.code}
-                        </td>
-
-                        {/* Type */}
-                        <td className="py-2.5 px-3">
-                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-mono border border-slate-200">
-                            {f.inputType}
+                      {/* Second Row: Input Type & Validation */}
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] border border-slate-200">
+                          {f.inputType}
+                        </span>
+                        {f.placeholder && (
+                          <span className="text-slate-400 text-[10px] truncate max-w-[140px]">
+                            ph: &quot;{f.placeholder}&quot;
                           </span>
-                        </td>
+                        )}
+                        {f.validationRules && (f.validationRules.minLength || f.validationRules.maxLength || f.validationRules.minValue !== undefined || f.validationRules.maxValue !== undefined) && (
+                          <div className="flex flex-wrap gap-1">
+                            {f.validationRules.minLength && (
+                              <span className="bg-slate-100 border border-slate-200 px-1 py-0.2 rounded text-[10px] font-mono">
+                                min:{f.validationRules.minLength}
+                              </span>
+                            )}
+                            {f.validationRules.maxLength && (
+                              <span className="bg-slate-100 border border-slate-200 px-1 py-0.2 rounded text-[10px] font-mono">
+                                max:{f.validationRules.maxLength}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
 
-                        {/* Scope */}
-                        <td className="py-2.5 px-3">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                              f.scope === 'PER_ORDER'
-                                ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                : 'bg-purple-50 text-purple-700 border-purple-200'
-                            }`}
+                      {f.helperText && (
+                        <p className="text-[11px] text-slate-500 bg-slate-50 p-2 rounded-lg border border-slate-100 break-words">
+                          {f.helperText}
+                        </p>
+                      )}
+
+                      {/* Footer Row: Order Buttons + Actions */}
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                        {/* Order Controls */}
+                        <div className="flex items-center gap-1">
+                          <span className="text-[11px] font-mono text-slate-400 mr-0.5">#{idx + 1}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleMoveField(idx, 'UP')}
+                            disabled={idx === 0}
+                            className="h-7 px-2 bg-slate-100 hover:bg-slate-200 rounded text-slate-600 disabled:opacity-20 flex items-center gap-1 text-[11px] font-medium cursor-pointer"
+                            title="Move Up"
                           >
-                            {f.scope === 'PER_ORDER' ? 'Shared' : 'Per-Item'}
-                          </span>
-                        </td>
+                            <RiArrowUpLine className="w-3.5 h-3.5" />
+                            <span>Up</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleMoveField(idx, 'DOWN')}
+                            disabled={idx === formFields.length - 1}
+                            className="h-7 px-2 bg-slate-100 hover:bg-slate-200 rounded text-slate-600 disabled:opacity-20 flex items-center gap-1 text-[11px] font-medium cursor-pointer"
+                            title="Move Down"
+                          >
+                            <RiArrowDownLine className="w-3.5 h-3.5" />
+                            <span>Down</span>
+                          </button>
+                        </div>
 
-                        {/* Required */}
-                        <td className="py-2.5 px-3 text-center">
-                          {f.isRequired ? (
-                            <span className="text-rose-600 font-semibold">Yes</span>
-                          ) : (
-                            <span className="text-slate-400">Optional</span>
-                          )}
-                        </td>
+                        {/* Edit & Delete Buttons */}
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditField(idx)}
+                            className="h-7 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer"
+                          >
+                            <RiEditLine className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteField(idx)}
+                            className="h-7 px-2 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer"
+                            title="Delete"
+                          >
+                            <RiDeleteBin7Line className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
 
-                        {/* Validation Rules */}
-                        <td className="py-2.5 px-3 text-slate-500 text-[11px]">
-                          {f.validationRules && (f.validationRules.minLength || f.validationRules.maxLength || f.validationRules.minValue !== undefined || f.validationRules.maxValue !== undefined || f.validationRules.pattern) ? (
-                            <div className="flex flex-wrap gap-1">
-                              {f.validationRules.minLength && (
-                                <span className="bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded text-[10px] font-mono">
-                                  min: {f.validationRules.minLength}
-                                </span>
-                              )}
-                              {f.validationRules.maxLength && (
-                                <span className="bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded text-[10px] font-mono">
-                                  max: {f.validationRules.maxLength}
-                                </span>
-                              )}
-                              {f.validationRules.minValue !== undefined && (
-                                <span className="bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded text-[10px] font-mono">
-                                  &gt;={f.validationRules.minValue}
-                                </span>
-                              )}
-                              {f.validationRules.maxValue !== undefined && (
-                                <span className="bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded text-[10px] font-mono">
-                                  &lt;={f.validationRules.maxValue}
-                                </span>
-                              )}
-                              {f.validationRules.pattern && (
-                                <span className="bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded text-[10px] font-mono">
-                                  regex
-                                </span>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-slate-400">—</span>
-                          )}
-                        </td>
-
-                        {/* Actions */}
-                        <td className="py-2.5 px-3 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEditField(idx)}
-                              className="p-1.5 hover:bg-slate-200 text-slate-600 rounded transition-colors cursor-pointer"
-                              title="Edit Field"
-                            >
-                              <RiEditLine className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteField(idx)}
-                              className="p-1.5 hover:bg-rose-100 text-rose-600 rounded transition-colors cursor-pointer"
-                              title="Delete Field"
-                            >
-                              <RiDeleteBin7Line className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
+                {/* Desktop & Tablet View: Structured Data Table */}
+                <div className="hidden md:block border border-slate-200 rounded-xl overflow-x-auto bg-white shadow-2xs">
+                  <table className="w-full text-left text-xs min-w-[680px]">
+                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px] tracking-wider border-b border-slate-200">
+                      <tr>
+                        <th className="py-2.5 px-3 w-12 text-center">Order</th>
+                        <th className="py-2.5 px-3">Field Name</th>
+                        <th className="py-2.5 px-3">Code</th>
+                        <th className="py-2.5 px-3">Type</th>
+                        <th className="py-2.5 px-3">Scope</th>
+                        <th className="py-2.5 px-3 text-center">Required</th>
+                        <th className="py-2.5 px-3">Validation Rules</th>
+                        <th className="py-2.5 px-3 text-right w-24">Actions</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {formFields.map((f, idx) => (
+                        <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
+                          {/* Order Buttons */}
+                          <td className="py-2.5 px-3 text-center">
+                            <div className="flex items-center justify-center gap-0.5">
+                              <button
+                                type="button"
+                                onClick={() => handleMoveField(idx, 'UP')}
+                                disabled={idx === 0}
+                                className="p-1 hover:bg-slate-200 rounded text-slate-500 disabled:opacity-20 cursor-pointer"
+                                title="Move Up"
+                              >
+                                <RiArrowUpLine className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleMoveField(idx, 'DOWN')}
+                                disabled={idx === formFields.length - 1}
+                                className="p-1 hover:bg-slate-200 rounded text-slate-500 disabled:opacity-20 cursor-pointer"
+                                title="Move Down"
+                              >
+                                <RiArrowDownLine className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+
+                          {/* Field Name */}
+                          <td className="py-2.5 px-3">
+                            <div className="font-semibold text-slate-900">{f.name}</div>
+                            {f.helperText && (
+                              <div className="text-[11px] text-slate-400 truncate max-w-xs">{f.helperText}</div>
+                            )}
+                          </td>
+
+                          {/* Code */}
+                          <td className="py-2.5 px-3 font-mono text-[11px] text-slate-600">
+                            {f.code}
+                          </td>
+
+                          {/* Type */}
+                          <td className="py-2.5 px-3">
+                            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-mono border border-slate-200">
+                              {f.inputType}
+                            </span>
+                          </td>
+
+                          {/* Scope */}
+                          <td className="py-2.5 px-3">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                f.scope === 'PER_ORDER'
+                                  ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                  : 'bg-purple-50 text-purple-700 border-purple-200'
+                              }`}
+                            >
+                              {f.scope === 'PER_ORDER' ? 'Shared' : 'Per-Item'}
+                            </span>
+                          </td>
+
+                          {/* Required */}
+                          <td className="py-2.5 px-3 text-center">
+                            {f.isRequired ? (
+                              <span className="text-rose-600 font-semibold">Yes</span>
+                            ) : (
+                              <span className="text-slate-400">Optional</span>
+                            )}
+                          </td>
+
+                          {/* Validation Rules */}
+                          <td className="py-2.5 px-3 text-slate-500 text-[11px]">
+                            {f.validationRules && (f.validationRules.minLength || f.validationRules.maxLength || f.validationRules.minValue !== undefined || f.validationRules.maxValue !== undefined || f.validationRules.pattern) ? (
+                              <div className="flex flex-wrap gap-1">
+                                {f.validationRules.minLength && (
+                                  <span className="bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded text-[10px] font-mono">
+                                    min: {f.validationRules.minLength}
+                                  </span>
+                                )}
+                                {f.validationRules.maxLength && (
+                                  <span className="bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded text-[10px] font-mono">
+                                    max: {f.validationRules.maxLength}
+                                  </span>
+                                )}
+                                {f.validationRules.minValue !== undefined && (
+                                  <span className="bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded text-[10px] font-mono">
+                                    &gt;={f.validationRules.minValue}
+                                  </span>
+                                )}
+                                {f.validationRules.maxValue !== undefined && (
+                                  <span className="bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded text-[10px] font-mono">
+                                    &lt;={f.validationRules.maxValue}
+                                  </span>
+                                )}
+                                {f.validationRules.pattern && (
+                                  <span className="bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded text-[10px] font-mono">
+                                    regex
+                                  </span>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+
+                          {/* Actions */}
+                          <td className="py-2.5 px-3 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditField(idx)}
+                                className="p-1.5 hover:bg-slate-200 text-slate-600 rounded transition-colors cursor-pointer"
+                                title="Edit Field"
+                              >
+                                <RiEditLine className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteField(idx)}
+                                className="p-1.5 hover:bg-rose-100 text-rose-600 rounded transition-colors cursor-pointer"
+                                title="Delete Field"
+                              >
+                                <RiDeleteBin7Line className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         )}
@@ -1332,7 +1457,7 @@ export default function PersonalizationTemplatesPage() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <div className="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
                   <label className="text-xs font-semibold text-slate-700">Quantity:</label>
                   <input
@@ -1357,7 +1482,7 @@ export default function PersonalizationTemplatesPage() {
                 <button
                   type="button"
                   onClick={handleRunSimulatorValidation}
-                  className="h-8 px-3.5 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center gap-1.5 border border-[#E3A008]/40 shadow-2xs transition-colors cursor-pointer"
+                  className="h-8 px-3.5 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 border border-[#E3A008]/40 shadow-2xs transition-colors cursor-pointer flex-1 sm:flex-initial"
                 >
                   <RiCheckLine className="w-4 h-4 stroke-[2]" />
                   <span>Validate Inputs</span>
@@ -1444,15 +1569,15 @@ export default function PersonalizationTemplatesPage() {
                   </span>
                 </div>
 
-                <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
-                  <table className="w-full text-left text-xs">
+                <div className="border border-slate-200 rounded-xl overflow-x-auto bg-white shadow-2xs -mx-4 sm:mx-0">
+                  <table className="w-full text-left text-xs min-w-[360px]">
                     <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px] tracking-wider border-b border-slate-200">
                       <tr>
-                        <th className="py-2.5 px-3 w-16">Item #</th>
+                        <th className="py-2.5 px-3 w-16 whitespace-nowrap">Item #</th>
                         {formFields
                           .filter((f) => f.scope === 'PER_ITEM')
                           .map((f) => (
-                            <th key={f.code} className="py-2.5 px-3">
+                            <th key={f.code} className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">
                               {f.name} {f.isRequired && <span className="text-rose-500">*</span>}
                             </th>
                           ))}
@@ -1461,7 +1586,7 @@ export default function PersonalizationTemplatesPage() {
                     <tbody className="divide-y divide-slate-100">
                       {simPerItem.map((row, idx) => (
                         <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-2 px-3 font-mono font-bold text-slate-500">
+                          <td className="py-2 px-3 font-mono font-bold text-slate-500 whitespace-nowrap">
                             #{idx + 1}
                           </td>
                           {formFields
@@ -1477,7 +1602,7 @@ export default function PersonalizationTemplatesPage() {
                                     next[idx] = { ...next[idx], [f.code]: e.target.value };
                                     setSimPerItem(next);
                                   }}
-                                  className="w-full h-8 px-2.5 text-xs bg-white text-slate-900 border border-slate-200 rounded-lg focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                                  className="w-full min-w-[130px] h-8 px-2.5 text-xs bg-white text-slate-900 border border-slate-200 rounded-lg focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
                                 />
                               </td>
                             ))}
@@ -1504,8 +1629,8 @@ export default function PersonalizationTemplatesPage() {
       {/* MODAL 1: ADD / EDIT SINGLE PERSONALIZATION FIELD          */}
       {/* ======================================================== */}
       {isFieldModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-4 sm:p-6 space-y-3.5 sm:space-y-4 shadow-xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900">
                 {editingFieldIdx !== null ? 'Edit Personalization Field' : 'Add Personalization Field'}
@@ -1513,13 +1638,13 @@ export default function PersonalizationTemplatesPage() {
               <button
                 type="button"
                 onClick={() => setIsFieldModalOpen(false)}
-                className="text-slate-400 hover:text-slate-800 cursor-pointer"
+                className="text-slate-400 hover:text-slate-800 cursor-pointer p-1"
               >
                 <RiCloseLine className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="space-y-3.5">
+            <div className="space-y-3 sm:space-y-3.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-800">
@@ -1690,7 +1815,7 @@ export default function PersonalizationTemplatesPage() {
               <button
                 type="button"
                 onClick={() => setIsFieldModalOpen(false)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
+                className="px-3.5 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
               >
                 Cancel
               </button>
@@ -1710,8 +1835,8 @@ export default function PersonalizationTemplatesPage() {
       {/* MODAL 2: BULK PASTE FOR SIMULATOR                        */}
       {/* ======================================================== */}
       {isSimBulkOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-4 sm:p-6 space-y-3.5 sm:space-y-4 shadow-xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">Bulk Paste / CSV Roster</h3>
@@ -1722,7 +1847,7 @@ export default function PersonalizationTemplatesPage() {
               <button
                 type="button"
                 onClick={() => setIsSimBulkOpen(false)}
-                className="text-slate-400 hover:text-slate-800 cursor-pointer"
+                className="text-slate-400 hover:text-slate-800 cursor-pointer p-1"
               >
                 <RiCloseLine className="w-5 h-5" />
               </button>
@@ -1745,18 +1870,18 @@ export default function PersonalizationTemplatesPage() {
               />
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-              <span className="text-xs text-slate-500 font-mono">
+            <div className="flex flex-col-reverse xs:flex-row items-stretch xs:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <span className="text-xs text-slate-500 font-mono text-center xs:text-left">
                 {simBulkText.trim()
                   ? `${simBulkText.trim().split('\n').filter((l) => l.trim()).length} lines detected`
                   : '0 lines'}
               </span>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 justify-end">
                 <button
                   type="button"
                   onClick={() => setIsSimBulkOpen(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
+                  className="px-3.5 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1778,8 +1903,8 @@ export default function PersonalizationTemplatesPage() {
       {/* MODAL 3: DELETE CONFIRMATION                             */}
       {/* ======================================================== */}
       {deleteConfirmTemplate && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-4 sm:p-6 space-y-3.5 sm:space-y-4 shadow-xl animate-in zoom-in-95 duration-150">
             <div className="flex items-center gap-3 text-rose-600">
               <div className="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center flex-shrink-0">
                 <RiDeleteBin7Line className="w-5 h-5 text-rose-600" />

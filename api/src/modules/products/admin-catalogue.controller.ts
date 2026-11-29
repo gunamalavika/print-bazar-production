@@ -90,13 +90,13 @@ export class AdminCatalogueController {
   // ==========================================
 
   @Get('site-settings')
-  @Roles(UserRole.ADMIN_MANAGER)
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.SALES_OFFICE, UserRole.OPERATIONAL_MANAGER)
   async getSiteSettings() {
     return this.productsService.getSiteSettings();
   }
 
   @Put('site-settings')
-  @Roles(UserRole.ADMIN_MANAGER)
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.SALES_OFFICE, UserRole.OPERATIONAL_MANAGER)
   async updateSiteSettings(@Body() dto: Partial<SiteSettingsDto>) {
     return this.productsService.updateSiteSettings(dto);
   }

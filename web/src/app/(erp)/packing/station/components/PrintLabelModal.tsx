@@ -60,16 +60,16 @@ export function PrintLabelModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 print:p-0 print:bg-white animate-in fade-in duration-150">
-      <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200 print:border-none print:shadow-none print:rounded-none print:max-w-none print:w-full">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 print:p-0 print:bg-white animate-in fade-in duration-150">
+      <div className="relative w-full max-w-2xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-slate-200 print:border-none print:shadow-none print:rounded-none print:max-w-none print:w-full">
         {/* Modal Header (Hidden during Print) */}
-        <div className="p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 print:hidden">
+        <div className="p-3.5 sm:p-4 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 print:hidden">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-amber-400/10 border border-amber-400/20 rounded-xl text-amber-400">
+            <div className="p-2 sm:p-2.5 bg-amber-400/10 border border-amber-400/20 rounded-xl text-amber-400 shrink-0">
               <RiPrinterLine className="h-5 w-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-sm font-bold text-white uppercase tracking-wider">
                   4×6 Industrial Shipping Label
                 </h2>
@@ -83,17 +83,17 @@ export function PrintLabelModal({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-end w-full sm:w-auto gap-2">
             <button
               onClick={handlePrint}
-              className="flex items-center gap-1.5 px-4 py-2 bg-[#FFED00] hover:bg-[#FDD835] text-slate-950 font-black text-xs rounded-xl shadow-xs transition active:scale-95 cursor-pointer"
+              className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 bg-[#FFED00] hover:bg-[#FDD835] text-slate-950 font-black text-xs rounded-xl shadow-xs transition active:scale-95 cursor-pointer"
             >
               <RiPrinterLine className="h-4 w-4" />
               <span>Print Label</span>
             </button>
             <button
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition"
+              className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition cursor-pointer"
             >
               <RiCloseLine className="h-5 w-5" />
             </button>
@@ -124,7 +124,7 @@ export function PrintLabelModal({
         )}
 
         {/* Printable 4x6 Label Area */}
-        <div className="p-6 bg-slate-100/70 flex justify-center print:p-0 print:bg-white">
+        <div className="p-3 sm:p-6 bg-slate-100/70 flex justify-center print:p-0 print:bg-white">
           <div
             id="printable-shipping-label"
             className="w-full max-w-[420px] bg-white border-2 border-slate-950 rounded-xl p-4 text-slate-950 font-mono text-[11px] space-y-3 shadow-md print:shadow-none print:border-2 print:border-black print:rounded-none print:w-[4in] print:max-w-none print:mx-auto"

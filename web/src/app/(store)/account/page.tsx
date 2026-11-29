@@ -383,35 +383,35 @@ export default function CustomerAccountPage() {
     .toUpperCase() || 'CU';
 
   return (
-    <div className="min-h-screen bg-[#F8F8F8] pb-28 md:pb-24 w-full max-w-full overflow-x-hidden">
+    <div className="min-h-screen bg-[#F8F8F8] pb-32 sm:pb-28 md:pb-24 w-full max-w-full overflow-x-hidden">
       {/* ------------------------------------------------------------- */}
       {/* 1. CUSTOMER PROFILE HERO HEADER                               */}
       {/* ------------------------------------------------------------- */}
-      <div className="bg-white text-black py-5 sm:py-7 px-4 sm:px-8 border-b border-[#E5E5E5]">
+      <div className="bg-white text-black py-4 sm:py-7 px-4 sm:px-8 border-b border-[#E5E5E5]">
         <div className="mx-auto max-w-7xl flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
           {/* User Details */}
-          <div className="flex items-center gap-3.5 sm:gap-4">
-            <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl bg-[#FFED00] text-black flex items-center justify-center font-bold text-lg sm:text-xl border border-neutral-300 shadow-xs flex-shrink-0">
+          <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
+            <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl bg-[#FFED00] text-black flex items-center justify-center font-black text-base sm:text-xl border border-neutral-300 shadow-xs shrink-0 mt-0.5 sm:mt-0">
               {userInitials}
             </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-[20px] sm:text-[24px] font-semibold text-black tracking-tight font-sans">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <h1 className="text-lg sm:text-[22px] font-bold text-black tracking-tight font-sans break-words">
                   {user?.fullName}
                 </h1>
-                <span className="bg-[#F0FDF4] text-[#166534] text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full border border-green-200 flex items-center gap-1">
-                  <RiShieldCheckLine className="h-3 w-3 text-[#166534]" />
+                <span className="bg-[#F0FDF4] text-[#166534] text-[9px] sm:text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border border-green-200 flex items-center gap-1 shrink-0">
+                  <RiShieldCheckLine className="h-3 w-3 text-[#166534] shrink-0" />
                   <span>VERIFIED B2B CUSTOMER</span>
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#737373] font-mono mt-1">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[#737373] font-mono mt-1 break-all">
                 <span className="flex items-center gap-1">
-                  <RiMailLine className="h-3.5 w-3.5 text-[#737373]" />
-                  <span>{user?.email}</span>
+                  <RiMailLine className="h-3.5 w-3.5 text-[#737373] shrink-0" />
+                  <span className="truncate max-w-[200px] sm:max-w-none">{user?.email}</span>
                 </span>
                 {user?.phone && (
                   <span className="flex items-center gap-1">
-                    <RiPhoneLine className="h-3.5 w-3.5 text-[#737373]" />
+                    <RiPhoneLine className="h-3.5 w-3.5 text-[#737373] shrink-0" />
                     <span>{user.phone}</span>
                   </span>
                 )}
@@ -420,29 +420,31 @@ export default function CustomerAccountPage() {
           </div>
 
           {/* Action CTAs */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 md:pt-0 w-full md:w-auto">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 pt-1 md:pt-0 w-full md:w-auto">
+            <Link href="/products" className="col-span-2 sm:col-span-1">
+              <Button variant="primary" size="sm" className="w-full justify-center font-bold text-black flex items-center gap-1.5 shadow-xs min-h-[38px] bg-[#FFED00] hover:bg-[#F2DE00]">
+                <RiAddLine className="h-4 w-4 shrink-0" />
+                <span>Configure Job</span>
+              </Button>
+            </Link>
+
             {user?.role && user.role !== 'CUSTOMER' && (
-              <Link href={getRoleDestination(user.role)} className="flex-1 sm:flex-initial">
-                <Button variant="outline" size="sm" className="w-full justify-center flex items-center gap-1.5 font-medium min-h-[36px]">
+              <Link href={getRoleDestination(user.role)} className="w-full sm:w-auto">
+                <Button variant="outline" size="sm" className="w-full justify-center flex items-center gap-1.5 font-bold min-h-[38px]">
                   <span>ERP Console</span>
                   <RiExternalLinkLine className="h-3.5 w-3.5 shrink-0" />
                 </Button>
               </Link>
             )}
 
-            <Link href="/products" className="flex-1 sm:flex-initial">
-              <Button variant="primary" size="sm" className="w-full justify-center font-medium text-black flex items-center gap-1.5 shadow-xs min-h-[36px]">
-                <RiAddLine className="h-4 w-4 shrink-0" />
-                <span>Configure Job</span>
-              </Button>
-            </Link>
-
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={() => logout()}
-              className="text-[#B91C1C] hover:bg-[#FEF2F2] flex items-center justify-center gap-1 font-medium min-h-[36px] flex-1 sm:flex-initial"
+              className={`text-[#B91C1C] hover:bg-[#FEF2F2] flex items-center justify-center gap-1 font-bold min-h-[38px] ${
+                user?.role && user.role !== 'CUSTOMER' ? 'w-full sm:w-auto' : 'col-span-2 sm:col-span-1'
+              }`}
             >
               <RiLogoutBoxRLine className="h-4 w-4 shrink-0" />
               <span>Sign Out</span>
@@ -454,65 +456,65 @@ export default function CustomerAccountPage() {
       {/* ------------------------------------------------------------- */}
       {/* 2. CUSTOMER METRICS TELEMETRY STRIP                          */}
       {/* ------------------------------------------------------------- */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
           {/* Total Orders */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-mono uppercase font-bold text-slate-400 block">
+          <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-3 sm:p-4 shadow-xs flex items-center justify-between">
+            <div className="min-w-0">
+              <span className="text-[9px] sm:text-[10px] font-mono uppercase font-bold text-slate-400 block truncate">
                 TOTAL ORDERS
               </span>
-              <span className="text-2xl font-black text-slate-900 font-mono mt-0.5 block">
+              <span className="text-xl sm:text-2xl font-black text-slate-900 font-mono mt-0.5 block">
                 {stats.totalOrdersCount}
               </span>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <RiShoppingBag3Line className="h-5 w-5" />
+            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <RiShoppingBag3Line className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
           </div>
 
           {/* In Active Production */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-mono uppercase font-bold text-slate-400 block">
-                IN ACTIVE PRODUCTION
+          <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-3 sm:p-4 shadow-xs flex items-center justify-between">
+            <div className="min-w-0">
+              <span className="text-[9px] sm:text-[10px] font-mono uppercase font-bold text-slate-400 block truncate">
+                IN PRODUCTION
               </span>
-              <span className="text-2xl font-black text-slate-900 font-mono mt-0.5 block">
+              <span className="text-xl sm:text-2xl font-black text-slate-900 font-mono mt-0.5 block">
                 {stats.activeCount}
               </span>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-amber-50 text-[#E3A008] flex items-center justify-center">
-              <RiFlashlightLine className="h-5 w-5" />
+            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-amber-50 text-[#E3A008] flex items-center justify-center shrink-0">
+              <RiFlashlightLine className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
           </div>
 
           {/* Pending Proof Approvals */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-mono uppercase font-bold text-slate-400 block">
-                PROOF SIGN-OFFS
+          <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-3 sm:p-4 shadow-xs flex items-center justify-between">
+            <div className="min-w-0">
+              <span className="text-[9px] sm:text-[10px] font-mono uppercase font-bold text-slate-400 block truncate">
+                PENDING PROOFS
               </span>
-              <span className="text-2xl font-black text-amber-600 font-mono mt-0.5 block">
+              <span className="text-xl sm:text-2xl font-black text-amber-600 font-mono mt-0.5 block">
                 {stats.pendingProofsCount}
               </span>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-              <RiCheckDoubleLine className="h-5 w-5" />
+            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+              <RiCheckDoubleLine className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
           </div>
 
           {/* Lifetime Commercial Value */}
-          <div className="bg-slate-900 text-white border border-slate-800 rounded-2xl p-4 shadow-xs flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-mono uppercase font-bold text-[#FFED00] block">
+          <div className="bg-slate-900 text-white border border-slate-800 rounded-xl sm:rounded-2xl p-3 sm:p-4 shadow-xs flex items-center justify-between">
+            <div className="min-w-0">
+              <span className="text-[9px] sm:text-[10px] font-mono uppercase font-bold text-[#FFED00] block truncate">
                 LIFETIME SPEND
               </span>
-              <span className="text-2xl font-black text-white font-mono mt-0.5 block">
+              <span className="text-xl sm:text-2xl font-black text-white font-mono mt-0.5 block truncate">
                 {formatCurrency(stats.totalSpend)}
               </span>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-white/10 text-[#FFED00] flex items-center justify-center">
-              <RiHandCoinLine className="h-5 w-5" />
+            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-white/10 text-[#FFED00] flex items-center justify-center shrink-0">
+              <RiHandCoinLine className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
           </div>
         </div>
@@ -521,20 +523,20 @@ export default function CustomerAccountPage() {
       {/* ------------------------------------------------------------- */}
       {/* 3. WORKSPACE TABS & CONTENT                                   */}
       {/* ------------------------------------------------------------- */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5 sm:space-y-6">
         {/* Navigation Tabs Bar */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 pt-1 border-b border-slate-200 -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x pb-2 pt-1 border-b border-slate-200 -mx-4 px-4 sm:mx-0 sm:px-0">
           <button
             type="button"
             onClick={() => setActiveTab('orders')}
-            className={`px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 shrink-0 whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap cursor-pointer ${
               activeTab === 'orders'
                 ? 'bg-slate-900 text-white shadow-xs font-black'
                 : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-400 hover:bg-slate-50'
             }`}
           >
             <RiShoppingBag3Line className="h-4 w-4 shrink-0 text-[#FFED00]" />
-            <span>My Orders Master</span>
+            <span>My Orders</span>
             <span
               className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full ${
                 activeTab === 'orders' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
@@ -547,7 +549,7 @@ export default function CustomerAccountPage() {
           <button
             type="button"
             onClick={() => setActiveTab('approvals')}
-            className={`px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 shrink-0 whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap cursor-pointer ${
               activeTab === 'approvals'
                 ? 'bg-slate-900 text-white shadow-xs font-black'
                 : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-400 hover:bg-slate-50'
@@ -573,27 +575,27 @@ export default function CustomerAccountPage() {
           <button
             type="button"
             onClick={() => setActiveTab('invoices')}
-            className={`px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 shrink-0 whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap cursor-pointer ${
               activeTab === 'invoices'
                 ? 'bg-slate-900 text-white shadow-xs font-black'
                 : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-400 hover:bg-slate-50'
             }`}
           >
             <RiFileTextLine className="h-4 w-4 shrink-0 text-slate-400" />
-            <span>GST Tax Invoices</span>
+            <span>Tax Invoices</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('profile')}
-            className={`px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 shrink-0 whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap cursor-pointer ${
               activeTab === 'profile'
                 ? 'bg-slate-900 text-white shadow-xs font-black'
                 : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-400 hover:bg-slate-50'
             }`}
           >
             <RiBuilding4Line className="h-4 w-4 shrink-0 text-slate-400" />
-            <span>Company Profile & Addresses</span>
+            <span>Profile & Addresses</span>
           </button>
         </div>
 
@@ -603,7 +605,7 @@ export default function CustomerAccountPage() {
         {activeTab === 'orders' && (
           <div className="space-y-4">
             {/* Filter Bar */}
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-3 sm:p-4 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
               {/* Search Box */}
               <div className="relative w-full sm:w-80">
                 <RiSearchLine className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
@@ -617,7 +619,7 @@ export default function CustomerAccountPage() {
               </div>
 
               {/* Status Filters */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-2 px-2 sm:mx-0 sm:px-0">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x py-0.5 -mx-3 px-3 sm:mx-0 sm:px-0">
                 {[
                   { id: 'ALL', label: `All (${orders.length})` },
                   { id: 'ACTIVE', label: `In Production (${stats.activeCount})` },
@@ -641,7 +643,7 @@ export default function CustomerAccountPage() {
             </div>
 
             {/* Orders List Container */}
-            <div className="space-y-4">
+            <div className="space-y-3.5 sm:space-y-4">
               {loadingOrders ? (
                 <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center flex flex-col items-center justify-center shadow-card">
                   <div className="h-8 w-8 border-3 border-slate-900 border-t-transparent rounded-full animate-spin mb-3" />
@@ -675,61 +677,64 @@ export default function CustomerAccountPage() {
                   return (
                     <div
                       key={ord.id}
-                      className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-card hover:border-slate-300 transition-all space-y-4"
+                      className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-card hover:border-slate-300 transition-all space-y-3.5 sm:space-y-4"
                     >
                       {/* Top Row: Order Identifier, Date & Stage Badges */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
-                        <div className="flex items-center gap-3 flex-wrap">
+                      <div className="border-b border-slate-100 pb-3 space-y-2">
+                        {/* Line 1: Order # on Left, Amount & Payment Badge on Right */}
+                        <div className="flex items-center justify-between gap-2">
                           <Link
                             href={`/tracking/${ord.orderNumber}`}
-                            className="font-mono text-sm font-black text-slate-900 hover:text-blue-600 hover:underline flex items-center gap-1"
+                            className="font-mono text-sm sm:text-base font-black text-slate-900 hover:text-blue-600 hover:underline flex items-center gap-1 shrink-0"
                           >
                             <span>#{ord.orderNumber}</span>
                             <RiExternalLinkLine className="h-3.5 w-3.5 text-slate-400" />
                           </Link>
 
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-sm sm:text-base font-black font-mono text-slate-950">
+                              {formatCurrency(ord.totalAmount)}
+                            </span>
+                            <span
+                              className={`text-[9px] sm:text-[10px] font-mono font-bold px-2 py-0.5 rounded uppercase ${
+                                ord.paymentStatus === 'PAID'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : ord.paymentStatus === 'PARTIALLY_PAID'
+                                  ? 'bg-amber-100 text-amber-900'
+                                  : 'bg-rose-100 text-rose-800'
+                              }`}
+                            >
+                              {ord.paymentStatus.replace(/_/g, ' ')}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Line 2: Status Badge, Placed Date and Delivery Method */}
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                           <StatusBadge status={ord.status} />
 
-                          <span className="text-[11px] font-mono text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
+                          <span className="text-[10px] sm:text-[11px] font-mono text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
                             Placed: {formatDate(ord.createdAt)}
                           </span>
 
                           {ord.deliveryMethod === 'STORE_PICKUP' ? (
                             <span className="text-[10px] font-mono text-amber-900 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                              Factory Counter Pickup
+                              Store Pickup
                             </span>
                           ) : (
                             <span className="text-[10px] font-mono text-blue-900 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                              Express Courier Dispatch
+                              Courier Delivery
                             </span>
                           )}
-                        </div>
-
-                        {/* Bill Amount & Payment Status */}
-                        <div className="flex items-center gap-2 self-start sm:self-auto">
-                          <span className="text-sm sm:text-base font-black font-mono text-slate-950">
-                            {formatCurrency(ord.totalAmount)}
-                          </span>
-                          <span
-                            className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded uppercase ${
-                              ord.paymentStatus === 'PAID'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : ord.paymentStatus === 'PARTIALLY_PAID'
-                                ? 'bg-amber-100 text-amber-900'
-                                : 'bg-rose-100 text-rose-800'
-                            }`}
-                          >
-                            {ord.paymentStatus.replace(/_/g, ' ')}
-                          </span>
                         </div>
                       </div>
 
                       {/* Middle: Items & Detailed Specs Breakdown */}
-                      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 sm:gap-4 items-center">
                         <div className="md:col-span-8 space-y-2">
                           {ord.items.map((item, idx) => (
                             <div key={item.id || idx} className="space-y-1">
-                              <div className="flex items-baseline gap-2 flex-wrap">
+                              <div className="flex items-baseline justify-between sm:justify-start gap-2 flex-wrap">
                                 <h4 className="text-sm font-bold text-slate-900">{item.productName}</h4>
                                 <span className="font-mono text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.2 rounded border border-amber-200/70">
                                   {item.quantity.toLocaleString()} Units
@@ -740,23 +745,41 @@ export default function CustomerAccountPage() {
                               {item.specifications && typeof item.specifications === 'object' && (
                                 <div className="flex flex-wrap gap-1.5 text-[11px] pt-1">
                                   {Object.entries(item.specifications).map(([k, v]) => {
+                                    if (!v || typeof v !== 'string') return null;
+                                    const lowerKey = k.toLowerCase();
+                                    const lowerVal = v.toLowerCase().trim();
+
+                                    // Filter out internal ERP and system metadata
                                     if (
-                                      !v ||
-                                      typeof v !== 'string' ||
-                                      k === 'workflowRoute' ||
-                                      k === 'quantity' ||
-                                      k === 'deliveryMethod'
-                                    )
+                                      lowerKey.includes('requirement') ||
+                                      lowerKey.includes('source') ||
+                                      lowerKey.includes('workflow') ||
+                                      lowerKey.includes('prepress') ||
+                                      lowerKey.includes('slot') ||
+                                      lowerKey.includes('route') ||
+                                      lowerKey === 'quantity' ||
+                                      lowerKey === 'deliverymethod' ||
+                                      lowerKey === 'customernotes' ||
+                                      lowerKey === 'raw' ||
+                                      lowerKey === 'notes' ||
+                                      lowerVal === 'disabled' ||
+                                      lowerVal === 'optional' ||
+                                      lowerVal === 'none' ||
+                                      lowerVal === 'not_applicable' ||
+                                      lowerVal === 'default'
+                                    ) {
                                       return null;
+                                    }
+
                                     return (
                                       <span
                                         key={k}
                                         className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium border border-slate-200/60"
                                       >
                                         <strong className="capitalize text-slate-900 font-semibold">
-                                          {k.replace(/([A-Z])/g, ' $1')}:
+                                          {k.replace(/([A-Z])/g, ' $1').trim()}:
                                         </strong>{' '}
-                                        {String(v)}
+                                        {String(v).replace(/_/g, ' ')}
                                       </span>
                                     );
                                   })}
@@ -767,28 +790,28 @@ export default function CustomerAccountPage() {
                         </div>
 
                         {/* Action Buttons Strip: Reorder, Track, Sign Proof, Invoice */}
-                        <div className="md:col-span-4 flex flex-col sm:flex-row md:flex-col items-stretch sm:items-end gap-2 justify-end w-full">
+                        <div className="md:col-span-4 flex flex-col items-stretch sm:items-end gap-2 justify-end w-full">
                           {/* Easy 1-Click Reorder Button to Cart & Checkout */}
                           <Button
                             type="button"
                             variant="primary"
                             size="sm"
                             onClick={() => firstItem && handleDirectReorderCheckout(ord, firstItem)}
-                            className="w-full sm:w-auto font-black flex items-center justify-center gap-1.5 shadow-xs bg-[#FFED00] hover:bg-[#E3A008] text-slate-950 py-2 sm:py-1.5"
+                            className="w-full sm:w-auto font-black flex items-center justify-center gap-1.5 shadow-xs bg-[#FFED00] hover:bg-[#F2DE00] text-slate-950 py-2.5 sm:py-1.5"
                             title="Duplicate order to cart and proceed directly to checkout"
                           >
                             <RiRefreshLine className="h-4 w-4 stroke-[2] shrink-0" />
                             <span>Reorder to Checkout</span>
                           </Button>
 
-                          <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto justify-end">
+                          <div className="flex flex-col gap-2 w-full sm:w-auto">
                             {ord.proofRequired && (
-                              <Link href={`/tracking/${ord.orderNumber}`} className="col-span-2 sm:col-span-1">
+                              <Link href={`/tracking/${ord.orderNumber}`} className="w-full">
                                 <Button
                                   type="button"
                                   variant="secondary"
                                   size="sm"
-                                  className="w-full justify-center flex items-center gap-1 font-bold"
+                                  className="w-full justify-center flex items-center gap-1 font-bold bg-amber-50 text-amber-900 border border-amber-300 py-2"
                                 >
                                   <RiCheckDoubleLine className="h-4 w-4 shrink-0 text-[#E3A008]" />
                                   <span>Sign Proof</span>
@@ -796,55 +819,57 @@ export default function CustomerAccountPage() {
                               </Link>
                             )}
 
-                            <Link href={`/tracking/${ord.orderNumber}`} className="flex-1 sm:flex-initial">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="w-full justify-center flex items-center gap-1 font-bold"
-                              >
-                                <RiEyeLine className="h-3.5 w-3.5 shrink-0" />
-                                <span>Track Live</span>
-                              </Button>
-                            </Link>
+                            <div className={`grid ${checkCanCancelOrder(ord as any) ? 'grid-cols-3' : 'grid-cols-2'} gap-1.5 sm:gap-2 w-full sm:w-auto`}>
+                              <Link href={`/tracking/${ord.orderNumber}`} className="w-full">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="w-full justify-center flex items-center gap-1 font-bold text-xs py-2 px-1 text-center"
+                                >
+                                  <RiEyeLine className="h-3.5 w-3.5 shrink-0" />
+                                  <span className="truncate">Track</span>
+                                </Button>
+                              </Link>
 
-                            {checkCanCancelOrder(ord as any) && (
-                              <Button
-                                type="button"
-                                variant="dangerOutline"
-                                size="sm"
-                                onClick={async () => {
-                                  const reason = window.prompt(
-                                    `Cancel Order #${ord.orderNumber}? Enter optional cancellation reason:`,
-                                    'Requested cancellation before production'
-                                  );
-                                  if (reason === null) return;
-                                  try {
-                                    await api.cancelOrder(ord.id, reason || undefined);
-                                    fetchOrders();
-                                  } catch (err: any) {
-                                    alert(err?.message || 'Could not cancel order');
-                                  }
-                                }}
-                                className="flex-1 sm:flex-initial justify-center flex items-center gap-1 font-bold border-red-200 text-red-700 hover:bg-red-50"
-                              >
-                                <RiCloseLine className="h-4 w-4 shrink-0" />
-                                <span>Cancel</span>
-                              </Button>
-                            )}
+                              <Link href={`/invoices/${ord.orderNumber}`} className="w-full">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  title="View Tax Invoice"
+                                  className="w-full justify-center flex items-center gap-1 font-bold text-xs py-2 px-1 text-center"
+                                >
+                                  <RiFileTextLine className="h-3.5 w-3.5 shrink-0 text-slate-700" />
+                                  <span className="truncate">Invoice</span>
+                                </Button>
+                              </Link>
 
-                            <Link href={`/invoices/${ord.orderNumber}`} className="flex-1 sm:flex-initial">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                title="View Tax Invoice"
-                                className="w-full justify-center flex items-center gap-1 p-2 font-bold"
-                              >
-                                <RiFileTextLine className="h-4 w-4 shrink-0 text-slate-700" />
-                                <span className="sm:hidden text-xs">Invoice</span>
-                              </Button>
-                            </Link>
+                              {checkCanCancelOrder(ord as any) && (
+                                <Button
+                                  type="button"
+                                  variant="dangerOutline"
+                                  size="sm"
+                                  onClick={async () => {
+                                    const reason = window.prompt(
+                                      `Cancel Order #${ord.orderNumber}? Enter optional cancellation reason:`,
+                                      'Requested cancellation before production'
+                                    );
+                                    if (reason === null) return;
+                                    try {
+                                      await api.cancelOrder(ord.id, reason || undefined);
+                                      fetchOrders();
+                                    } catch (err: any) {
+                                      alert(err?.message || 'Could not cancel order');
+                                    }
+                                  }}
+                                  className="w-full justify-center flex items-center gap-1 font-bold text-xs py-2 px-1 border-red-200 text-red-700 hover:bg-red-50 text-center"
+                                >
+                                  <RiCloseLine className="h-4 w-4 shrink-0" />
+                                  <span className="truncate">Cancel</span>
+                                </Button>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -867,7 +892,7 @@ export default function CustomerAccountPage() {
                 .map((ord) => (
                   <div
                     key={ord.id}
-                    className="bg-white rounded-2xl border-2 border-amber-300 p-6 shadow-card space-y-3"
+                    className="bg-white rounded-xl sm:rounded-2xl border-2 border-amber-300 p-4 sm:p-6 shadow-card space-y-3"
                   >
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <div className="flex items-center gap-2">
@@ -886,7 +911,7 @@ export default function CustomerAccountPage() {
                     </p>
                     <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                       <Link href={`/tracking/${ord.orderNumber}`} className="w-full sm:w-auto">
-                        <Button variant="primary" size="md" className="w-full justify-center font-bold flex items-center gap-1.5">
+                        <Button variant="primary" size="md" className="w-full justify-center font-bold flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2DE00] text-black">
                           <RiCheckDoubleLine className="h-4 w-4 shrink-0 text-slate-950" />
                           <span>Inspect High-Res Proof & Sign-Off</span>
                         </Button>
@@ -895,7 +920,7 @@ export default function CustomerAccountPage() {
                   </div>
                 ))
             ) : (
-              <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-xs text-slate-500 max-w-lg mx-auto space-y-3 shadow-card">
+              <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200 p-8 sm:p-12 text-center text-xs text-slate-500 max-w-lg mx-auto space-y-3 shadow-card">
                 <div className="h-12 w-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
                   <RiShieldCheckLine className="h-6 w-6" />
                 </div>
@@ -910,7 +935,7 @@ export default function CustomerAccountPage() {
         {/* TAB 3: TAX INVOICES (GST 18%)                              */}
         {/* ========================================================= */}
         {activeTab === 'invoices' && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-card space-y-4">
+          <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-card space-y-4">
             <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
               <div>
                 <h3 className="text-base font-black text-slate-900 font-display">Tax Invoices (GST 18%)</h3>
@@ -962,7 +987,7 @@ export default function CustomerAccountPage() {
         {/* ========================================================= */}
         {activeTab === 'profile' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-card space-y-3">
+            <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-card space-y-3">
               <span className="text-[10px] font-mono font-bold uppercase text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-full inline-block">
                 PRIMARY BUSINESS PROFILE
               </span>
@@ -984,7 +1009,7 @@ export default function CustomerAccountPage() {
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-card space-y-3">
+            <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-card space-y-3">
               <span className="text-[10px] font-mono font-bold uppercase text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-full inline-block">
                 DEFAULT SHIPPING ADDRESS
               </span>
@@ -1128,21 +1153,23 @@ export default function CustomerAccountPage() {
                 </div>
 
                 {/* Actions */}
-                <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
                   <Link
                     href={`/products/${reorderItem.item.product?.slug || 'premium-visiting-cards'}?reorderQuantity=${reorderQuantity}`}
+                    className="w-full sm:w-auto"
                   >
-                    <Button type="button" variant="outline" size="md">
+                    <Button type="button" variant="outline" size="md" className="w-full justify-center">
                       <span>Customize in Studio</span>
                     </Button>
                   </Link>
 
-                  <div className="flex items-center gap-2">
+                  <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto justify-end">
                     <Button
                       type="button"
                       variant="outline"
                       size="md"
                       onClick={() => setReorderItem(null)}
+                      className="w-full justify-center"
                     >
                       Cancel
                     </Button>
@@ -1153,9 +1180,9 @@ export default function CustomerAccountPage() {
                       onClick={() =>
                         handleDirectReorderCheckout(reorderItem.order, reorderItem.item, reorderQuantity)
                       }
-                      className="font-black flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#E3A008] text-slate-950"
+                      className="w-full justify-center font-black flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2DE00] text-slate-950"
                     >
-                      <RiRefreshLine className="h-4 w-4" />
+                      <RiRefreshLine className="h-4 w-4 shrink-0" />
                       <span>Proceed to Checkout</span>
                     </Button>
                   </div>

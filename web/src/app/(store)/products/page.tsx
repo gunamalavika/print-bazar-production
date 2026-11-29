@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
@@ -18,6 +18,8 @@ import {
   Search,
   X,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Filter,
   Printer,
   Sparkles,
@@ -25,6 +27,9 @@ import {
 } from 'lucide-react';
 import { api, DynamicProduct, ProductCategoryItem, resolveImageUrl } from '@/lib/api';
 import { Button, Skeleton, EmptyState, ProductCard } from '@/components/ui';
+
+// 4 columns x 4 rows = 16 items per page
+const ITEMS_PER_PAGE = 16;
 
 const PRODUCT_FALLBACK_IMAGES: Record<string, string> = {
   'luxury-rollup-standee': '/images/home/prod-banners.jpg',
@@ -107,6 +112,13 @@ function ProductsCatalogueContent() {
   const [sortBy, setSortBy] = useState<string>('featured');
   const [isLoading, setIsLoading] = useState(true);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const catalogueTopRef = useRef<HTMLDivElement>(null);
+
+  // Reset to page 1 whenever filters, search, or sorting change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedCatId, searchQuery, sortBy]);
 
   // Sync category param from URL on change
   useEffect(() => {
@@ -247,6 +259,23 @@ function ProductsCatalogueContent() {
     return list;
   }, [filteredProducts, sortBy]);
 
+  // Compute pagination (4 columns x 4 rows = 16 items per page)
+  const totalProducts = sortedAndFilteredProducts.length;
+  const totalPages = Math.ceil(totalProducts / ITEMS_PER_PAGE);
+
+  const paginatedProducts = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return sortedAndFilteredProducts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [sortedAndFilteredProducts, currentPage]);
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage < 1 || newPage > totalPages || newPage === currentPage) return;
+    setCurrentPage(newPage);
+    if (catalogueTopRef.current) {
+      catalogueTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   // Handler for category selection
   const handleSelectCategory = (categoryId: string) => {
     setSelectedCatId(categoryId);
@@ -271,22 +300,19 @@ function ProductsCatalogueContent() {
           <div className="flex flex-col lg:flex-row items-center justify-between gap-4 lg:gap-8">
             {/* Left Content */}
             <div className="max-w-2xl">
-              <div className="flex items-center gap-2 mb-1.5 sm:mb-2.5">
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold tracking-widest text-[#B45309] uppercase">
-                  Industrial Print Catalogue
-                </span>
-                <span className="h-[2px] w-8 sm:w-12 bg-[#FFDD00]" />
-              </div>
+              <span
+                className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase block mb-1 font-sans"
+                style={{ color: '#F2E100' }}
+              >
+                PRINT CATALOGUE
+              </span>
 
-              <h1 className="text-lg xs:text-xl sm:text-3xl lg:text-[34px] font-extrabold text-[#111827] tracking-tight leading-tight">
-                Manufacturing Substrates & Finishing.
+              <h1 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-neutral-900 tracking-tight font-sans leading-tight">
+                Explore All Products
               </h1>
 
-              <p className="mt-1.5 sm:mt-2 text-xs sm:text-[13.5px] text-[#64748B] leading-relaxed max-w-xl">
-                Every product is produced on factory-calibrated Heidelberg offset, HP
-                Indigo digital, and Roland roll-fed machinery. Configure dimensions,
-                GSM, materials, and finishing options to receive instant server-backed
-                pricing.
+              <p className="mt-1 text-xs sm:text-sm text-neutral-500 font-sans leading-relaxed max-w-xl">
+                Choose from our wide range of business cards, marketing flyers, boxes, banners, and custom gifts with instant pricing.
               </p>
             </div>
 
@@ -531,7 +557,7 @@ function ProductsCatalogueContent() {
           </aside>
 
           {/* ================= RIGHT COLUMN: PRODUCT CATALOGUE ================= */}
-          <main className="w-full min-w-0">
+          <main ref={catalogueTopRef} className="w-full min-w-0">
             {/* A. PRODUCT CATALOGUE TOOLBAR */}
             <div className="flex items-center justify-between gap-2 pb-2.5 mb-3.5 sm:mb-4.5 border-b border-[#E5E7EB]">
               {/* Category Title with Live Filtered Count */}
@@ -634,7 +660,7 @@ function ProductsCatalogueContent() {
             {/* D. PRODUCT GRID (2 COLUMNS ON MOBILE, 3-4 ON DESKTOP, MATCHING HOME PAGE CARD DESIGN) */}
             {!isLoading && sortedAndFilteredProducts.length > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4.5">
-                {sortedAndFilteredProducts.map((product) => {
+                {paginatedProducts.map((product) => {
                   const primaryImage =
                     product.images?.find((img) => img.isPrimary) ||
                     product.images?.[0];
@@ -659,6 +685,80 @@ function ProductsCatalogueContent() {
                     />
                   );
                 })}
+              </div>
+            )}
+
+            {/* E. PAGINATION (DISPLAYED WHEN PRODUCTS GO BEYOND 4 ROWS / 16 ITEMS) */}
+            {!isLoading && totalPages > 1 && (
+              <div className="pt-8 sm:pt-10 pb-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#E5E7EB] mt-8">
+                <div className="text-xs sm:text-sm text-neutral-500 font-medium text-center sm:text-left">
+                  Showing <strong className="text-neutral-900 font-semibold font-mono">{(currentPage - 1) * ITEMS_PER_PAGE + 1}</strong> to{' '}
+                  <strong className="text-neutral-900 font-semibold font-mono">
+                    {Math.min(currentPage * ITEMS_PER_PAGE, totalProducts)}
+                  </strong>{' '}
+                  of <strong className="text-neutral-900 font-semibold font-mono">{totalProducts}</strong> products
+                </div>
+
+                <div className="flex items-center gap-1.5 select-none">
+                  {/* Previous Button */}
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    disabled={currentPage <= 1}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-[8px] border border-neutral-200 bg-white text-xs sm:text-sm font-semibold text-neutral-700 hover:bg-neutral-50 hover:text-black disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs"
+                    aria-label="Previous Page"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span className="hidden xs:inline">Previous</span>
+                  </button>
+
+                  {/* Page Numbers */}
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: totalPages }, (_, idx) => idx + 1)
+                      .filter((page) => {
+                        if (totalPages <= 5) return true;
+                        if (page === 1 || page === totalPages) return true;
+                        return Math.abs(page - currentPage) <= 1;
+                      })
+                      .map((page, idx, arr) => {
+                        const prevPage = arr[idx - 1];
+                        const hasGap = prevPage && page - prevPage > 1;
+
+                        return (
+                          <React.Fragment key={page}>
+                            {hasGap && (
+                              <span className="px-1 text-neutral-400 text-xs">...</span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handlePageChange(page)}
+                              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-[8px] text-xs sm:text-sm font-bold flex items-center justify-center transition-colors cursor-pointer ${
+                                currentPage === page
+                                  ? 'bg-[#FFED00] text-black border border-neutral-300 shadow-xs'
+                                  : 'bg-white text-neutral-700 hover:bg-neutral-50 hover:text-black border border-neutral-200'
+                              }`}
+                              aria-label={`Page ${page}`}
+                              aria-current={currentPage === page ? 'page' : undefined}
+                            >
+                              {page}
+                            </button>
+                          </React.Fragment>
+                        );
+                      })}
+                  </div>
+
+                  {/* Next Button */}
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    disabled={currentPage >= totalPages}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-[8px] border border-neutral-200 bg-white text-xs sm:text-sm font-semibold text-neutral-700 hover:bg-neutral-50 hover:text-black disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs"
+                    aria-label="Next Page"
+                  >
+                    <span className="hidden xs:inline">Next</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             )}
           </main>

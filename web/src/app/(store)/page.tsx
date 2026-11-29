@@ -1,7 +1,6 @@
 import { HeroSection } from '@/components/home/HeroSection';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
-import { FeaturedProducts } from '@/components/home/FeaturedProducts';
-import { BestSellers } from '@/components/home/BestSellers';
+import { CategoryProductSections } from '@/components/home/CategoryProductSections';
 import { TrustFeaturesBar } from '@/components/home/TrustFeaturesBar';
 import { CustomerReviews } from '@/components/home/CustomerReviews';
 import { FAQSection } from '@/components/home/FAQSection';
@@ -45,16 +44,13 @@ export default async function HomePage() {
       {/* 3. Shop by Category (Horizontal Scrollable, 8 in a row) */}
       <CategoryShowcase />
 
-      {/* 4. Trending Products */}
-      <FeaturedProducts />
+      {/* 4. Products by Main Backend Categories (5.5 cards in frame, horizontally scrollable) */}
+      <CategoryProductSections />
 
-      {/* 5. Best Sellers */}
-      <BestSellers />
-
-      {/* 6. Customer Reviews (Google Reviews Carousel - Auto-scroll 5s) */}
+      {/* 5. Customer Reviews (Google Reviews Carousel - Auto-scroll 5s) */}
       <CustomerReviews />
 
-      {/* 7. Frequently Asked Questions (FAQ Section) */}
+      {/* 6. Frequently Asked Questions (FAQ Section) */}
       <FAQSection />
     </div>
   );

@@ -715,6 +715,13 @@ export class ArtworkService {
             changedBy: { select: { id: true, fullName: true, role: true } },
           },
         },
+        qcChecklists: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
+        jobCards: {
+          select: { id: true, status: true, currentStation: true },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -877,46 +884,68 @@ export class ArtworkService {
         approvedArtworkVersion?.prepressNotes ||
         null;
 
-      // Extract OE revision directives ONLY if this job was genuinely returned for corrections from review/production
+      // Extract OE revision directives if this job was returned for corrections from review/production or flagged for QC rework
+      const latestQc = (o as any).qcChecklists?.[0] || null;
+      const qcDefectsList = Array.isArray(latestQc?.defects) ? latestQc.defects : [];
+      const hasQcDefect = Boolean(
+        latestQc?.outcome === 'FAIL' ||
+        qcDefectsList.length > 0 ||
+        (o as any).jobCards?.some((j: any) => j.status === 'FAILED_REWORK' || j.currentStation === 'REWORK') ||
+        o.items?.some((it: any) => it.jobCards?.some((j: any) => j.status === 'FAILED_REWORK' || j.currentStation === 'REWORK')) ||
+        o.internalNotes?.toLowerCase().includes('rework') ||
+        o.internalNotes?.toLowerCase().includes('defect')
+      );
+
       const isActualRevisionReturn = Boolean(
-        allItemVersions.length > 0 &&
-        (
-          activeDesignAssignment?.reason?.startsWith('OE Revision Directives:') ||
-          o.statusHistory?.some(
-            (h) =>
-              h.toStatus === OrderStatus.DESIGN_REQUIRED &&
-              (h.fromStatus === OrderStatus.ARTWORK_REVIEW ||
-                h.fromStatus === OrderStatus.PRODUCTION_QUEUE ||
-                h.fromStatus === OrderStatus.ARTWORK_APPROVED) &&
-              (h.reason?.toLowerCase().includes('return') ||
-                h.reason?.toLowerCase().includes('correction') ||
-                h.reason?.includes('Directives:')),
-          )
+        activeDesignAssignment?.reason?.startsWith('OE Revision Directives:') ||
+        activeDesignAssignment?.reason?.toLowerCase().includes('rework') ||
+        activeDesignAssignment?.reason?.toLowerCase().includes('defect') ||
+        activeDesignAssignment?.reason?.toLowerCase().includes('correction') ||
+        activeDesignAssignment?.reason?.toLowerCase().includes('revision') ||
+        hasQcDefect ||
+        o.statusHistory?.some(
+          (h) =>
+            h.reason?.toLowerCase().includes('return') ||
+            h.reason?.toLowerCase().includes('correction') ||
+            h.reason?.toLowerCase().includes('rework') ||
+            h.reason?.toLowerCase().includes('defect') ||
+            h.reason?.includes('Directives:'),
         )
       );
 
       const latestReturnEntry = isActualRevisionReturn
         ? o.statusHistory?.find(
             (h) =>
-              h.toStatus === OrderStatus.DESIGN_REQUIRED &&
-              (h.fromStatus === OrderStatus.ARTWORK_REVIEW ||
-                h.fromStatus === OrderStatus.PRODUCTION_QUEUE ||
-                h.fromStatus === OrderStatus.ARTWORK_APPROVED) &&
-              (h.reason?.toLowerCase().includes('return') ||
-                h.reason?.toLowerCase().includes('correction') ||
-                h.reason?.includes('Directives:')),
+              h.reason?.toLowerCase().includes('return') ||
+              h.reason?.toLowerCase().includes('correction') ||
+              h.reason?.toLowerCase().includes('rework') ||
+              h.reason?.toLowerCase().includes('defect') ||
+              h.reason?.includes('Directives:'),
           )
         : null;
 
-      const revisionDirectives = isActualRevisionReturn
-        ? (activeDesignAssignment?.reason?.startsWith('OE Revision Directives:')
-            ? activeDesignAssignment.reason.replace(/^OE Revision Directives:\s*/i, '').trim()
-            : latestReturnEntry?.notes ||
-              (latestReturnEntry?.reason?.includes('Directives:')
-                ? latestReturnEntry.reason.split('Directives:')[1]?.trim()
-                : null) ||
-              null)
-        : null;
+      let revisionDirectives: string | null = null;
+      if (isActualRevisionReturn) {
+        if (activeDesignAssignment?.reason?.startsWith('OE Revision Directives:')) {
+          revisionDirectives = activeDesignAssignment.reason.replace(/^OE Revision Directives:\s*/i, '').trim();
+        } else if (activeDesignAssignment?.reason && !activeDesignAssignment.reason.toLowerCase().includes('prepress designer assignment by operations coordinator')) {
+          revisionDirectives = activeDesignAssignment.reason.trim();
+        } else if (latestReturnEntry?.notes) {
+          revisionDirectives = latestReturnEntry.notes.trim();
+        } else if (latestReturnEntry?.reason?.includes('Directives:')) {
+          revisionDirectives = latestReturnEntry.reason.split('Directives:')[1]?.trim();
+        } else if (latestReturnEntry?.reason) {
+          revisionDirectives = latestReturnEntry.reason.trim();
+        } else if (latestQc?.notes) {
+          revisionDirectives = latestQc.notes.trim();
+        } else if (qcDefectsList.length > 0) {
+          revisionDirectives = `Defects flagged in QC inspection: ${qcDefectsList.join(', ')}`;
+        } else if (o.internalNotes) {
+          revisionDirectives = o.internalNotes.trim();
+        } else {
+          revisionDirectives = 'QC Rework & Artwork Corrections Required';
+        }
+      }
 
       const returnedBy = isActualRevisionReturn ? (latestReturnEntry?.changedBy?.fullName || null) : null;
       const returnedAt = isActualRevisionReturn ? (latestReturnEntry?.createdAt || null) : null;
@@ -996,6 +1025,9 @@ export class ArtworkService {
         passedByDesigner,
         passedPrepressNotes,
         revisionDirectives,
+        isRework: isActualRevisionReturn,
+        hasQcDefect: isActualRevisionReturn || hasQcDefect,
+        qcDefectReason: revisionDirectives,
         returnedBy,
         returnedAt,
         statusHistory: o.statusHistory?.map((h) => ({

@@ -38,12 +38,12 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       const coreAccounts: Array<{
         email: string;
         fullName: string;
-        role: UserRole;
-        department: Department;
+        role: any;
+        department: any;
       }> = [
         { email: 'admin@printbazzar.com', fullName: 'Vikram Mehta (Operations Director)', role: UserRole.ADMIN_MANAGER, department: Department.MANAGEMENT },
         { email: 'operations@printbazzar.com', fullName: 'Karthik Rajan (Operational Manager)', role: UserRole.OPERATIONAL_MANAGER, department: Department.OPERATIONS },
-        { email: 'prodhead@printbazzar.com', fullName: 'Rajesh Sharma (Production Head)', role: UserRole.PRODUCTION_HEAD, department: Department.PRODUCTION },
+        { email: 'prodhead@printbazzar.com', fullName: 'Rajesh Sharma (Production Head)', role: (UserRole.PRODUCTION_HEAD || 'PRODUCTION_HEAD') as any, department: Department.PRODUCTION },
         { email: 'operator@printbazzar.com', fullName: 'Manoj Kumar (Chief Print Operator)', role: UserRole.PRODUCTION_OPERATOR, department: Department.PRODUCTION },
         { email: 'prepress@printbazzar.com', fullName: 'Rahul Verma (Lead Prepress Engineer)', role: UserRole.DESIGNER_PREPRESS, department: Department.DESIGN_PREPRESS },
         { email: 'finalqc@printbazzar.com', fullName: 'Suresh Patil (Final QC Inspector)', role: UserRole.FINAL_QC_INSPECTOR, department: Department.QUALITY_ASSURANCE },
@@ -61,8 +61,8 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
               email: acc.email,
               fullName: acc.fullName,
               passwordHash: defaultPasswordHash,
-              role: acc.role,
-              department: acc.department,
+              role: acc.role as any,
+              department: acc.department as any,
               isActive: true,
             },
           });

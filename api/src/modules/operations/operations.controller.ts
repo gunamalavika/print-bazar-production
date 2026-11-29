@@ -184,6 +184,13 @@ export class OperationsController {
     return this.operationsService.getEligibleProductionOperators();
   }
 
+  @Get('assignees/production-heads')
+  @Roles(UserRole.OPERATIONAL_MANAGER, UserRole.ADMIN_MANAGER, UserRole.PRODUCTION_HEAD)
+  @ApiOperation({ summary: 'List eligible production heads for assignment with workload info' })
+  async getProductionHeads() {
+    return this.operationsService.getEligibleProductionHeads();
+  }
+
   // ─── Operational Readiness & Production Release ───────────────────────
 
   @Get('orders/:id/readiness')

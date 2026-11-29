@@ -423,9 +423,20 @@ export default function ArtworkPrepressPage() {
     return Boolean(o.isPassedToProduction);
   };
 
+  const isRevisionNeeded = (o?: DesignQueueItem | null) => {
+    if (!o) return false;
+    return Boolean(
+      o.revisionDirectives ||
+      (o as any).isRework ||
+      (o as any).hasQcDefect ||
+      (o as any).hasQcDefects
+    );
+  };
+
   const isAwaitingOE = (o?: DesignQueueItem | null) => {
     if (!o) return false;
     if (isPassedOrder(o)) return false;
+    if (isRevisionNeeded(o)) return false;
     const status = String(o.currentStatus || (o as any).status || '').toUpperCase();
     if (status === 'CUSTOMER_APPROVAL_REQUIRED' || status === 'ARTWORK_REVIEW') {
       return true;
@@ -434,11 +445,6 @@ export default function ArtworkPrepressPage() {
     const allVersions = o.allArtworkVersions || [];
     const hasCandidateVersions = itemVersions.length > 0 || allVersions.length > 0 || Boolean(o.latestArtworkVersion);
     return hasCandidateVersions && status !== 'DESIGN_REQUIRED';
-  };
-
-  const isRevisionNeeded = (o?: DesignQueueItem | null) => {
-    if (!o) return false;
-    return Boolean(o.revisionDirectives);
   };
 
   const isNeedsDesign = (o?: DesignQueueItem | null) => {
@@ -876,17 +882,17 @@ export default function ArtworkPrepressPage() {
     sortBy !== 'NEWEST';
 
   return (
-    <div className="space-y-6 max-w-[1600px] mx-auto pb-12">
+    <div className="space-y-4 sm:space-y-6 max-w-[1600px] mx-auto px-3 sm:px-6 pb-12">
       {/* 1. Header Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          <div className="flex items-center gap-2 text-[12px] font-mono font-semibold text-slate-500 uppercase tracking-wider">
+          <div className="flex items-center gap-2 text-[11px] sm:text-[12px] font-mono font-semibold text-slate-500 uppercase tracking-wider flex-wrap">
             <span>PREPRESS & ARTWORK STUDIO</span>
             <span>•</span>
             <span className="text-slate-900 font-bold">ROUTE A & ROUTE B MANAGEMENT</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
-            Artwork & Assigned Works Console
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
+            Artwork &amp; Assigned Works Console
           </h1>
           <p className="text-xs md:text-sm text-slate-500 mt-0.5">
             View assigned design works, inspect customer design requirements, and upload final print-ready artworks directly to Production.
@@ -894,10 +900,10 @@ export default function ArtworkPrepressPage() {
         </div>
 
         {/* Tab & Kanban Navigation */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100 border border-slate-200 rounded-xl overflow-x-auto no-scrollbar shrink-0">
+        <div className="flex items-center gap-1.5 p-1 bg-slate-100 border border-slate-200 rounded-xl overflow-x-auto no-scrollbar w-full md:w-auto scroll-smooth shrink-0">
           <Link
             href="/prepress/kanban"
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-slate-950 hover:bg-white transition whitespace-nowrap shadow-2xs"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-slate-950 hover:bg-white transition whitespace-nowrap shrink-0 shadow-2xs"
           >
             <RiKanbanView2 className="h-4 w-4 text-amber-600" />
             <span>Kanban Board</span>
@@ -907,7 +913,7 @@ export default function ArtworkPrepressPage() {
               setActiveTab('DESIGN_STUDIO');
               setStatusFilter('ALL');
             }}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${activeTab === 'DESIGN_STUDIO'
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap shrink-0 ${activeTab === 'DESIGN_STUDIO'
               ? 'bg-amber-400 text-slate-950 shadow-xs border border-amber-500/30'
               : 'text-slate-600 hover:text-slate-900'
               }`}
@@ -920,7 +926,7 @@ export default function ArtworkPrepressPage() {
               setActiveTab('PASSED_TO_PRODUCTION');
               setStatusFilter('PASSED');
             }}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${activeTab === 'PASSED_TO_PRODUCTION'
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap shrink-0 ${activeTab === 'PASSED_TO_PRODUCTION'
               ? 'bg-emerald-600 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900'
               }`}
@@ -930,7 +936,7 @@ export default function ArtworkPrepressPage() {
           </button>
           <button
             onClick={() => setActiveTab('PREFLIGHT')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${activeTab === 'PREFLIGHT'
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap shrink-0 ${activeTab === 'PREFLIGHT'
               ? 'bg-slate-900 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900'
               }`}
@@ -968,28 +974,28 @@ export default function ArtworkPrepressPage() {
 
       {/* TAB 1 & 2: ASSIGNED WORKS CONSOLE */}
       {(activeTab === 'DESIGN_STUDIO' || activeTab === 'PASSED_TO_PRODUCTION') && (
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           {/* Top Metric Cards Strip (Clickable KPI Filter Cards) */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
             {/* Card 1: All Assigned Works */}
             <div
               onClick={() => {
                 setActiveTab('DESIGN_STUDIO');
                 setStatusFilter('ALL');
               }}
-              className={`p-4 rounded-xl border transition-all cursor-pointer select-none ${statusFilter === 'ALL' && activeTab === 'DESIGN_STUDIO'
+              className={`p-3 sm:p-4 rounded-xl border transition-all cursor-pointer select-none ${statusFilter === 'ALL' && activeTab === 'DESIGN_STUDIO'
                 ? 'bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-slate-900/20'
                 : 'bg-white text-slate-800 border-slate-200 hover:border-slate-300 hover:shadow-xs'
                 }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-80">
+                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider opacity-80">
                   ALL WORKS
                 </span>
-                <Layers className="h-4 w-4 opacity-70" />
+                <Layers className="h-4 w-4 opacity-70 shrink-0" />
               </div>
-              <div className="text-2xl font-black mt-2 font-mono">{designQueue.length}</div>
-              <p className="text-[11px] opacity-70 mt-0.5 truncate">Total design &amp; prepress jobs</p>
+              <div className="text-xl sm:text-2xl font-black mt-1.5 sm:mt-2 font-mono">{designQueue.length}</div>
+              <p className="text-[10px] sm:text-[11px] opacity-70 mt-0.5 truncate">Total design &amp; prepress jobs</p>
             </div>
 
             {/* Card 2: Needs Design */}
@@ -998,19 +1004,19 @@ export default function ArtworkPrepressPage() {
                 setActiveTab('DESIGN_STUDIO');
                 setStatusFilter('ACTIVE');
               }}
-              className={`p-4 rounded-xl border transition-all cursor-pointer select-none ${statusFilter === 'ACTIVE' && activeTab === 'DESIGN_STUDIO'
+              className={`p-3 sm:p-4 rounded-xl border transition-all cursor-pointer select-none ${statusFilter === 'ACTIVE' && activeTab === 'DESIGN_STUDIO'
                 ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-md ring-2 ring-amber-400/30'
                 : 'bg-amber-50/60 text-amber-950 border-amber-200 hover:border-amber-300 hover:shadow-xs'
                 }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-90">
+                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider opacity-90">
                   NEEDS DESIGN
                 </span>
-                <Paintbrush className="h-4 w-4 text-amber-700" />
+                <Paintbrush className="h-4 w-4 text-amber-700 shrink-0" />
               </div>
-              <div className="text-2xl font-black mt-2 font-mono text-amber-950">{activeOrders.length}</div>
-              <p className="text-[11px] text-amber-800/80 mt-0.5 truncate">Ready for prepress design work</p>
+              <div className="text-xl sm:text-2xl font-black mt-1.5 sm:mt-2 font-mono text-amber-950">{activeOrders.length}</div>
+              <p className="text-[10px] sm:text-[11px] text-amber-800/80 mt-0.5 truncate">Ready for prepress design work</p>
             </div>
 
             {/* Card 3: Revision Directives */}
@@ -1019,19 +1025,19 @@ export default function ArtworkPrepressPage() {
                 setActiveTab('DESIGN_STUDIO');
                 setStatusFilter('REVISION_NEEDED');
               }}
-              className={`p-4 rounded-xl border transition-all cursor-pointer select-none ${statusFilter === 'REVISION_NEEDED' && activeTab === 'DESIGN_STUDIO'
+              className={`p-3 sm:p-4 rounded-xl border transition-all cursor-pointer select-none ${statusFilter === 'REVISION_NEEDED' && activeTab === 'DESIGN_STUDIO'
                 ? 'bg-rose-600 text-white border-rose-700 shadow-md ring-2 ring-rose-600/30'
                 : 'bg-rose-50/60 text-rose-950 border-rose-200 hover:border-rose-300 hover:shadow-xs'
                 }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-90">
+                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider opacity-90">
                   REVISIONS NEEDED
                 </span>
-                <AlertTriangle className="h-4 w-4 text-rose-600" />
+                <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
               </div>
-              <div className="text-2xl font-black mt-2 font-mono text-rose-700">{revisionNeededOrders.length}</div>
-              <p className="text-[11px] text-rose-800/80 mt-0.5 truncate">Returned by OE Coordinator</p>
+              <div className="text-xl sm:text-2xl font-black mt-1.5 sm:mt-2 font-mono text-rose-700">{revisionNeededOrders.length}</div>
+              <p className="text-[10px] sm:text-[11px] text-rose-800/80 mt-0.5 truncate">Returned by OE Coordinator</p>
             </div>
 
             {/* Card 4: Waiting for Approval */}
@@ -1040,21 +1046,21 @@ export default function ArtworkPrepressPage() {
                 setActiveTab('DESIGN_STUDIO');
                 setStatusFilter('NEEDS_OE_CONFIRMATION');
               }}
-              className={`p-4 rounded-xl border transition-all cursor-pointer select-none ${statusFilter === 'NEEDS_OE_CONFIRMATION' && activeTab === 'DESIGN_STUDIO'
+              className={`p-3 sm:p-4 rounded-xl border transition-all cursor-pointer select-none ${statusFilter === 'NEEDS_OE_CONFIRMATION' && activeTab === 'DESIGN_STUDIO'
                 ? 'bg-blue-600 text-white border-blue-700 shadow-md ring-2 ring-blue-600/30'
                 : 'bg-blue-50/60 text-blue-950 border-blue-200 hover:border-blue-300 hover:shadow-xs'
                 }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-90">
+                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider opacity-90">
                   WAITING FOR APPROVAL
                 </span>
-                <Clock className="h-4 w-4 text-blue-600" />
+                <Clock className="h-4 w-4 text-blue-600 shrink-0" />
               </div>
-              <div className="text-2xl font-black mt-2 font-mono text-blue-700">
+              <div className="text-xl sm:text-2xl font-black mt-1.5 sm:mt-2 font-mono text-blue-700">
                 {needsConfirmationOrders.length}
               </div>
-              <p className="text-[11px] text-blue-800/80 mt-0.5 truncate">Proof sign-off & customer review</p>
+              <p className="text-[10px] sm:text-[11px] text-blue-800/80 mt-0.5 truncate">Proof sign-off &amp; customer review</p>
             </div>
 
             {/* Card 5: In Production */}
@@ -1063,27 +1069,27 @@ export default function ArtworkPrepressPage() {
                 setActiveTab('PASSED_TO_PRODUCTION');
                 setStatusFilter('PASSED');
               }}
-              className={`p-4 rounded-xl border transition-all cursor-pointer select-none col-span-2 sm:col-span-1 ${activeTab === 'PASSED_TO_PRODUCTION' || statusFilter === 'PASSED'
+              className={`p-3 sm:p-4 rounded-xl border transition-all cursor-pointer select-none col-span-2 sm:col-span-1 ${activeTab === 'PASSED_TO_PRODUCTION' || statusFilter === 'PASSED'
                 ? 'bg-emerald-600 text-white border-emerald-700 shadow-md ring-2 ring-emerald-600/30'
                 : 'bg-emerald-50/60 text-emerald-950 border-emerald-200 hover:border-emerald-300 hover:shadow-xs'
                 }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-90">
+                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider opacity-90">
                   IN PRODUCTION
                 </span>
-                <CheckCircle className="h-4 w-4 text-emerald-600" />
+                <CheckCircle className="h-4 w-4 text-emerald-600 shrink-0" />
               </div>
-              <div className="text-2xl font-black mt-2 font-mono text-emerald-700">{passedOrders.length}</div>
-              <p className="text-[11px] text-emerald-800/80 mt-0.5 truncate">Released to shop-floor queue</p>
+              <div className="text-xl sm:text-2xl font-black mt-1.5 sm:mt-2 font-mono text-emerald-700">{passedOrders.length}</div>
+              <p className="text-[10px] sm:text-[11px] text-emerald-800/80 mt-0.5 truncate">Released to shop-floor queue</p>
             </div>
           </div>
 
           {/* Filter Toolbar */}
-          <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-3">
+          <div className="p-3 sm:p-4 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-3">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               {/* Search Bar */}
-              <div className="relative flex-1 max-w-lg">
+              <div className="relative flex-1 max-w-full md:max-w-lg">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <input
                   type="text"
@@ -1105,12 +1111,12 @@ export default function ArtworkPrepressPage() {
               {/* Filters & Actions Controls */}
               <div className="flex items-center flex-wrap gap-2">
                 {/* Scope selector */}
-                <div className="flex items-center gap-1.5 text-xs font-semibold">
+                <div className="flex items-center gap-1.5 text-xs font-semibold flex-1 sm:flex-initial">
                   <span className="text-slate-500 font-mono text-[11px] uppercase hidden sm:inline">Scope:</span>
                   <select
                     value={scopeFilter}
                     onChange={(e) => setScopeFilter(e.target.value as any)}
-                    className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                    className="w-full sm:w-auto text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
                   >
                     <option value="ALL">All Studio Works</option>
                     <option value="MINE">My Assigned Works</option>
@@ -1122,7 +1128,7 @@ export default function ArtworkPrepressPage() {
                 <select
                   value={priorityFilter}
                   onChange={(e) => setPriorityFilter(e.target.value as any)}
-                  className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  className="flex-1 sm:flex-initial text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
                 >
                   <option value="ALL">All Priorities</option>
                   <option value="URGENT">🔥 Urgent</option>
@@ -1134,7 +1140,7 @@ export default function ArtworkPrepressPage() {
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
-                  className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  className="flex-1 sm:flex-initial text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
                 >
                   <option value="NEWEST">Newest First</option>
                   <option value="OLDEST">Oldest First</option>
@@ -1142,7 +1148,7 @@ export default function ArtworkPrepressPage() {
                 </select>
 
                 {/* Layout view toggle */}
-                <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0">
                   <button
                     type="button"
                     onClick={() => setViewLayout('GRID')}
@@ -1166,7 +1172,7 @@ export default function ArtworkPrepressPage() {
                 {/* Refresh */}
                 <button
                   onClick={fetchDesignQueue}
-                  className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg border border-slate-200 transition"
+                  className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg border border-slate-200 transition shrink-0"
                   title="Refresh Queue"
                 >
                   <RefreshCw className={`h-4 w-4 ${isLoadingQueue ? 'animate-spin' : ''}`} />
@@ -1176,7 +1182,7 @@ export default function ArtworkPrepressPage() {
                 {isAnyFilterActive && (
                   <button
                     onClick={resetAllFilters}
-                    className="text-[11px] font-bold text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 border border-dashed border-slate-300 transition flex items-center gap-1"
+                    className="text-[11px] font-bold text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 border border-dashed border-slate-300 transition flex items-center gap-1 shrink-0"
                   >
                     <X className="h-3.5 w-3.5" />
                     <span>Reset</span>
@@ -1186,11 +1192,11 @@ export default function ArtworkPrepressPage() {
             </div>
 
             {/* Quick Status Pill Bar */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 text-xs">
-              <span className="text-slate-400 font-mono text-[11px] uppercase mr-1">Status:</span>
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 text-xs w-full scroll-smooth">
+              <span className="text-slate-400 font-mono text-[11px] uppercase mr-1 shrink-0">Status:</span>
               <button
                 onClick={() => setStatusFilter('ALL')}
-                className={`px-2.5 py-1 rounded-full font-semibold transition ${statusFilter === 'ALL'
+                className={`px-3 py-1.5 rounded-full font-semibold transition shrink-0 whitespace-nowrap ${statusFilter === 'ALL'
                   ? 'bg-slate-900 text-white shadow-2xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
@@ -1199,7 +1205,7 @@ export default function ArtworkPrepressPage() {
               </button>
               <button
                 onClick={() => setStatusFilter('ACTIVE')}
-                className={`px-2.5 py-1 rounded-full font-semibold transition ${statusFilter === 'ACTIVE'
+                className={`px-3 py-1.5 rounded-full font-semibold transition shrink-0 whitespace-nowrap ${statusFilter === 'ACTIVE'
                   ? 'bg-amber-400 text-slate-950 shadow-2xs'
                   : 'bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100'
                   }`}
@@ -1208,7 +1214,7 @@ export default function ArtworkPrepressPage() {
               </button>
               <button
                 onClick={() => setStatusFilter('REVISION_NEEDED')}
-                className={`px-2.5 py-1 rounded-full font-semibold transition ${statusFilter === 'REVISION_NEEDED'
+                className={`px-3 py-1.5 rounded-full font-semibold transition shrink-0 whitespace-nowrap ${statusFilter === 'REVISION_NEEDED'
                   ? 'bg-rose-600 text-white shadow-2xs'
                   : 'bg-rose-50 text-rose-900 border border-rose-200 hover:bg-rose-100'
                   }`}
@@ -1217,7 +1223,7 @@ export default function ArtworkPrepressPage() {
               </button>
               <button
                 onClick={() => setStatusFilter('NEEDS_OE_CONFIRMATION')}
-                className={`px-2.5 py-1 rounded-full font-semibold transition ${statusFilter === 'NEEDS_OE_CONFIRMATION'
+                className={`px-3 py-1.5 rounded-full font-semibold transition shrink-0 whitespace-nowrap ${statusFilter === 'NEEDS_OE_CONFIRMATION'
                   ? 'bg-blue-600 text-white shadow-2xs'
                   : 'bg-blue-50 text-blue-900 border border-blue-200 hover:bg-blue-100'
                   }`}
@@ -1226,7 +1232,7 @@ export default function ArtworkPrepressPage() {
               </button>
               <button
                 onClick={() => setStatusFilter('PASSED')}
-                className={`px-2.5 py-1 rounded-full font-semibold transition ${statusFilter === 'PASSED'
+                className={`px-3 py-1.5 rounded-full font-semibold transition shrink-0 whitespace-nowrap ${statusFilter === 'PASSED'
                   ? 'bg-emerald-600 text-white shadow-2xs'
                   : 'bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100'
                   }`}
@@ -1638,9 +1644,9 @@ export default function ArtworkPrepressPage() {
                     className={`p-4 cursor-pointer transition-colors ${isSelected ? 'bg-amber-50/60 border-l-4 border-l-amber-400' : 'hover:bg-slate-50'
                       }`}
                   >
-                    <div className="flex items-start justify-between">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-mono font-bold text-sm text-slate-900">
                             #{job.orderId}
                           </span>
@@ -1662,7 +1668,7 @@ export default function ArtworkPrepressPage() {
                         </p>
                       </div>
 
-                      <div className="text-right">
+                      <div className="sm:text-right shrink-0">
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${job.bleedStatus === 'PASS'
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
@@ -1777,17 +1783,17 @@ export default function ArtworkPrepressPage() {
       {/* 2. COMPREHENSIVE DESIGN WORK & INSPECTION MODAL (View Card Modal) */}
       {/* ========================================================================= */}
       {isDetailModalOpen && inspectedOrder && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-6xl xl:max-w-7xl w-full max-h-[94vh] flex flex-col shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-150 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5 overflow-y-auto">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-6xl xl:max-w-7xl w-full max-h-[96vh] sm:max-h-[94vh] flex flex-col shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-150 overflow-hidden">
             {/* Modal Header */}
-            <div className="p-5 border-b border-slate-200 bg-slate-50/80 flex items-start justify-between gap-3 shrink-0">
+            <div className="p-3.5 sm:p-5 border-b border-slate-200 bg-slate-50/80 flex items-start justify-between gap-3 shrink-0">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-mono font-bold text-amber-600 uppercase tracking-wider">
                     DESIGN WORKBENCH
                   </span>
                   <span className="text-slate-300">•</span>
-                  <span className="font-mono font-black text-lg text-slate-950">
+                  <span className="font-mono font-black text-base sm:text-lg text-slate-950">
                     Order #{inspectedOrder.orderNumber}
                   </span>
                   {isRevisionNeeded(inspectedOrder) ? (
@@ -1813,7 +1819,7 @@ export default function ArtworkPrepressPage() {
                 </div>
 
                 {/* Customer Details Strip */}
-                <div className="flex items-center gap-3 mt-1.5 flex-wrap text-xs text-slate-600">
+                <div className="flex items-center gap-2 sm:gap-3 mt-1.5 flex-wrap text-xs text-slate-600">
                   <span className="font-bold text-slate-900">
                     {inspectedOrder.customer?.fullName || inspectedOrder.customerName || 'Customer'}
                   </span>
@@ -1830,7 +1836,7 @@ export default function ArtworkPrepressPage() {
 
                   {/* Customer Call & WhatsApp Quick Buttons */}
                   {inspectedOrder.customer?.phone && (
-                    <div className="flex items-center gap-1.5 ml-2">
+                    <div className="flex items-center gap-1.5 sm:ml-2 flex-wrap">
                       <span className="font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                         {inspectedOrder.customer.phone}
                       </span>
@@ -1863,18 +1869,19 @@ export default function ArtworkPrepressPage() {
                   <button
                     type="button"
                     onClick={() => setShowReturnModal(true)}
-                    className="flex items-center gap-1 text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-800 px-3 py-1.5 rounded-lg border border-rose-300 transition cursor-pointer"
+                    className="flex items-center gap-1 text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-800 px-2.5 sm:px-3 py-1.5 rounded-lg border border-rose-300 transition cursor-pointer"
                     title="Return to Designer with Directives"
                   >
                     <RotateCcw className="h-3 w-3 text-rose-600" />
-                    <span>Return for Corrections</span>
+                    <span className="hidden sm:inline">Return for Corrections</span>
+                    <span className="sm:hidden">Return</span>
                   </button>
                 )}
                 {!inspectedOrder.assignedDesignerId && !isPassedOrder(inspectedOrder) && (
                   <button
                     type="button"
                     onClick={() => handleClaimJob(inspectedOrder.id || (inspectedOrder as any).orderId)}
-                    className="flex items-center gap-1 text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 py-1.5 rounded-lg border border-amber-300 transition"
+                    className="flex items-center gap-1 text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 sm:px-3 py-1.5 rounded-lg border border-amber-300 transition"
                   >
                     <UserCheck className="h-3.5 w-3.5" />
                     <span>Claim Work</span>
@@ -1891,7 +1898,7 @@ export default function ArtworkPrepressPage() {
             </div>
 
             {/* Modal Body (Scrollable with Responsive 2-Column Grid on Large Screens) */}
-            <div className="p-6 overflow-y-auto max-h-[calc(94vh-120px)]">
+            <div className="p-3.5 sm:p-6 overflow-y-auto max-h-[calc(96vh-90px)] sm:max-h-[calc(94vh-120px)]">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Left Column (7 cols): Requirements, Specs, Assets, Personalization */}
                 <div className="lg:col-span-7 space-y-5">
@@ -2640,8 +2647,8 @@ export default function ArtworkPrepressPage() {
       {/* 3. RETURN TO DESIGNER MODAL (For Operations Coordinator / OE) */}
       {/* ========================================================================= */}
       {showReturnModal && inspectedOrder && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="h-9 w-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shadow-xs">
@@ -2701,12 +2708,12 @@ export default function ArtworkPrepressPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-2 sm:gap-2.5 pt-3 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setShowReturnModal(false)}
                 disabled={isReturningToDesigner}
-                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer text-center"
               >
                 Cancel
               </button>
@@ -2714,7 +2721,7 @@ export default function ArtworkPrepressPage() {
                 type="button"
                 onClick={handleReturnToDesigner}
                 disabled={isReturningToDesigner || !returnFeedback.trim()}
-                className="px-4 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 disabled:bg-rose-300 text-white rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+                className="w-full sm:w-auto px-4 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 disabled:bg-rose-300 text-white rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
               >
                 {isReturningToDesigner ? (
                   <>

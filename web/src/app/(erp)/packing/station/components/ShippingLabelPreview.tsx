@@ -121,7 +121,7 @@ export function ShippingLabelPreview({
             {job.customer?.fullName || 'Customer'}
           </strong>
           {addr ? (
-            <div className="text-slate-800 text-[10.5px] space-y-0.5">
+            <div className="text-slate-800 text-[10.5px] space-y-0.5 break-words">
               <div>{addr.addressLine1}</div>
               {addr.addressLine2 && <div>{addr.addressLine2}</div>}
               <div className="font-bold text-slate-950">
@@ -133,7 +133,7 @@ export function ShippingLabelPreview({
                 </div>
               )}
               {job.customer?.email && (
-                <div className="font-mono text-slate-600 text-[9.5px]">
+                <div className="font-mono text-slate-600 text-[9.5px] break-all">
                   EMAIL: {job.customer.email}
                 </div>
               )}
@@ -150,8 +150,8 @@ export function ShippingLabelPreview({
           <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider block">
             PACKAGE CONTENTS & ORDER DETAILS:
           </span>
-          <div className="flex justify-between items-center font-bold text-slate-900">
-            <span className="truncate max-w-[200px]">
+          <div className="flex justify-between items-center font-bold text-slate-900 gap-2">
+            <span className="truncate max-w-[170px] sm:max-w-[220px]">
               {item?.productName || 'Custom Print Job'}
             </span>
             <span className="text-slate-600 shrink-0">

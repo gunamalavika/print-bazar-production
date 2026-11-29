@@ -53,34 +53,34 @@ export function PackedCartonsTable({
           </span>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-[11px]">
+        <div className="overflow-x-auto no-scrollbar">
+          <table className="w-full text-left text-[11px] whitespace-nowrap">
             <thead>
               <tr className="border-b border-slate-200 text-slate-400 text-[10px] font-bold uppercase font-mono">
-                <th className="pb-2">#</th>
-                <th className="pb-2">Carton</th>
-                <th className="pb-2">Dim (L×W×H)</th>
-                <th className="pb-2">Weight</th>
-                <th className="pb-2">Label</th>
+                <th className="pb-2 pr-2">#</th>
+                <th className="pb-2 pr-2">Carton</th>
+                <th className="pb-2 pr-2">Dim (L×W×H)</th>
+                <th className="pb-2 pr-2">Weight</th>
+                <th className="pb-2 pr-2">Label</th>
                 {!isCompleted && <th className="pb-2 text-right">Action</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
               {cartons.map((c) => (
                 <tr key={c.id} className="hover:bg-slate-50/80 transition">
-                  <td className="py-2.5 font-mono font-bold text-slate-900">
+                  <td className="py-2.5 pr-2 font-mono font-bold text-slate-900">
                     {c.sequenceNumber}
                   </td>
-                  <td className="py-2.5">
+                  <td className="py-2.5 pr-2">
                     <span className="font-mono text-slate-900 font-bold block">{c.cartonType}</span>
                   </td>
-                  <td className="py-2.5 font-mono text-slate-600">
+                  <td className="py-2.5 pr-2 font-mono text-slate-600">
                     {c.lengthCm}×{c.widthCm}×{c.heightCm} cm
                   </td>
-                  <td className="py-2.5 font-mono font-bold text-slate-900">
+                  <td className="py-2.5 pr-2 font-mono font-bold text-slate-900">
                     {c.grossWeightKg.toFixed(2)} KG
                   </td>
-                  <td className="py-2.5">
+                  <td className="py-2.5 pr-2">
                     <button
                       type="button"
                       onClick={onOpenPrintModal}

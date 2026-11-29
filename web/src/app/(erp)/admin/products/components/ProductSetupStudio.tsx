@@ -97,6 +97,7 @@ export function ProductSetupStudio({
   const [maxQuantity, setMaxQuantity] = useState<number>(initialProduct?.maxQuantity || 100000);
   const [productionDays, setProductionDays] = useState<number>(initialProduct?.productionDays || 2);
   const [description, setDescription] = useState(initialProduct?.description || '');
+  const [designGuidelines, setDesignGuidelines] = useState(initialProduct?.designGuidelines || '');
   const [keyPoints, setKeyPoints] = useState<string[]>(initialProduct?.keyPoints || []);
   const [defaultSize, setDefaultSize] = useState(initialProduct?.defaultSize || '');
   const [isFeatured, setIsFeatured] = useState(initialProduct?.isFeatured || false);
@@ -301,6 +302,7 @@ export function ProductSetupStudio({
       maxQuantity: Number(maxQuantity) || 100000,
       productionDays: Number(productionDays) || 2,
       description: description.trim(),
+      designGuidelines: designGuidelines.trim() || undefined,
       keyPoints: keyPoints.map((kp) => kp.trim()).filter(Boolean),
       defaultSize: defaultSize.trim() || undefined,
       isFeatured,
@@ -439,42 +441,42 @@ export function ProductSetupStudio({
     }
   };
 
-  const TABS: { id: StudioTab; label: string; number: number }[] = [
-    { id: 'BASICS', label: '1. Basic Details', number: 1 },
-    { id: 'OPTIONS', label: '2. Groups & Choices', number: 2 },
-    { id: 'RULES', label: '3. Option Dependencies & Rules', number: 3 },
-    { id: 'ARTWORK', label: '4. Artwork Upload & Design Matrix', number: 4 },
-    { id: 'PRICING', label: '5. Pricing', number: 5 },
-    { id: 'REVIEW', label: '6. Review & Publish', number: 6 },
+  const TABS: { id: StudioTab; shortLabel: string; label: string; number: number }[] = [
+    { id: 'BASICS', shortLabel: '1. Basics', label: '1. Basic Details', number: 1 },
+    { id: 'OPTIONS', shortLabel: '2. Options', label: '2. Groups & Choices', number: 2 },
+    { id: 'RULES', shortLabel: '3. Rules', label: '3. Option Dependencies & Rules', number: 3 },
+    { id: 'ARTWORK', shortLabel: '4. Artwork', label: '4. Artwork Upload & Design Matrix', number: 4 },
+    { id: 'PRICING', shortLabel: '5. Pricing', label: '5. Pricing Matrix', number: 5 },
+    { id: 'REVIEW', shortLabel: '6. Review', label: '6. Review & Publish', number: 6 },
   ];
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-4 sm:space-y-6">
       {/* Full-Width Header Bar */}
-      <div className="bg-white border border-slate-200/90 rounded-xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
+      <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-3 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
             <button
               type="button"
               onClick={handleCancelClick}
-              className="p-1 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition"
+              className="p-1.5 -ml-1 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition shrink-0 cursor-pointer"
               title="Return to Catalogue"
             >
               <RiArrowLeftLine className="w-5 h-5" />
             </button>
 
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-base sm:text-xl md:text-2xl font-bold text-slate-900 tracking-tight truncate max-w-[200px] xs:max-w-xs sm:max-w-none">
               {name ? name : isNew ? 'Create New Printing Product' : 'Product Setup Studio'}
             </h1>
 
             {sku && (
-              <span className="text-xs font-mono font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
+              <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-700 bg-slate-100 border border-slate-200 px-1.5 sm:px-2 py-0.5 rounded shrink-0">
                 {sku}
               </span>
             )}
 
             <span
-              className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border ${
+              className={`text-[9px] sm:text-[10px] font-black uppercase px-2 py-0.5 rounded-full border shrink-0 ${
                 status === 'PUBLISHED'
                   ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                   : 'bg-amber-50 text-amber-900 border-amber-300'
@@ -484,22 +486,22 @@ export function ProductSetupStudio({
             </span>
 
             {isDirty && (
-              <span className="text-[10px] font-bold text-amber-700 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full animate-pulse">
-                Unsaved Changes
+              <span className="text-[9px] sm:text-[10px] font-bold text-amber-700 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full animate-pulse shrink-0">
+                Unsaved
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-500 mt-1 pl-8">
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-1 pl-7 sm:pl-8 line-clamp-1 sm:line-clamp-none">
             Commercial print specifications, modular option groups, compatibility logic, and native combination matrix pricing.
           </p>
         </div>
 
         {/* Global Save Actions */}
-        <div className="flex items-center gap-2.5 self-end md:self-center shrink-0">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x whitespace-nowrap w-full md:w-auto shrink-0 pt-2 md:pt-0 pb-0.5 border-t md:border-t-0 border-slate-100">
           <button
             type="button"
             onClick={handleCancelClick}
-            className="px-3.5 py-2 border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 transition"
+            className="px-3 sm:px-3.5 py-2 border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 transition shrink-0 whitespace-nowrap cursor-pointer"
           >
             Cancel
           </button>
@@ -508,9 +510,9 @@ export function ProductSetupStudio({
             type="button"
             disabled={isSaving}
             onClick={() => handleSaveProduct('DRAFT')}
-            className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-4 py-2 rounded-lg border border-slate-300 shadow-2xs transition active:scale-95 disabled:opacity-50"
+            className="flex-initial flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-3 sm:px-4 py-2 rounded-lg border border-slate-300 shadow-2xs transition active:scale-95 disabled:opacity-50 shrink-0 whitespace-nowrap cursor-pointer"
           >
-            <RiSaveLine className="w-4 h-4 text-slate-600" />
+            <RiSaveLine className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-600 shrink-0" />
             <span>{isSaving ? 'Saving...' : 'Save Draft'}</span>
           </button>
 
@@ -518,9 +520,9 @@ export function ProductSetupStudio({
             type="button"
             disabled={isSaving}
             onClick={() => handleSaveProduct('PUBLISHED')}
-            className="flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-4 py-2 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 disabled:opacity-50"
+            className="flex-initial flex items-center justify-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-3 sm:px-4 py-2 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 disabled:opacity-50 shrink-0 whitespace-nowrap cursor-pointer"
           >
-            <RiSparklingFill className="w-4 h-4 text-amber-700" />
+            <RiSparklingFill className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-700 shrink-0" />
             <span>Publish Product</span>
           </button>
         </div>
@@ -552,7 +554,7 @@ export function ProductSetupStudio({
       )}
 
       {/* Studio Stage Tab Bar */}
-      <div className="bg-white border border-slate-200/90 rounded-xl p-1.5 shadow-2xs flex overflow-x-auto gap-1">
+      <div className="bg-white border border-slate-200/90 rounded-xl p-1 sm:p-1.5 shadow-2xs flex items-center gap-1 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -560,13 +562,14 @@ export function ProductSetupStudio({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 min-w-[140px] py-2.5 px-3 rounded-lg text-xs font-bold transition-all text-center whitespace-nowrap ${
+              className={`shrink-0 py-2 sm:py-2.5 px-2.5 sm:px-3 rounded-lg text-xs font-bold transition-all text-center whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? 'bg-amber-100 text-amber-950 border border-amber-300 shadow-2xs'
+                  ? 'bg-amber-100 text-amber-950 border border-amber-300 shadow-2xs font-extrabold'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
-              {tab.label}
+              <span className="sm:hidden">{tab.shortLabel}</span>
+              <span className="hidden sm:inline">{tab.label}</span>
             </button>
           );
         })}
@@ -604,6 +607,8 @@ export function ProductSetupStudio({
             setProductionDays={setProductionDays}
             description={description}
             setDescription={setDescription}
+            designGuidelines={designGuidelines}
+            setDesignGuidelines={setDesignGuidelines}
             keyPoints={keyPoints}
             setKeyPoints={setKeyPoints}
             defaultSize={defaultSize}

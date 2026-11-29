@@ -78,6 +78,7 @@ export interface SiteSettingsDto {
   heroSlaSubtitle: string;
   heroImages: SiteHeroImageDto[];
   marqueeItems: SiteMarqueeItemDto[];
+  homeVisibleCategorySlugs?: string[];
   updatedAt?: string;
 }
 
@@ -137,6 +138,13 @@ const DEFAULT_SITE_SETTINGS: SiteSettingsDto = {
       icon: 'clock',
       isActive: true,
     },
+  ],
+  homeVisibleCategorySlugs: [
+    'visiting-cards',
+    'business-cards',
+    'packaging',
+    'signs-banners',
+    'marketing-materials',
   ],
 };
 
@@ -202,9 +210,12 @@ export class ProductsService {
     try {
       return await queryProducts();
     } catch (err: any) {
-      if (err?.message?.includes('keyPoints') || err?.message?.includes('column')) {
+      if (err?.message?.includes('keyPoints') || err?.message?.includes('designGuidelines') || err?.message?.includes('column')) {
         await this.prisma.$executeRawUnsafe(
           'ALTER TABLE "Product" ADD COLUMN IF NOT EXISTS "keyPoints" text[] DEFAULT ARRAY[]::text[];'
+        );
+        await this.prisma.$executeRawUnsafe(
+          'ALTER TABLE "Product" ADD COLUMN IF NOT EXISTS "designGuidelines" text;'
         );
         return await queryProducts();
       }
@@ -363,6 +374,9 @@ export class ProductsService {
       mobileBannerMode: dto.mobileBannerMode ?? current.mobileBannerMode,
       heroImages: Array.isArray(dto.heroImages) ? dto.heroImages : current.heroImages,
       marqueeItems: Array.isArray(dto.marqueeItems) ? dto.marqueeItems : current.marqueeItems,
+      homeVisibleCategorySlugs: Array.isArray(dto.homeVisibleCategorySlugs)
+        ? dto.homeVisibleCategorySlugs
+        : current.homeVisibleCategorySlugs,
       updatedAt: new Date().toISOString(),
     };
 

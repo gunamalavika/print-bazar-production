@@ -1,85 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 
 export function Footer() {
-  const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
-
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (email.trim()) {
-      setSubscribed(true);
-      setEmail('');
-      setTimeout(() => setSubscribed(false), 4000);
-    }
-  };
-
   return (
     <footer className="w-full max-w-full overflow-hidden font-sans">
-      {/* 1. Top Newsletter Yellow Banner (#FFED00) */}
-      <div className="w-full bg-[#FFED00] py-5 sm:py-6 md:py-7">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 sm:gap-5">
-            {/* Left: Outline Envelope Icon + Title & Subtitle */}
-            <div className="flex items-center gap-3 sm:gap-4">
-              <div className="text-black flex-shrink-0">
-                <svg
-                  className="w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 stroke-black stroke-[1.8] fill-none"
-                  viewBox="0 0 24 24"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect x="2" y="4" width="20" height="16" rx="2" />
-                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                </svg>
-              </div>
-              <div>
-                <h3 className="text-base sm:text-lg md:text-xl font-black text-black tracking-tight leading-tight">
-                  Subscribe to Our Newsletter
-                </h3>
-                <p className="text-xs sm:text-[13px] md:text-sm text-neutral-800 font-medium mt-0.5 leading-snug">
-                  Get exclusive offers, new arrivals and printing tips.
-                </p>
-              </div>
-            </div>
-
-            {/* Right: Email Input + Subscribe Button */}
-            <div className="w-full md:w-auto">
-              {subscribed ? (
-                <div className="inline-flex items-center px-4 sm:px-5 py-2 sm:py-2.5 rounded-[8px] bg-black text-[#FFED00] font-bold text-xs sm:text-sm shadow-sm">
-                  ✓ Thank you for subscribing!
-                </div>
-              ) : (
-                <form
-                  onSubmit={handleSubscribe}
-                  className="flex w-full md:w-[380px] lg:w-[420px] items-center bg-white rounded-md sm:rounded-[8px] overflow-hidden p-1 shadow-xs border border-neutral-300/60"
-                >
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter your email address"
-                    required
-                    className="flex-1 bg-transparent px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none min-w-0"
-                  />
-                  <button
-                    type="submit"
-                    className="bg-black hover:bg-neutral-800 active:scale-[0.98] text-white font-bold text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-2 rounded-[6px] transition-all whitespace-nowrap cursor-pointer"
-                  >
-                    Subscribe
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Main Footer Body (#181A19 Charcoal/Dark) */}
+      {/* Main Footer Body (#181A19 Charcoal/Dark) */}
       <div className="w-full bg-[#181A19] text-white pt-10 sm:pt-12 lg:pt-14 pb-10 sm:pb-12 lg:pb-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 lg:grid-cols-12 gap-8 lg:gap-6">

@@ -31,7 +31,7 @@ const FEATURES = [
 
 export function TrustFeaturesBar() {
   return (
-    <section className="bg-white border-b border-neutral-200/70 py-4 sm:py-7 lg:py-9 w-full max-w-full overflow-hidden">
+    <section className="bg-white border-b border-neutral-200/70 py-3 sm:py-4 lg:py-5 w-full max-w-full overflow-hidden">
       <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         {/* 2 columns on mobile (2x2 grid), 4 columns on desktop with dividers */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 lg:gap-0 lg:divide-x lg:divide-neutral-200/80">

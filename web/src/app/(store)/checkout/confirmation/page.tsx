@@ -1,141 +1,200 @@
 'use client';
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   CheckCircle2,
-  Printer,
-  FileText,
   Truck,
   ArrowRight,
-  ShieldCheck,
-  Clock,
-  Download,
-  Building2,
+  Copy,
+  Check,
+  ShoppingBag,
+  FileCheck2,
+  Package,
 } from 'lucide-react';
-import { Button, Badge } from '@/components/ui';
+import { Button } from '@/components/ui';
+import { formatCurrency } from '@/lib/utils';
+import { api } from '@/lib/api';
 
 function ConfirmationContent() {
   const searchParams = useSearchParams();
   const orderNumber = searchParams.get('orderNumber') || 'PB-2026-0001';
   const paymentMode = searchParams.get('paymentMode') || 'FULL';
-  const paid = searchParams.get('paid');
-  const balance = searchParams.get('balance');
+  const rawPaid = searchParams.get('paid');
+  const rawBalance = searchParams.get('balance');
 
   const isSplit = paymentMode === 'SPLIT_50';
+  const [copied, setCopied] = useState(false);
+  const [liveOrder, setLiveOrder] = useState<any>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadOrder() {
+      try {
+        const data = await api.getOrder(orderNumber);
+        if (isMounted && data) {
+          setLiveOrder(data);
+        }
+      } catch {
+        // Fallback to URL params
+      }
+    }
+    if (orderNumber && orderNumber !== 'PB-2026-0001') {
+      loadOrder();
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, [orderNumber]);
+
+  const handleCopy = () => {
+    navigator.clipboard?.writeText(orderNumber);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const totalAmount = rawPaid
+    ? Number(rawPaid) + (rawBalance ? Number(rawBalance) : 0)
+    : liveOrder?.totalAmount
+    ? Number(liveOrder.totalAmount)
+    : null;
 
   return (
-    <div className="min-h-screen bg-[#F8F8F8] py-6 sm:py-10 px-4 sm:px-6 lg:px-8 pb-28 md:pb-12 w-full max-w-full overflow-x-hidden">
-      <div className="mx-auto max-w-3xl space-y-6 sm:space-y-8">
-        {/* Success Banner Card */}
-        <div className="bg-white rounded-xl border border-[#E5E5E5] p-6 sm:p-8 text-center shadow-xs space-y-4">
-          <div className="h-14 w-14 sm:h-16 sm:w-16 bg-[#F0FDF4] text-[#166534] rounded-full flex items-center justify-center mx-auto border border-green-200 shadow-xs">
-            <CheckCircle2 className="h-8 w-8 sm:h-9 sm:w-9 stroke-[2.5]" />
+    <div className="min-h-[80vh] bg-[#F8F8F8] py-10 sm:py-16 px-4 sm:px-6 w-full max-w-full overflow-x-hidden font-sans flex items-center justify-center">
+      <div className="w-full max-w-lg space-y-5 sm:space-y-6">
+        
+        {/* Main Confirmation Card */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-8 text-center shadow-xs space-y-5">
+          
+          {/* Success Icon */}
+          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 mx-auto shadow-2xs">
+            <CheckCircle2 className="w-8 h-8 sm:w-9 sm:h-9 stroke-[2.5]" />
           </div>
 
-          <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#166534] bg-[#F0FDF4] px-3 py-1 rounded-full border border-green-200">
-            <span>
-              {isSplit ? 'ORDER CONFIRMED & 50% ADVANCE RECEIVED' : 'ORDER CONFIRMED & PAYMENT VERIFIED'}
+          {/* Heading */}
+          <div className="space-y-1.5">
+            <h1 className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight">
+              Order Placed Successfully!
+            </h1>
+            <p className="text-sm sm:text-base text-neutral-600 max-w-sm mx-auto leading-relaxed">
+              Thank you for printing with PrintBazaar. A confirmation has been sent to your registered email.
+            </p>
+          </div>
+
+          {/* Order Number Box */}
+          <div className="inline-flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm sm:text-base">
+            <span className="text-slate-500 font-medium text-xs sm:text-sm">Order ID:</span>
+            <span className="font-mono font-bold text-slate-900 text-sm sm:text-base">{orderNumber}</span>
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="ml-1 text-slate-600 hover:text-black transition-colors cursor-pointer flex items-center gap-1 text-xs font-bold"
+              title="Copy Order ID"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-4 h-4 text-emerald-600" />
+                  <span className="text-emerald-700">Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-4 h-4" />
+                  <span>Copy</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Order Details Grid */}
+          <div className="bg-slate-50 rounded-xl border border-slate-200/80 p-4 text-xs sm:text-sm text-left divide-y divide-slate-200/60 space-y-2">
+            <div className="flex items-center justify-between py-1 first:pt-0">
+              <span className="text-slate-600">Payment Status</span>
+              <span className="font-bold text-emerald-700 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                {isSplit ? '50% Advance Paid' : 'Paid in Full'}
+              </span>
+            </div>
+
+            {totalAmount !== null && (
+              <div className="flex items-center justify-between py-2">
+                <span className="text-slate-600">Total Order Value</span>
+                <span className="font-mono font-bold text-slate-950 text-sm sm:text-base">
+                  {formatCurrency(totalAmount)}
+                </span>
+              </div>
+            )}
+
+            {isSplit && rawBalance && (
+              <div className="flex items-center justify-between py-2 text-amber-950">
+                <span className="font-medium">Due on Pickup / Delivery</span>
+                <span className="font-mono font-bold text-sm">{formatCurrency(Number(rawBalance))}</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between py-2 last:pb-0">
+              <span className="text-slate-600">Estimated Dispatch</span>
+              <span className="font-bold text-slate-900">Within 24–48 hours</span>
+            </div>
+          </div>
+
+          {/* Compact 3-Step Milestone */}
+          <div className="pt-2 border-t border-slate-100">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-2.5 text-center">
+              Next Steps
             </span>
-          </div>
-
-          <h1 className="text-[20px] sm:text-[26px] font-semibold text-black tracking-tight font-sans leading-tight">
-            Your Print Job is Queued for Production!
-          </h1>
-
-          <p className="text-[13px] sm:text-[14px] text-[#525252] max-w-lg mx-auto leading-relaxed">
-            Order Master Record <strong>#{orderNumber}</strong> has been generated and dispatched to our automated prepress RIP engines.
-          </p>
-
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 max-w-md mx-auto space-y-2 text-xs font-mono">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500 font-bold">ORDER NUMBER:</span>
-              <span className="font-black text-slate-900 text-sm">{orderNumber}</span>
-            </div>
-            {isSplit && paid && (
-              <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-amber-900 font-bold">
-                <span>50% ADVANCE PAID:</span>
-                <span>₹{Number(paid).toLocaleString('en-IN')}</span>
+            <div className="grid grid-cols-3 gap-2.5 text-center text-xs sm:text-sm">
+              <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70 space-y-1">
+                <FileCheck2 className="w-5 h-5 text-emerald-600 mx-auto" />
+                <span className="font-bold text-slate-900 block leading-tight">1. Proof Check</span>
               </div>
-            )}
-            {isSplit && balance && (
-              <div className="flex items-center justify-between text-slate-600">
-                <span>BALANCE DUE ON DISPATCH:</span>
-                <span className="font-bold text-slate-800">₹{Number(balance).toLocaleString('en-IN')}</span>
+              <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70 space-y-1">
+                <Package className="w-5 h-5 text-amber-600 mx-auto" />
+                <span className="font-bold text-slate-900 block leading-tight">2. Printing</span>
               </div>
-            )}
-          </div>
-        </div>
-
-        {/* Next Steps Lifecycle Pipeline */}
-        <div className="bg-white rounded-xl border border-slate-200/90 p-6 shadow-card space-y-4">
-          <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 font-display border-b border-slate-100 pb-3">
-            What Happens Next? (Automated Shop-Floor Pipeline)
-          </h3>
-
-          <div className="space-y-4">
-            <div className="flex items-start gap-3.5">
-              <div className="h-7 w-7 rounded-full bg-[#FFED00] text-slate-950 flex items-center justify-center font-mono font-black text-xs flex-shrink-0 mt-0.5 border border-[#E3A008]/40">
-                1
-              </div>
-              <div>
-                <span className="text-xs font-bold text-slate-900 block">
-                  Automated Prepress & Bleed Verification
-                </span>
-                <span className="text-[11px] text-slate-500 block leading-tight mt-0.5">
-                  Our RIP software audits your artwork resolution, CMYK color space, and safety margins.
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3.5">
-              <div className="h-7 w-7 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-mono font-bold text-xs flex-shrink-0 mt-0.5 border border-slate-200">
-                2
-              </div>
-              <div>
-                <span className="text-xs font-bold text-slate-900 block">
-                  Shop Floor Press Run & Finishing
-                </span>
-                <span className="text-[11px] text-slate-500 block leading-tight mt-0.5">
-                  Job cards are routed to Heidelberg Speedmaster offset or HP Indigo digital work centers.
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3.5">
-              <div className="h-7 w-7 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-mono font-bold text-xs flex-shrink-0 mt-0.5 border border-slate-200">
-                3
-              </div>
-              <div>
-                <span className="text-xs font-bold text-slate-900 block">
-                  Quality Control Audit & Express Dispatch
-                </span>
-                <span className="text-[11px] text-slate-500 block leading-tight mt-0.5">
-                  Tolerance inspection, custom packaging, carton labeling, and courier handover.
-                </span>
+              <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70 space-y-1">
+                <Truck className="w-5 h-5 text-sky-600 mx-auto" />
+                <span className="font-bold text-slate-900 block leading-tight">3. Dispatch</span>
               </div>
             </div>
           </div>
+
+          {/* Simple Action Buttons */}
+          <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
+            <Link href={`/tracking/${orderNumber}`} className="w-full sm:flex-1">
+              <Button
+                variant="primary"
+                size="md"
+                className="w-full h-11 bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-xs sm:text-sm rounded-[8px] border border-neutral-300 shadow-xs flex items-center justify-center gap-1.5"
+              >
+                <Truck className="w-4 h-4 mr-1" />
+                <span>Track Order</span>
+                <ArrowRight className="w-4 h-4 ml-1" />
+              </Button>
+            </Link>
+
+            <Link href="/products" className="w-full sm:flex-1">
+              <Button
+                variant="outline"
+                size="md"
+                className="w-full h-11 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm rounded-[8px] border border-slate-300 shadow-xs flex items-center justify-center gap-1.5"
+              >
+                <ShoppingBag className="w-4 h-4 mr-1 text-slate-600" />
+                <span>Continue Shopping</span>
+              </Button>
+            </Link>
+          </div>
+
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-4">
-          <Link href={`/tracking/${orderNumber}`}>
-            <Button variant="primary" size="lg" className="shadow-brand">
-              <Truck className="h-4 w-4 mr-2" />
-              <span>Track Production Status</span>
-              <ArrowRight className="h-4 w-4 ml-2" />
-            </Button>
-          </Link>
+        {/* Short Help Note */}
+        <p className="text-center text-xs sm:text-sm text-neutral-500">
+          Need assistance? Email{' '}
+          <a href="mailto:support@printbazaar.com" className="text-neutral-800 underline font-semibold hover:text-black">
+            support@printbazaar.com
+          </a>
+        </p>
 
-          <Link href={`/invoices/${orderNumber}`}>
-            <Button variant="outline" size="lg">
-              <FileText className="h-4 w-4 mr-2" />
-              <span>Download Tax Invoice (GST 18%)</span>
-            </Button>
-          </Link>
-        </div>
       </div>
     </div>
   );
@@ -145,8 +204,8 @@ export default function ConfirmationPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
-          <span className="text-xs font-mono font-bold text-slate-500">Loading Order Confirmation...</span>
+        <div className="min-h-[70vh] bg-[#F8F8F8] flex items-center justify-center font-sans">
+          <p className="text-sm font-semibold text-slate-600">Loading confirmation...</p>
         </div>
       }
     >

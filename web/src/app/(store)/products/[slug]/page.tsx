@@ -46,8 +46,8 @@ export default function ProductDetailPage() {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 bg-[#F8FAFC]">
         <RiLoader4Line className="h-10 w-10 text-[#FFED00] animate-spin mb-4" />
-        <span className="text-xs font-mono text-slate-500 uppercase font-bold tracking-wider">
-          Loading Manufacturing Engine & Spec Matrices...
+        <span className="text-xs font-medium text-slate-500 tracking-wide">
+          Loading Product...
         </span>
       </div>
     );

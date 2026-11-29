@@ -225,7 +225,7 @@ export function FinanceBoard() {
             <span>•</span>
             <span className="text-slate-900">REVENUE & INVOICE RECONCILIATION</span>
           </div>
-          <h1 className="text-[24px] sm:text-[28px] font-bold text-slate-900 tracking-tight leading-[1.2] mt-1">
+          <h1 className="text-xl sm:text-[28px] font-bold text-slate-900 tracking-tight leading-[1.2] mt-1">
             Finance & Accounts Operating Board
           </h1>
           <p className="text-[13px] sm:text-[14px] text-slate-500 leading-normal mt-0.5">
@@ -295,7 +295,7 @@ export function FinanceBoard() {
       />
 
       {/* Kanban Board Columns Container */}
-      <div className="flex gap-3.5 overflow-x-auto pb-4 pt-1 custom-scrollbar min-h-[560px] items-start">
+      <div className="flex gap-3 sm:gap-3.5 overflow-x-auto pb-4 pt-1 custom-scrollbar no-scrollbar scroll-smooth snap-x snap-mandatory touch-pan-x min-h-[500px] items-start">
         {FINANCE_COLUMNS.map((column) => {
           const columnCards = cards.filter((c) => c.financeStatus === column.key);
           return (

@@ -360,6 +360,7 @@ model Product {
   isFeatured     Boolean         @default(false)
   tags           String[]        @default([])
   keyPoints      String[]        @default([])
+  designGuidelines String?
   seoTitle       String?
   seoDescription String?
   trackInventory Boolean         @default(false)

@@ -71,19 +71,19 @@ export function DispatchTrackingModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
-      <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-150">
+      <div className="relative w-full max-w-lg bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
         {/* Modal Header */}
-        <div className="p-5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-[#FFED00]/15 border border-[#FFED00]/30 rounded-xl text-[#FFED00]">
+        <div className="p-3.5 sm:p-5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="p-2 sm:p-2.5 bg-[#FFED00]/15 border border-[#FFED00]/30 rounded-xl text-[#FFED00] shrink-0">
               <RiTruckLine className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider">
-                Enter Tracking & Move to Dispatch
+              <h2 className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider">
+                Enter Tracking &amp; Move to Dispatch
               </h2>
-              <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+              <p className="text-[10px] sm:text-[11px] text-slate-400 font-mono mt-0.5">
                 Order #{job.orderNumber} • {job.customer?.fullName || 'Valued Customer'}
               </p>
             </div>
@@ -93,14 +93,14 @@ export function DispatchTrackingModal({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition"
+            className="p-1.5 sm:p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition cursor-pointer"
           >
             <RiCloseLine className="h-5 w-5" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
           {errorMsg && (
             <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs font-medium flex items-center gap-2">
               <RiAlertLine className="h-4 w-4 text-rose-600 shrink-0" />
@@ -176,19 +176,19 @@ export function DispatchTrackingModal({
           </div>
 
           {/* Modal Actions */}
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-2 sm:gap-2.5 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+              className="w-full sm:w-auto px-4 py-2.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer text-center"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !trackingNumber.trim()}
-              className="px-5 py-2.5 bg-[#FFED00] hover:bg-[#FDD835] disabled:bg-slate-200 disabled:text-slate-400 text-slate-950 font-black text-xs rounded-xl shadow-xs border border-[#E3A008]/50 transition active:scale-95 cursor-pointer flex items-center gap-2"
+              className="w-full sm:w-auto px-5 py-2.5 bg-[#FFED00] hover:bg-[#FDD835] disabled:bg-slate-200 disabled:text-slate-400 text-slate-950 font-black text-xs rounded-xl shadow-xs border border-[#E3A008]/50 transition active:scale-95 cursor-pointer flex items-center justify-center gap-2"
             >
               <RiCheckboxCircleLine className="h-4 w-4" />
               <span>{isSubmitting ? 'Moving to Dispatch...' : 'Confirm & Move to Dispatch'}</span>

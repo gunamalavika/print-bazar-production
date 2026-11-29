@@ -823,13 +823,9 @@ export class OrdersService {
             primaryArtworkId = createdArtwork.id;
           }
         }
-
-        if (primaryArtworkId && createdItem) {
-          await tx.orderItem.update({
-            where: { id: createdItem.id },
-            data: { approvedArtworkVersionId: primaryArtworkId },
-          });
-        }
+        // Note: Customer-uploaded artwork versions remain in PENDING_REVIEW (isApproved = false).
+        // approvedArtworkVersionId is NOT set here because artwork must first be reviewed and confirmed
+        // by the Operational Manager before moving to Production.
       }
 
       // Initial Status History

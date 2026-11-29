@@ -20,6 +20,7 @@
     "seed:users": "ts-node prisma/seed-users-only.ts",
     "seed:products": "ts-node prisma/seed-products.ts",
     "seed:products:clean": "ts-node prisma/seed-products.ts --cleanup",
+    "orders:clean": "ts-node prisma/clear-orders.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
