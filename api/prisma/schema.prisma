@@ -335,16 +335,44 @@ model ProductCategory {
   updatedAt   DateTime  @updatedAt
 
   products    Product[]
+  banner      CategoryBanner?
 
   @@index([slug])
   @@index([isActive])
   @@index([parentId])
 }
 
+model CategoryBanner {
+  id              String          @id @default(uuid())
+  categoryId      String          @unique
+  category        ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  desktopImageUrl String?
+  mobileImageUrl  String?
+  isEnabled       Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([isEnabled])
+}
+
+model ProductBanner {
+  id              String   @id @default(uuid())
+  productId       String   @unique
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  desktopImageUrl String?
+  mobileImageUrl  String?
+  isEnabled       Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([isEnabled])
+}
+
 model Product {
   id             String          @id @default(uuid())
   categoryId     String
   category       ProductCategory @relation(fields: [categoryId], references: [id])
+  banner         ProductBanner?
   name           String
   slug           String          @unique
   sku            String          @unique

@@ -286,6 +286,7 @@ export class ProductsService {
             },
           },
           pricingSource: true,
+          banner: true,
         },
       });
 
@@ -314,6 +315,7 @@ export class ProductsService {
     return this.prisma.productCategory.findMany({
       where: { isActive: true },
       include: {
+        banner: true,
         _count: {
           select: {
             products: {
@@ -324,6 +326,104 @@ export class ProductsService {
       },
       orderBy: [{ sortOrder: 'asc' }],
     });
+  }
+
+  // ==========================================
+  // DEDICATED CATEGORY & PRODUCT BANNERS (Prisma Synchronized)
+  // ==========================================
+
+  async listCategoryBanners() {
+    return this.prisma.categoryBanner.findMany({
+      include: {
+        category: {
+          select: { id: true, name: true, slug: true, isActive: true },
+        },
+      },
+      orderBy: [{ category: { sortOrder: 'asc' } }],
+    });
+  }
+
+  async upsertCategoryBanner(
+    categoryId: string,
+    dto: { desktopImageUrl?: string | null; mobileImageUrl?: string | null; isEnabled?: boolean },
+  ) {
+    const category = await this.prisma.productCategory.findUnique({ where: { id: categoryId } });
+    if (!category) {
+      throw new NotFoundException(`Category '${categoryId}' not found`);
+    }
+    return this.prisma.categoryBanner.upsert({
+      where: { categoryId },
+      create: {
+        categoryId,
+        desktopImageUrl: dto.desktopImageUrl ?? null,
+        mobileImageUrl: dto.mobileImageUrl ?? null,
+        isEnabled: dto.isEnabled ?? true,
+      },
+      update: {
+        ...(dto.desktopImageUrl !== undefined ? { desktopImageUrl: dto.desktopImageUrl } : {}),
+        ...(dto.mobileImageUrl !== undefined ? { mobileImageUrl: dto.mobileImageUrl } : {}),
+        ...(dto.isEnabled !== undefined ? { isEnabled: dto.isEnabled } : {}),
+      },
+      include: {
+        category: {
+          select: { id: true, name: true, slug: true, isActive: true },
+        },
+      },
+    });
+  }
+
+  async deleteCategoryBanner(categoryId: string) {
+    const existing = await this.prisma.categoryBanner.findUnique({ where: { categoryId } });
+    if (!existing) return { deleted: false };
+    await this.prisma.categoryBanner.delete({ where: { categoryId } });
+    return { deleted: true, categoryId };
+  }
+
+  async listProductBanners() {
+    return this.prisma.productBanner.findMany({
+      include: {
+        product: {
+          select: { id: true, name: true, slug: true, sku: true, isActive: true },
+        },
+      },
+      orderBy: [{ updatedAt: 'desc' }],
+    });
+  }
+
+  async upsertProductBanner(
+    productId: string,
+    dto: { desktopImageUrl?: string | null; mobileImageUrl?: string | null; isEnabled?: boolean },
+  ) {
+    const product = await this.prisma.product.findUnique({ where: { id: productId } });
+    if (!product) {
+      throw new NotFoundException(`Product '${productId}' not found`);
+    }
+    return this.prisma.productBanner.upsert({
+      where: { productId },
+      create: {
+        productId,
+        desktopImageUrl: dto.desktopImageUrl ?? null,
+        mobileImageUrl: dto.mobileImageUrl ?? null,
+        isEnabled: dto.isEnabled ?? true,
+      },
+      update: {
+        ...(dto.desktopImageUrl !== undefined ? { desktopImageUrl: dto.desktopImageUrl } : {}),
+        ...(dto.mobileImageUrl !== undefined ? { mobileImageUrl: dto.mobileImageUrl } : {}),
+        ...(dto.isEnabled !== undefined ? { isEnabled: dto.isEnabled } : {}),
+      },
+      include: {
+        product: {
+          select: { id: true, name: true, slug: true, sku: true, isActive: true },
+        },
+      },
+    });
+  }
+
+  async deleteProductBanner(productId: string) {
+    const existing = await this.prisma.productBanner.findUnique({ where: { productId } });
+    if (!existing) return { deleted: false };
+    await this.prisma.productBanner.delete({ where: { productId } });
+    return { deleted: true, productId };
   }
 
   private getSiteSettingsFilePath(): string {

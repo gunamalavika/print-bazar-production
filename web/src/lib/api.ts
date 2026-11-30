@@ -330,6 +330,28 @@ export interface ProductImageItem {
   isPrimary: boolean;
 }
 
+export interface CategoryBannerDto {
+  id: string;
+  categoryId: string;
+  desktopImageUrl?: string | null;
+  mobileImageUrl?: string | null;
+  isEnabled: boolean;
+  category?: { id: string; name: string; slug: string; isActive?: boolean };
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ProductBannerDto {
+  id: string;
+  productId: string;
+  desktopImageUrl?: string | null;
+  mobileImageUrl?: string | null;
+  isEnabled: boolean;
+  product?: { id: string; name: string; slug: string; sku?: string; isActive?: boolean };
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface ProductCategoryItem {
   id: string;
   name: string;
@@ -341,6 +363,7 @@ export interface ProductCategoryItem {
   parentId?: string | null;
   parent?: { id: string; name: string; slug: string } | null;
   children?: ProductCategoryItem[];
+  banner?: CategoryBannerDto | null;
   _count?: { products: number; children?: number };
 }
 
@@ -470,6 +493,7 @@ export interface DynamicProduct {
   referenceImageRequirement?: ProductOptionRequirement;
   designServiceRequirement?: ProductOptionRequirement;
   images: ProductImageItem[];
+  banner?: ProductBannerDto | null;
   optionGroups: ProductOptionGroup[];
   configurationRules?: ProductConfigurationRule[];
   pricingSource?: ProductPricingSource | null;
@@ -768,6 +792,34 @@ export const api = {
   adminGetSiteSettings: () => fetchApi<any>('/admin/site-settings'),
   adminUpdateSiteSettings: (data: any) =>
     fetchApi<any>('/admin/site-settings', { method: 'PUT', body: JSON.stringify(data) }),
+  adminListCategoryBanners: () =>
+    fetchApi<CategoryBannerDto[]>('/admin/site-settings/category-banners'),
+  adminUpsertCategoryBanner: (
+    categoryId: string,
+    data: { desktopImageUrl?: string | null; mobileImageUrl?: string | null; isEnabled?: boolean },
+  ) =>
+    fetchApi<CategoryBannerDto>(`/admin/site-settings/category-banners/${categoryId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  adminDeleteCategoryBanner: (categoryId: string) =>
+    fetchApi<{ deleted: boolean }>(`/admin/site-settings/category-banners/${categoryId}`, {
+      method: 'DELETE',
+    }),
+  adminListProductBanners: () =>
+    fetchApi<ProductBannerDto[]>('/admin/site-settings/product-banners'),
+  adminUpsertProductBanner: (
+    productId: string,
+    data: { desktopImageUrl?: string | null; mobileImageUrl?: string | null; isEnabled?: boolean },
+  ) =>
+    fetchApi<ProductBannerDto>(`/admin/site-settings/product-banners/${productId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  adminDeleteProductBanner: (productId: string) =>
+    fetchApi<{ deleted: boolean }>(`/admin/site-settings/product-banners/${productId}`, {
+      method: 'DELETE',
+    }),
   getProductBySlug: (slug: string) => fetchApi<DynamicProduct>(`/products/${slug}`),
 
   // Authoritative Pricing Quote

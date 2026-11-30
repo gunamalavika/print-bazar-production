@@ -2,156 +2,37 @@
 
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
-import { api, DynamicProduct, ProductCategoryItem, resolveImageUrl } from '@/lib/api';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { api, DynamicProduct, ProductCategoryItem } from '@/lib/api';
 import { useSiteSettings } from '@/lib/site-settings';
-import { useWishlist } from '@/lib/wishlist';
+import { ProductCard } from '@/components/ui';
 
 export interface DisplayProduct {
   id: string;
   name: string;
   slug: string;
+  subtitle?: string;
+  categoryName?: string;
   price: number | string;
+  originalPrice?: number | string;
   minQuantity: number;
-  image: string;
-  badge?: string;
+  quantityStep?: number | null;
+  maxQuantity?: number;
+  image?: string | null;
 }
 
 interface CategoryRowData {
   id: string;
   name: string;
   slug: string;
-  eyebrow: string;
-  description: string;
   products: DisplayProduct[];
-}
-
-const CATEGORY_EYEBROWS: Record<string, string> = {
-  'visiting-cards': 'CORPORATE IDENTITY',
-  'business-cards': 'CORPORATE IDENTITY',
-  'packaging': 'CUSTOM PACKAGING',
-  'signs-banners': 'HIGH-IMPACT DISPLAY',
-  'marketing-materials': 'GROW YOUR BRAND',
-  'corporate-apparel': 'TEAM & PROMO APPAREL',
-  'stickers': 'BRANDING ESSENTIALS',
-  'photo-gifts': 'MEMORIES MADE',
-};
-
-const CATEGORY_SUBTITLES: Record<string, string> = {
-  'visiting-cards': 'High-impact cards with precision finish and premium paper stocks.',
-  'business-cards': 'High-impact cards with precision finish and premium paper stocks.',
-  'packaging': 'Handcrafted presentation boxes, mailers, and custom packaging.',
-  'signs-banners': 'Durable roll-up standees and vinyl displays for events & retail.',
-  'marketing-materials': 'Flyers, brochures, and marketing prints crafted to convert.',
-  'corporate-apparel': 'Custom branded t-shirts, polos, and promotional workwear.',
-  'stickers': 'Custom cut vinyl stickers, labels, and decals made to last.',
-  'photo-gifts': "Turn memories into gifts they'll keep.",
-};
-
-function formatPrice(val: number | string): string {
-  const num = typeof val === 'number' ? val : parseFloat(val);
-  if (isNaN(num)) return '0';
-  return num.toLocaleString('en-IN');
-}
-
-/**
- * Individual Product Card Component
- * Fully mobile responsive:
- * - Rounded-xl on mobile, rounded-2xl on desktop
- * - Square product image filling top of card
- * - Orange "Bestseller" pill badge on top-left of image
- * - Clean details below image: bold title, `from ₹{price}`, `Min.Qty : {minQty}`
- * - No bulky buttons; full card is clickable
- */
-function ProductRowCard({ product }: { product: DisplayProduct }) {
-  const { isWishlisted, toggleWishlist } = useWishlist();
-  const wishlisted = isWishlisted(product.id, product.slug);
-  const [imgSrc, setImgSrc] = useState(
-    product.image ? resolveImageUrl(product.image) : '/images/home/prod-cards.jpg'
-  );
-
-  const handleWishlistClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    toggleWishlist(product.id, product.slug);
-  };
-
-  return (
-    <Link
-      href={`/products/${product.slug}`}
-      className="group relative flex flex-col h-full bg-white rounded-xl sm:rounded-2xl border border-neutral-200/90 overflow-hidden hover:border-neutral-300 hover:shadow-lg transition-all duration-200 font-sans"
-    >
-      {/* Top Image Container (aspect-square) */}
-      <div className="relative w-full aspect-square bg-[#F8F9FA] overflow-hidden">
-        {/* Top-Left Badge: e.g. "Bestseller" */}
-        {product.badge && (
-          <div className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 z-10 pointer-events-none">
-            <span className="inline-block bg-[#F97316] text-white text-[9.5px] sm:text-[11px] font-semibold px-2 sm:px-2.5 py-0.5 rounded-full shadow-sm tracking-tight font-sans">
-              {product.badge}
-            </span>
-          </div>
-        )}
-
-        {/* Top-Right Circular Wishlist Button */}
-        <button
-          type="button"
-          onClick={handleWishlistClick}
-          aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-          className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 z-10 h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-white/90 backdrop-blur-xs hover:bg-white text-neutral-400 hover:text-black flex items-center justify-center border border-neutral-200/80 shadow-2xs transition-transform active:scale-90"
-        >
-          <Heart
-            className={`h-3.5 w-3.5 sm:h-4 sm:w-4 transition-colors ${
-              wishlisted
-                ? 'fill-[#FFED00] text-black stroke-[2.2]'
-                : 'text-neutral-400 group-hover:text-black'
-            }`}
-          />
-        </button>
-
-        <Image
-          src={imgSrc}
-          alt={product.name}
-          fill
-          sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 18vw"
-          className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
-          onError={() => {
-            setImgSrc('/images/home/prod-cards.jpg');
-          }}
-        />
-      </div>
-
-      {/* Bottom Content Area */}
-      <div className="p-2.5 sm:p-4 flex flex-col flex-1 justify-between bg-white">
-        <div>
-          <h3 className="font-bold text-neutral-900 text-[12px] sm:text-[14px] leading-tight sm:leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.4rem] group-hover:text-black font-sans">
-            {product.name}
-          </h3>
-
-          {/* Price Line: from ₹{price} */}
-          <div className="mt-1.5 sm:mt-2 text-[10.5px] sm:text-xs text-neutral-600 font-sans">
-            from{' '}
-            <span className="font-bold text-neutral-900 text-xs sm:text-[15px] font-sans">
-              ₹{formatPrice(product.price)}
-            </span>
-          </div>
-
-          {/* Min Quantity Line: Min.Qty : {minQty} */}
-          <div className="text-[10px] sm:text-[11.5px] text-neutral-500 font-medium mt-0.5 font-sans">
-            Min.Qty : {product.minQuantity || 1}
-          </div>
-        </div>
-      </div>
-    </Link>
-  );
 }
 
 /**
  * Single Category Horizontal Carousel Section
- * Visible frame: Exactly 5.5 cards on desktop!
- * (~3.3 on tablet, ~2.25 on mobile)
- * Remaining cards are horizontally scrollable with smooth touch and navigation arrow buttons.
- * Eyebrow styled with signature #F2E100 badge and tight whitespace.
+ * - Left: vertical yellow indicator + bold section title
+ * - Right: "View All ->" with yellow arrow
+ * - Single horizontal row: 2 on mobile, 3-4 on tablet, 5 on standard desktop, 6 on large desktop
  */
 function CategoryCarouselSection({ category }: { category: CategoryRowData }) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -192,60 +73,53 @@ function CategoryCarouselSection({ category }: { category: CategoryRowData }) {
   }
 
   return (
-    <section className="py-3.5 sm:py-5 lg:py-6 border-b border-neutral-100 last:border-b-0 w-full max-w-full overflow-hidden">
-      <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
-        {/* Category Header: Eyebrow in #F2E100, bold Title, Subtitle, See all link */}
-        <div className="flex items-end justify-between mb-2.5 sm:mb-3.5">
-          <div className="min-w-0 flex-1 pr-3">
-            {/* Eyebrow subhead text in brand #F2E100 without yellow background */}
+    <section className="py-5 sm:py-7 border-b border-neutral-100 last:border-b-0 w-full max-w-full overflow-hidden">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+        {/* Section Heading: Vertical yellow indicator + bold title on left, "View All ->" on right */}
+        <div className="flex items-center justify-between gap-3 mb-4 sm:mb-5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span
-              className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase block mb-1 font-sans"
-              style={{ color: '#F2E100' }}
-            >
-              {category.eyebrow}
-            </span>
-            <h2 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-neutral-900 tracking-tight font-sans">
+              className="w-1.5 h-6 rounded-full bg-[#FFED00] shrink-0"
+              aria-hidden="true"
+            />
+            <h2 className="text-lg sm:text-2xl font-bold text-neutral-950 tracking-tight font-sans truncate">
               {category.name}
             </h2>
-            {category.description && (
-              <p className="text-xs sm:text-sm text-neutral-500 mt-1 max-w-2xl font-sans leading-relaxed">
-                {category.description}
-              </p>
-            )}
           </div>
 
-          {/* Right-aligned "See all →" link */}
           <Link
-            href={`/products?category=${category.slug}`}
-            className="group inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-neutral-800 hover:text-black transition-colors whitespace-nowrap pb-1 flex-shrink-0 font-sans"
+            href={`/products?category=${encodeURIComponent(category.slug)}`}
+            className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-neutral-800 hover:text-black transition-colors whitespace-nowrap shrink-0 font-sans"
           >
-            <span>See all</span>
+            <span>View All</span>
             <span
-              className="text-sm font-bold transition-transform group-hover:translate-x-1"
-              style={{ color: '#F2E100' }}
+              className="text-base font-bold leading-none transition-transform group-hover:translate-x-1"
+              style={{ color: '#EAB308' }}
+              aria-hidden="true"
             >
               →
             </span>
           </Link>
         </div>
 
-        {/* Carousel Container: In desktop frame, exactly 5.5 cards visible */}
+        {/* Carousel Container */}
         <div className="relative group/carousel">
           {/* Floating Left Arrow (Desktop & Tablet) */}
           {canScrollLeft && (
             <button
+              type="button"
               onClick={() => scroll('left')}
               aria-label="Scroll left"
-              className="hidden md:flex absolute -left-3 sm:-left-5 top-[38%] -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white shadow-[0_4px_16px_rgba(0,0,0,0.12)] border border-neutral-200/90 items-center justify-center text-neutral-800 hover:bg-neutral-50 hover:scale-105 active:scale-95 transition-all"
+              className="hidden md:flex absolute -left-3 sm:-left-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white shadow-md border border-neutral-200 items-center justify-center text-neutral-800 hover:bg-neutral-50 hover:scale-105 active:scale-95 transition-all cursor-pointer"
             >
-              <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
+              <ChevronLeft className="w-4 h-4 stroke-[2.2]" />
             </button>
           )}
 
-          {/* Horizontally scrollable row with touch swipe and snap */}
+          {/* Single-row Horizontally Scrollable Products */}
           <div
             ref={scrollRef}
-            className="flex items-stretch gap-2.5 sm:gap-4 overflow-x-auto scroll-smooth pb-2 pt-0.5 px-0.5 snap-x snap-mandatory"
+            className="flex flex-nowrap items-stretch gap-3 sm:gap-4 overflow-x-auto scroll-smooth py-1 snap-x snap-mandatory touch-pan-x [&::-webkit-scrollbar]:hidden"
             style={{
               scrollbarWidth: 'none',
               msOverflowStyle: 'none',
@@ -255,9 +129,21 @@ function CategoryCarouselSection({ category }: { category: CategoryRowData }) {
             {category.products.map((product, idx) => (
               <div
                 key={product.id || `${category.id}-${idx}`}
-                className="flex-none snap-start w-[calc((100%-20px)/2.25)] sm:w-[calc((100%-36px)/3.3)] lg:w-[calc((100%-80px)/5.5)]"
+                className="flex-none snap-start w-[calc((100%-12px)/2)] sm:w-[calc((100%-2*16px)/3)] md:w-[calc((100%-3*16px)/4)] lg:w-[calc((100%-4*16px)/5)] lg:min-w-[calc((100%-4*16px)/5)]"
               >
-                <ProductRowCard product={product} />
+                <ProductCard
+                  id={product.id}
+                  name={product.name}
+                  subtitle={product.subtitle}
+                  categoryName={product.categoryName}
+                  price={product.price}
+                  originalPrice={product.originalPrice}
+                  minQuantity={product.minQuantity}
+                  quantityStep={product.quantityStep}
+                  maxQuantity={product.maxQuantity}
+                  href={`/products/${product.slug}`}
+                  image={product.image}
+                />
               </div>
             ))}
           </div>
@@ -265,11 +151,12 @@ function CategoryCarouselSection({ category }: { category: CategoryRowData }) {
           {/* Floating Right Arrow (Desktop & Tablet) */}
           {canScrollRight && (
             <button
+              type="button"
               onClick={() => scroll('right')}
               aria-label="Scroll right"
-              className="hidden md:flex absolute -right-3 sm:-right-5 top-[38%] -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white shadow-[0_4px_16px_rgba(0,0,0,0.12)] border border-neutral-200/90 items-center justify-center text-neutral-800 hover:bg-neutral-50 hover:scale-105 active:scale-95 transition-all"
+              className="hidden md:flex absolute -right-3 sm:-right-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white shadow-md border border-neutral-200 items-center justify-center text-neutral-800 hover:bg-neutral-50 hover:scale-105 active:scale-95 transition-all cursor-pointer"
             >
-              <ChevronRight className="w-5 h-5 stroke-[2.2]" />
+              <ChevronRight className="w-4 h-4 stroke-[2.2]" />
             </button>
           )}
         </div>
@@ -354,31 +241,36 @@ export function CategoryProductSections() {
         });
 
         // Convert ONLY actual backend products to DisplayProduct
-        const backendDisplayProds: DisplayProduct[] = matchingBackendProds.map((p) => ({
-          id: p.id,
-          name: p.name,
-          slug: p.slug,
-          price: p.basePrice || 100,
-          minQuantity: p.minQuantity || 1,
-          badge: p.isFeatured ? 'Bestseller' : undefined,
-          image:
-            p.images && p.images.length > 0
-              ? p.images[0].url
-              : (p as any).image || '/images/home/prod-cards.jpg',
-        }));
+        const backendDisplayProds: DisplayProduct[] = matchingBackendProds.map((p) => {
+          const primaryImage =
+            p.images?.find((img) => img.isPrimary)?.url ||
+            p.images?.[0]?.url ||
+            (p as any).image ||
+            null;
+          const specSubtitle =
+            p.keyPoints && p.keyPoints.length > 0
+              ? p.keyPoints.slice(0, 2).join(' • ')
+              : p.defaultSize || p.description || cat.name;
 
-        const eyebrow = CATEGORY_EYEBROWS[cat.slug] || cat.name.toUpperCase();
-        const description =
-          CATEGORY_SUBTITLES[cat.slug] ||
-          cat.description ||
-          `Explore our premium selection of custom ${cat.name.toLowerCase()}.`;
+          return {
+            id: p.id,
+            name: p.name,
+            slug: p.slug,
+            subtitle: specSubtitle,
+            categoryName: p.category?.name || cat.name,
+            price: Number(p.basePrice) || 0,
+            originalPrice: (p as any).originalPrice || (p as any).compareAtPrice || undefined,
+            minQuantity: p.minQuantity || 1,
+            quantityStep: p.quantityStep,
+            maxQuantity: p.maxQuantity,
+            image: primaryImage,
+          };
+        });
 
         return {
           id: cat.id,
           name: cat.name,
           slug: cat.slug,
-          eyebrow,
-          description,
           products: backendDisplayProds,
         };
       })
@@ -399,7 +291,7 @@ export function CategoryProductSections() {
                 {[1, 2, 3, 4, 5].map((c) => (
                   <div
                     key={c}
-                    className="flex-none w-[calc((100%-80px)/5.5)] aspect-[3/4] bg-neutral-100 rounded-xl border border-neutral-200"
+                    className="flex-none w-[calc((100%-12px)/2)] sm:w-[calc((100%-2*16px)/3)] md:w-[calc((100%-3*16px)/4)] lg:w-[calc((100%-4*16px)/5)] aspect-[3/4] bg-neutral-100 rounded-xl border border-neutral-200"
                   />
                 ))}
               </div>

@@ -431,11 +431,6 @@ export function RigidBoxProductView({ product }: RigidBoxProductViewProps) {
           <div className="lg:col-span-5 space-y-8">
             {/* Main Product Showcase Box */}
             <div className="relative rounded-2xl overflow-hidden bg-[#EAE8E4] border border-slate-200/90 shadow-sm aspect-square flex items-center justify-center group">
-              {/* Premium Quality Badge */}
-              <div className="absolute top-4 left-4 z-10 bg-[#FFED00] text-black text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-md shadow-xs border border-amber-300">
-                PREMIUM QUALITY
-              </div>
-
               {/* Product Image */}
               <img
                 src={PRODUCT_IMAGES[activeImageIdx].url}
@@ -449,10 +444,10 @@ export function RigidBoxProductView({ product }: RigidBoxProductViewProps) {
                 onClick={() =>
                   setActiveImageIdx((prev) => (prev > 0 ? prev - 1 : PRODUCT_IMAGES.length - 1))
                 }
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-800 flex items-center justify-center shadow-md transition-all cursor-pointer"
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-transparent hover:bg-black/10 text-slate-700 hover:text-black flex items-center justify-center transition-all cursor-pointer"
                 aria-label="Previous image"
               >
-                <RiArrowLeftSLine className="w-5 h-5" />
+                <RiArrowLeftSLine className="w-6 h-6" />
               </button>
 
               <button
@@ -460,10 +455,10 @@ export function RigidBoxProductView({ product }: RigidBoxProductViewProps) {
                 onClick={() =>
                   setActiveImageIdx((prev) => (prev < PRODUCT_IMAGES.length - 1 ? prev + 1 : 0))
                 }
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-800 flex items-center justify-center shadow-md transition-all cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-transparent hover:bg-black/10 text-slate-700 hover:text-black flex items-center justify-center transition-all cursor-pointer"
                 aria-label="Next image"
               >
-                <RiArrowRightSLine className="w-5 h-5" />
+                <RiArrowRightSLine className="w-6 h-6" />
               </button>
 
               {/* View 3D Button */}

@@ -102,6 +102,52 @@ export class AdminCatalogueController {
   }
 
   // ==========================================
+  // DEDICATED CATEGORY & PRODUCT BANNERS
+  // ==========================================
+
+  @Get('site-settings/category-banners')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async listCategoryBanners() {
+    return this.productsService.listCategoryBanners();
+  }
+
+  @Put('site-settings/category-banners/:categoryId')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async upsertCategoryBanner(
+    @Param('categoryId') categoryId: string,
+    @Body() dto: { desktopImageUrl?: string | null; mobileImageUrl?: string | null; isEnabled?: boolean },
+  ) {
+    return this.productsService.upsertCategoryBanner(categoryId, dto);
+  }
+
+  @Delete('site-settings/category-banners/:categoryId')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async deleteCategoryBanner(@Param('categoryId') categoryId: string) {
+    return this.productsService.deleteCategoryBanner(categoryId);
+  }
+
+  @Get('site-settings/product-banners')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async listProductBanners() {
+    return this.productsService.listProductBanners();
+  }
+
+  @Put('site-settings/product-banners/:productId')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async upsertProductBanner(
+    @Param('productId') productId: string,
+    @Body() dto: { desktopImageUrl?: string | null; mobileImageUrl?: string | null; isEnabled?: boolean },
+  ) {
+    return this.productsService.upsertProductBanner(productId, dto);
+  }
+
+  @Delete('site-settings/product-banners/:productId')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async deleteProductBanner(@Param('productId') productId: string) {
+    return this.productsService.deleteProductBanner(productId);
+  }
+
+  // ==========================================
   // CATEGORIES
   // ==========================================
 

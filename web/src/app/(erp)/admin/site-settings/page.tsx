@@ -47,6 +47,7 @@ import {
   COLOR_SWATCH_PRESETS,
 } from '@/lib/site-settings';
 import { renderMarqueeIcon } from '@/components/TopMarqueeBar';
+import { BannerManagementSection } from '@/components/admin/BannerManagementSection';
 
 function ColorPickerInput({
   label,
@@ -2992,6 +2993,9 @@ export default function AdminSiteSettingsPage() {
           </button>
         </div>
       </div>
+
+      {/* Dedicated Category & Product Banners Management */}
+      <BannerManagementSection />
     </div>
   );
 }

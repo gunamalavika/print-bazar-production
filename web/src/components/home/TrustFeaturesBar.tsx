@@ -1,75 +1,101 @@
 'use client';
 
 import React from 'react';
+import { Zap, ShieldCheck, Truck, Headphones } from 'lucide-react';
 
-const FEATURES = [
+const SERVICE_HIGHLIGHTS = [
   {
-    id: 'customizable',
-    title: '100% Customizable',
-    subtitle: 'Upload your design or create online',
-    iconSrc: '/images/trust/customizable.svg',
+    id: 'quick-order',
+    line1: 'Quick Order',
+    line2: 'in 30 Sec',
+    icon: Zap,
+    isYellowIcon: true,
   },
   {
-    id: 'quality',
-    title: 'Premium Quality',
-    subtitle: 'Vibrant colors & long lasting prints',
-    iconSrc: '/images/trust/quality.svg',
+    id: 'premium-quality',
+    line1: 'Premium',
+    line2: 'Quality',
+    icon: ShieldCheck,
+    isYellowIcon: false,
   },
   {
-    id: 'pricing',
-    title: 'Affordable Prices',
-    subtitle: 'Great value for money',
-    iconSrc: '/images/trust/pricing.svg',
+    id: 'fast-delivery',
+    line1: 'Fast Delivery',
+    line2: 'TN Wide',
+    icon: Truck,
+    isYellowIcon: false,
   },
   {
-    id: 'secure',
-    title: 'Secure Checkout',
-    subtitle: 'Multiple payment options',
-    iconSrc: '/images/trust/secure.svg',
+    id: 'dedicated-support',
+    line1: 'Dedicated',
+    line2: 'Support',
+    icon: Headphones,
+    isYellowIcon: false,
   },
 ];
 
 export function TrustFeaturesBar() {
   return (
-    <section className="bg-white border-b border-neutral-200/70 py-3 sm:py-4 lg:py-5 w-full max-w-full overflow-hidden">
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
-        {/* 2 columns on mobile (2x2 grid), 4 columns on desktop with dividers */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 lg:gap-0 lg:divide-x lg:divide-neutral-200/80">
-          {FEATURES.map((item, idx) => (
+    <section aria-label="Service Highlights" className="w-full max-w-full">
+      {/* Desktop & Tablet View: Single White Rounded Container with Vertical Separators */}
+      <div className="hidden md:block bg-white rounded-2xl border border-neutral-200/80 shadow-[0_2px_10px_rgba(0,0,0,0.03)] px-3 lg:px-6 py-3">
+        <div className="grid grid-cols-4 divide-x divide-neutral-200/80">
+          {SERVICE_HIGHLIGHTS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.id}
+                className="flex items-center justify-center gap-3 px-3 lg:px-5 py-0.5"
+              >
+                <div className="w-9 h-9 flex items-center justify-center shrink-0">
+                  <Icon
+                    className={`w-6 h-6 stroke-[2] ${
+                      item.isYellowIcon
+                        ? 'text-neutral-900 fill-[#FFED00]'
+                        : 'text-neutral-900'
+                    }`}
+                  />
+                </div>
+                <div className="min-w-0 leading-tight font-sans">
+                  <span className="block text-[13px] lg:text-sm font-bold text-neutral-900 tracking-tight">
+                    {item.line1}
+                  </span>
+                  <span className="block text-[12px] lg:text-[13px] font-medium text-neutral-600">
+                    {item.line2}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Mobile View: Compact Horizontal Scrolling Cards with Circular Yellow Icon Badges */}
+      <div
+        className="md:hidden flex items-stretch gap-2.5 overflow-x-auto scrollbar-none scroll-smooth py-0.5 touch-pan-x"
+        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+      >
+        {SERVICE_HIGHLIGHTS.map((item) => {
+          const Icon = item.icon;
+          return (
             <div
               key={item.id}
-              className={`flex items-center gap-2.5 sm:gap-3.5 lg:gap-4 ${
-                idx === 0
-                  ? 'lg:pr-6'
-                  : idx === FEATURES.length - 1
-                  ? 'lg:pl-6'
-                  : 'lg:px-6'
-              }`}
+              className="flex-none w-[calc((100%-2*10px)/3.15)] min-w-[104px] bg-white rounded-xl border border-neutral-200/80 shadow-[0_1px_6px_rgba(0,0,0,0.03)] px-2 py-2.5 flex flex-col items-center text-center gap-1.5"
             >
-              {/* Circular Icon Container */}
-              <div className="w-9 h-9 sm:w-11 sm:h-11 lg:w-12 lg:h-12 rounded-full bg-[#F5F5F7] flex items-center justify-center shrink-0 transition-transform duration-200 hover:scale-105 shadow-2xs">
-                <img
-                  src={item.iconSrc}
-                  alt={item.title}
-                  className="w-4 h-4 sm:w-5 sm:h-5 object-contain"
-                  width={20}
-                  height={20}
-                  loading="eager"
-                />
+              <div className="w-8 h-8 rounded-full bg-[#FFED00] flex items-center justify-center shrink-0 border border-black/10">
+                <Icon className="w-4 h-4 text-neutral-950 stroke-[2.1]" />
               </div>
-
-              {/* Text: Title + Subtitle */}
-              <div className="min-w-0 flex-1">
-                <h4 className="text-[12px] sm:text-[13.5px] lg:text-sm font-bold text-neutral-900 tracking-tight leading-tight font-sans">
-                  {item.title}
-                </h4>
-                <p className="text-[10px] sm:text-[11.5px] lg:text-xs text-neutral-500 font-normal leading-tight mt-0.5 font-sans truncate sm:whitespace-normal">
-                  {item.subtitle}
-                </p>
+              <div className="leading-tight font-sans">
+                <span className="block text-[11px] font-bold text-neutral-900 tracking-tight">
+                  {item.line1}
+                </span>
+                <span className="block text-[10.5px] font-medium text-neutral-600">
+                  {item.line2}
+                </span>
               </div>
             </div>
-          ))}
-        </div>
+          );
+        })}
       </div>
     </section>
   );

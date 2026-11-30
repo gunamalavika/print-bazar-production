@@ -14,8 +14,9 @@ import {
   AlertCircle,
   X,
 } from 'lucide-react';
-import { api, DynamicProduct, resolveImageUrl } from '@/lib/api';
+import { api, DynamicProduct } from '@/lib/api';
 import { useWishlist } from '@/lib/wishlist';
+import { ProductCard } from '@/components/ui';
 
 const PRODUCT_FALLBACK_IMAGES: Record<string, string> = {
   'luxury-rollup-standee': '/images/home/prod-banners.jpg',
@@ -174,12 +175,14 @@ export default function WishlistPage() {
         seenIdentifiers.add(uniqueKey);
 
         const primaryImage =
-          matchedDynamic.images?.find((img) => img.isPrimary) ||
-          matchedDynamic.images?.[0];
-        const fallbackImg =
-          PRODUCT_FALLBACK_IMAGES[matchedDynamic.slug] || '/images/home/prod-cards.jpg';
-        const imageUrl = primaryImage?.url ? resolveImageUrl(primaryImage.url) : fallbackImg;
+          matchedDynamic.images?.find((img) => img.isPrimary)?.url ||
+          matchedDynamic.images?.[0]?.url ||
+          null;
         const price = Number(matchedDynamic.basePrice) || 0;
+        const genuineOriginal =
+          (matchedDynamic as any).originalPrice ||
+          (matchedDynamic as any).compareAtPrice ||
+          undefined;
 
         items.push({
           wishlistKey: key,
@@ -189,13 +192,13 @@ export default function WishlistPage() {
           description:
             matchedDynamic.description || 'High-definition industrial printing specifications.',
           price,
-          originalPrice: price > 0 ? Math.round(price * 1.35) : undefined,
+          originalPrice: genuineOriginal,
           href: `/products/${matchedDynamic.slug}`,
-          image: imageUrl,
-          fallbackImage: fallbackImg,
+          image: primaryImage || '',
+          fallbackImage: '',
           sku: matchedDynamic.sku || 'PRD-PRINT',
           categoryName: matchedDynamic.category?.name || 'Commercial Print',
-          tag: matchedDynamic.tags?.[0] || 'Popular',
+          tag: matchedDynamic.tags?.[0] || undefined,
           minQuantity: matchedDynamic.minQuantity || 1,
         });
       } else {
@@ -426,102 +429,21 @@ export default function WishlistPage() {
             </div>
           </div>
         ) : (
-          /* Wishlist Cards Grid: 2 cols on mobile, 3 on tablet, 4 on desktop */
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4.5">
+          /* Wishlist Cards Grid: Global ProductCard design */
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
             {wishlistedItems.map((item) => (
-              <div
+              <ProductCard
                 key={item.wishlistKey}
-                className="group relative flex flex-col h-full bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-slate-300 hover:shadow-md transition-all duration-200 overflow-hidden"
-              >
-                {/* 1. Square Image Container */}
-                <div className="relative w-full aspect-square bg-[#F8FAFC] overflow-hidden">
-                  {/* Category / Promo Tag */}
-                  {item.tag && (
-                    <div className="absolute top-2 left-2 z-10 pointer-events-none">
-                      <span className="inline-block bg-[#F97316] text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs tracking-tight uppercase font-mono">
-                        {item.tag}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Top-Right Heart Button to Quick-Remove */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleRemove(item);
-                    }}
-                    aria-label={`Remove ${item.name} from wishlist`}
-                    title="Remove from wishlist"
-                    className="absolute top-2 right-2 z-10 h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-white/90 backdrop-blur-xs hover:bg-white text-rose-500 flex items-center justify-center border border-slate-200 shadow-2xs transition-transform active:scale-90 cursor-pointer"
-                  >
-                    <Heart className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-rose-500 text-rose-500 stroke-[2]" />
-                  </button>
-
-                  <Link href={item.href} className="block w-full h-full">
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
-                      loading="lazy"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = item.fallbackImage;
-                      }}
-                    />
-                  </Link>
-                </div>
-
-                {/* 2. Structured Product Details */}
-                <div className="p-3 sm:p-4 flex flex-col flex-1 justify-between bg-white space-y-2.5">
-                  <div className="space-y-1">
-                    {/* Category Eyebrow */}
-                    <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider block font-mono truncate">
-                      {item.categoryName}
-                    </span>
-
-                    {/* Product Title */}
-                    <Link href={item.href} className="block group-hover:text-black">
-                      <h3 className="font-bold text-slate-900 text-xs sm:text-[14px] leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.4rem]">
-                        {item.name}
-                      </h3>
-                    </Link>
-
-                    {/* Price Line */}
-                    <div className="pt-0.5 flex items-baseline gap-1.5 flex-wrap">
-                      <span className="text-[11px] text-slate-500 font-medium">from</span>
-                      <span className="font-black text-slate-950 text-xs sm:text-[15px] font-mono">
-                        ₹{item.price > 0 ? item.price.toLocaleString('en-IN') : '0'}
-                      </span>
-                      {item.originalPrice && (
-                        <span className="text-[10px] sm:text-[11px] text-slate-400 line-through font-mono">
-                          ₹{item.originalPrice.toLocaleString('en-IN')}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* 3. Actions: Configure / Order & Direct Remove */}
-                  <div className="pt-2 border-t border-slate-100 space-y-1.5">
-                    <Link
-                      href={item.href}
-                      className="w-full h-9 sm:h-10 bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-xs rounded-xl border border-black/10 shadow-2xs flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
-                    >
-                      <ShoppingCart className="w-3.5 h-3.5" />
-                      <span>Configure & Order</span>
-                    </Link>
-
-                    <button
-                      type="button"
-                      onClick={() => handleRemove(item)}
-                      className="w-full py-1 text-[11px] font-semibold text-slate-400 hover:text-rose-600 flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      <span>Remove</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
+                id={item.wishlistKey}
+                name={item.name}
+                subtitle={item.description}
+                categoryName={item.categoryName}
+                price={item.price}
+                originalPrice={item.originalPrice}
+                minQuantity={item.minQuantity}
+                href={item.href}
+                image={item.image || null}
+              />
             ))}
           </div>
         )}

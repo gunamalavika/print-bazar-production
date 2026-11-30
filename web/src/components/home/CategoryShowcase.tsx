@@ -1,32 +1,24 @@
 'use client';
 
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Package } from 'lucide-react';
 import { api, ProductCategoryItem, resolveImageUrl } from '@/lib/api';
 
-const DEFAULT_CATEGORY_FALLBACKS: Record<string, string> = {
-  'visiting-cards': '/images/home/prod-cards.jpg',
-  'signs-banners': '/images/home/prod-banners.jpg',
-  'rigid-presentation-boxes': '/images/home/prod-boxes.jpg',
-  'mono-cartons': '/images/home/prod-boxes.jpg',
-  'corrugated-mailers': '/images/home/prod-boxes.jpg',
-  'roll-up-standees-sub': '/images/home/prod-banners.jpg',
-  'vinyl-flex-banners': '/images/home/prod-banners.jpg',
-  'marketing-materials': '/images/home/prod-flyers.jpg',
-  'packaging': '/images/home/prod-boxes.jpg',
-  'business-cards': '/images/home/prod-cards.jpg',
-  'corporate-gifts': '/images/home/cat-gifts.jpg',
-  'corporate-apparel': '/images/home/prod-tshirts.jpg',
-  'stickers': '/images/home/prod-stickers.jpg',
+const resolveCategoryAsset = (url?: string | null): string | null => {
+  if (!url || !url.trim()) return null;
+  const trimmed = url.trim();
+  if (trimmed.startsWith('/images/')) return trimmed;
+  return resolveImageUrl(trimmed);
 };
 
 export function CategoryShowcase() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
+  const [canScrollRight, setCanScrollRight] = useState(false);
   const [categories, setCategories] = useState<ProductCategoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let isMounted = true;
@@ -35,7 +27,7 @@ export function CategoryShowcase() {
       .then((data) => {
         if (!isMounted) return;
         const list = Array.isArray(data) ? data : [];
-        // Only show active categories
+        // Show only active categories, preserving backend sortOrder
         const activeList = list.filter((c) => c.isActive !== false);
         setCategories(activeList);
       })
@@ -51,13 +43,13 @@ export function CategoryShowcase() {
     };
   }, []);
 
-  const checkScroll = () => {
+  const checkScroll = useCallback(() => {
     if (scrollRef.current) {
       const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-      setCanScrollLeft(scrollLeft > 10);
-      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
+      setCanScrollLeft(scrollLeft > 8);
+      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 8);
     }
-  };
+  }, []);
 
   useEffect(() => {
     checkScroll();
@@ -70,7 +62,7 @@ export function CategoryShowcase() {
         window.removeEventListener('resize', checkScroll);
       };
     }
-  }, [categories]);
+  }, [categories, checkScroll]);
 
   const scroll = (direction: 'left' | 'right') => {
     if (scrollRef.current) {
@@ -85,115 +77,117 @@ export function CategoryShowcase() {
   }
 
   return (
-    <section className="bg-[#FAFAFA] border-b border-neutral-200/70 py-4 sm:py-6 lg:py-7 w-full max-w-full overflow-hidden">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section Header: Responsive Title & View All */}
-        <div className="flex items-start sm:items-center justify-between gap-3 mb-3 sm:mb-4">
-          <div className="min-w-0 flex-1">
+    <section
+      aria-label="Shop by Category"
+      className="py-5 sm:py-7 w-full max-w-full overflow-hidden"
+    >
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+        {/* Section Heading: "Shop by Category" left, "View All ->" right */}
+        <div className="flex items-center justify-between gap-3 mb-4 sm:mb-5">
+          <h2 className="text-lg sm:text-2xl font-bold text-neutral-900 tracking-tight font-sans">
+            Shop by Category
+          </h2>
+
+          <Link
+            href="/products"
+            className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-neutral-800 hover:text-black transition-colors whitespace-nowrap shrink-0 font-sans"
+          >
+            <span>View All</span>
             <span
-              className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase block mb-1 font-sans"
-              style={{ color: '#F2E100' }}
+              className="text-base font-bold leading-none transition-transform group-hover:translate-x-1"
+              style={{ color: '#EAB308' }}
+              aria-hidden="true"
             >
-              COLLECTIONS
+              →
             </span>
-            <h2 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-neutral-900 tracking-tight font-sans">
-              Shop by Category
-            </h2>
-            <p className="text-xs sm:text-sm text-neutral-500 mt-1 max-w-2xl font-sans leading-relaxed">
-              Explore our full printing and custom packaging categories
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0 pt-0.5 sm:pt-0">
-            <Link
-              href="/products"
-              className="group inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-neutral-800 hover:text-black transition-colors whitespace-nowrap pb-1 flex-shrink-0 font-sans"
-            >
-              <span>View all</span>
-              <span className="hidden sm:inline"> categories</span>
-              <span
-                className="text-sm font-bold transition-transform group-hover:translate-x-1"
-                style={{ color: '#F2E100' }}
-              >
-                →
-              </span>
-            </Link>
-
-            {/* Desktop Left/Right Navigation Arrows */}
-            {categories.length > 4 && (
-              <div className="hidden sm:flex items-center gap-1 ml-2">
-                <button
-                  type="button"
-                  onClick={() => scroll('left')}
-                  disabled={!canScrollLeft}
-                  aria-label="Scroll left"
-                  className={`w-7 h-7 rounded-full flex items-center justify-center border transition-all ${canScrollLeft
-                      ? 'border-neutral-300 text-neutral-800 hover:bg-neutral-100 hover:border-neutral-400 active:scale-95 cursor-pointer'
-                      : 'border-neutral-200 text-neutral-300 cursor-not-allowed opacity-50'
-                    }`}
-                >
-                  <ChevronLeft className="w-4 h-4 stroke-[2.2]" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => scroll('right')}
-                  disabled={!canScrollRight}
-                  aria-label="Scroll right"
-                  className={`w-7 h-7 rounded-full flex items-center justify-center border transition-all ${canScrollRight
-                      ? 'border-neutral-300 text-neutral-800 hover:bg-neutral-100 hover:border-neutral-400 active:scale-95 cursor-pointer'
-                      : 'border-neutral-200 text-neutral-300 cursor-not-allowed opacity-50'
-                    }`}
-                >
-                  <ChevronRight className="w-4 h-4 stroke-[2.2]" />
-                </button>
-              </div>
-            )}
-          </div>
+          </Link>
         </div>
 
-        {/* Horizontal Scrollable Row */}
-        <div
-          ref={scrollRef}
-          className="flex items-start gap-3 sm:gap-4 overflow-x-auto scrollbar-none scroll-smooth pb-2 pt-1 touch-pan-x -mx-4 px-4 sm:mx-0 sm:px-0"
-          style={{
-            scrollbarWidth: 'none',
-            msOverflowStyle: 'none',
-          }}
-        >
-          {categories.map((cat) => {
-            const fallbackImg =
-              DEFAULT_CATEGORY_FALLBACKS[cat.slug] || '/images/home/prod-cards.jpg';
-            const resolvedImg = cat.image?.trim()
-              ? resolveImageUrl(cat.image)
-              : fallbackImg;
+        {/* Category Row Container with Subtle Previous/Next Navigation Arrows */}
+        <div className="relative group/catrow">
+          {canScrollLeft && (
+            <button
+              type="button"
+              onClick={() => scroll('left')}
+              aria-label="Previous categories"
+              className="hidden md:flex absolute -left-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white border border-neutral-200 shadow-md items-center justify-center text-neutral-700 hover:text-black hover:bg-neutral-50 transition-all cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4 stroke-[2.2]" />
+            </button>
+          )}
 
-            return (
-              <Link
-                key={cat.id}
-                href={`/products?category=${encodeURIComponent(cat.slug || cat.id)}`}
-                className="group flex flex-col items-center flex-shrink-0 w-[105px] min-w-[105px] sm:w-[calc((100%-4*12px)/5)] sm:min-w-[calc((100%-4*12px)/5)] md:w-[calc((100%-5*14px)/6)] md:min-w-[calc((100%-5*14px)/6)] lg:w-[calc((100%-7*16px)/8)] lg:min-w-[calc((100%-7*16px)/8)] lg:max-w-[calc((100%-7*16px)/8)] touch-manipulation select-none cursor-pointer"
-              >
-                {/* Card Container: Soft gray rounded square container */}
-                <div className="relative w-full aspect-square rounded-2xl sm:rounded-[18px] bg-[#F6F7F9] p-2 sm:p-2.5 flex items-center justify-center overflow-hidden border border-neutral-200/50 group-hover:bg-[#ECEEF2] group-hover:border-neutral-300/80 group-hover:shadow-xs transition-all duration-300">
-                  <img
-                    src={resolvedImg}
-                    alt={cat.name}
-                    className="w-full h-full object-cover rounded-xl transition-transform duration-300 ease-out group-hover:scale-106 motion-reduce:transform-none"
-                    loading="lazy"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = fallbackImg;
-                    }}
-                  />
+          {/* Single Horizontal Row: 8 equal cards visible on desktop (lg:), scrollable horizontally without wrapping */}
+          {isLoading ? (
+            <div className="flex flex-nowrap items-stretch gap-2.5 sm:gap-4 overflow-hidden py-1">
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="flex-none w-[calc((100%-2*10px)/3.2)] min-w-[100px] sm:w-[calc((100%-4*16px)/5)] md:w-[calc((100%-5*16px)/6)] lg:w-[calc((100%-7*16px)/8)] bg-white rounded-[16px] border border-neutral-200/70 p-3 h-[156px] sm:h-[176px] lg:h-[188px] animate-pulse flex flex-col items-center justify-between"
+                >
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 bg-neutral-100 rounded-xl" />
+                  <div className="w-16 sm:w-20 h-3.5 bg-neutral-100 rounded" />
                 </div>
+              ))}
+            </div>
+          ) : (
+            <div
+              ref={scrollRef}
+              className="flex flex-nowrap items-stretch gap-2.5 sm:gap-4 overflow-x-auto scroll-smooth py-1 touch-pan-x [&::-webkit-scrollbar]:hidden"
+              style={{
+                scrollbarWidth: 'none',
+                msOverflowStyle: 'none',
+              }}
+            >
+              {categories.map((cat) => {
+                const resolvedImg = resolveCategoryAsset(cat.image);
+                const isBroken = !resolvedImg || failedImages[cat.id];
 
-                {/* Category Name Centered Underneath */}
-                <span className="block text-center mt-2 sm:mt-2.5 text-xs sm:text-[13px] font-semibold text-neutral-800 group-hover:text-black leading-snug truncate w-full font-sans transition-colors">
-                  {cat.name}
-                </span>
-              </Link>
-            );
-          })}
+                return (
+                  <Link
+                    key={cat.id}
+                    href={`/products?category=${encodeURIComponent(cat.slug || cat.id)}`}
+                    className="group flex-none w-[calc((100%-2*10px)/3.2)] min-w-[100px] sm:w-[calc((100%-4*16px)/5)] sm:min-w-[calc((100%-4*16px)/5)] md:w-[calc((100%-5*16px)/6)] md:min-w-[calc((100%-5*16px)/6)] lg:w-[calc((100%-7*16px)/8)] lg:min-w-[calc((100%-7*16px)/8)] lg:max-w-[calc((100%-7*16px)/8)] h-[156px] sm:h-[176px] lg:h-[188px] bg-white rounded-[16px] border border-neutral-200/75 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.08)] hover:border-neutral-300 hover:-translate-y-0.5 transition-all duration-200 p-3 sm:p-3.5 lg:p-4 flex flex-col items-center justify-between touch-manipulation select-none cursor-pointer"
+                  >
+                    {/* Transparent Category Image Centered at Top (No rectangular background box) */}
+                    <div className="w-full h-20 sm:h-24 lg:h-[104px] flex items-center justify-center overflow-hidden">
+                      {!isBroken && resolvedImg ? (
+                        <img
+                          src={resolvedImg}
+                          alt={cat.name}
+                          className="max-w-full max-h-full w-auto h-full object-contain mix-blend-multiply transition-transform duration-300 ease-out group-hover:scale-108 motion-reduce:transform-none"
+                          loading="lazy"
+                          onError={() =>
+                            setFailedImages((prev) => ({ ...prev, [cat.id]: true }))
+                          }
+                        />
+                      ) : (
+                        <Package
+                          className="w-10 h-10 sm:w-12 sm:h-12 text-neutral-300 group-hover:text-neutral-400 transition-colors"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+
+                    {/* Category Name Centered Below (max 2 lines) */}
+                    <span className="block text-center mt-2 text-xs sm:text-[13px] lg:text-[13.5px] font-bold text-neutral-950 group-hover:text-black leading-snug line-clamp-2 min-h-[2.25rem] flex items-center justify-center font-sans tracking-tight transition-colors">
+                      {cat.name}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+
+          {canScrollRight && (
+            <button
+              type="button"
+              onClick={() => scroll('right')}
+              aria-label="Next categories"
+              className="hidden md:flex absolute -right-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white border border-neutral-200 shadow-md items-center justify-center text-neutral-700 hover:text-black hover:bg-neutral-50 transition-all cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4 stroke-[2.2]" />
+            </button>
+          )}
         </div>
       </div>
     </section>

@@ -39,63 +39,25 @@ const PRODUCT_FALLBACK_IMAGES: Record<string, string> = {
   't-shirt': '/images/home/prod-tshirts.jpg',
 };
 
-interface CategoryConfig {
-  id: string;
-  name: string;
-  icon: React.ComponentType<{ className?: string }>;
-  slugs: string[];
+function getCategoryIcon(slug: string): React.ComponentType<{ className?: string }> {
+  const s = (slug || '').toLowerCase();
+  if (s === 'all') return LayoutGrid;
+  if (s.includes('card') || s.includes('business')) return CreditCard;
+  if (s.includes('banner') || s.includes('sign') || s.includes('standee')) return Presentation;
+  if (s.includes('box') || s.includes('packag')) return Package;
+  if (s.includes('flyer') || s.includes('market') || s.includes('brochure')) return FileText;
+  if (s.includes('apparel') || s.includes('shirt')) return Shirt;
+  if (s.includes('sticker') || s.includes('label')) return Tag;
+  if (s.includes('stationery') || s.includes('letter')) return BookOpen;
+  return Package;
 }
 
-const SIDEBAR_CATEGORIES: CategoryConfig[] = [
-  {
-    id: 'ALL',
-    name: 'All Products',
-    icon: LayoutGrid,
-    slugs: ['all'],
-  },
-  {
-    id: 'visiting-cards',
-    name: 'Visiting Cards',
-    icon: CreditCard,
-    slugs: ['visiting-cards', 'business-cards'],
-  },
-  {
-    id: 'signs-banners',
-    name: 'Roll-Up Standees',
-    icon: Presentation,
-    slugs: ['signs-banners', 'standee', 'roll-up'],
-  },
-  {
-    id: 'packaging',
-    name: 'Custom Rigid Boxes',
-    icon: Package,
-    slugs: ['packaging', 'boxes', 'rigid-box', 'custom-rigid-boxes'],
-  },
-  {
-    id: 'marketing-materials',
-    name: 'Marketing Flyers',
-    icon: FileText,
-    slugs: ['marketing-materials', 'flyers', 'marketing'],
-  },
-  {
-    id: 'corporate-apparel',
-    name: 'Corporate Apparel',
-    icon: Shirt,
-    slugs: ['corporate-apparel', 'apparel', 'clothing'],
-  },
-  {
-    id: 'labels-stickers',
-    name: 'Labels & Stickers',
-    icon: Tag,
-    slugs: ['labels-stickers', 'labels', 'stickers'],
-  },
-  {
-    id: 'stationery',
-    name: 'Letterheads & Stationery',
-    icon: BookOpen,
-    slugs: ['stationery', 'letterheads', 'office'],
-  },
-];
+interface SidebarCatItem {
+  id: string;
+  slug: string;
+  name: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
 
 function ProductsCatalogueContent() {
   const searchParams = useSearchParams();
@@ -104,12 +66,13 @@ function ProductsCatalogueContent() {
   const initialCatParam =
     searchParams.get('categoryId') || searchParams.get('category') || 'ALL';
   const initialSearchParam = searchParams.get('search') || '';
+  const initialSortParam = searchParams.get('sort') || 'featured';
 
   const [products, setProducts] = useState<DynamicProduct[]>([]);
   const [categories, setCategories] = useState<ProductCategoryItem[]>([]);
   const [selectedCatId, setSelectedCatId] = useState<string>(initialCatParam);
   const [searchQuery, setSearchQuery] = useState(initialSearchParam);
-  const [sortBy, setSortBy] = useState<string>('featured');
+  const [sortBy, setSortBy] = useState<string>(initialSortParam);
   const [isLoading, setIsLoading] = useState(true);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -170,64 +133,86 @@ function ProductsCatalogueContent() {
     loadCatalogue();
   }, []);
 
-  // Compute live counts for each sidebar category
-  const getCategoryCount = (item: CategoryConfig) => {
+  // Build sidebar & filter categories dynamically from backend categories (preserving sortOrder)
+  const sidebarCategories = useMemo<SidebarCatItem[]>(() => {
+    const active = categories
+      .filter((c) => c.isActive !== false && !c.parentId)
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    const list = active.length > 0 ? active : categories.filter((c) => c.isActive !== false);
+    return [
+      { id: 'ALL', slug: 'ALL', name: 'All Products', icon: LayoutGrid },
+      ...list.map((c) => ({
+        id: c.id,
+        slug: c.slug,
+        name: c.name,
+        icon: getCategoryIcon(c.slug),
+      })),
+    ];
+  }, [categories]);
+
+  // Compute live counts for each backend category
+  const getCategoryCount = (item: SidebarCatItem) => {
     if (item.id === 'ALL') return products.length;
+    const childIds = categories
+      .filter((c) => c.parentId === item.id)
+      .map((c) => c.id.toLowerCase());
     return products.filter((p) => {
       const prodCatId = (p.categoryId || '').toLowerCase();
       const prodCatSlug = (p.category?.slug || '').toLowerCase();
-      const prodCatName = (p.category?.name || '').toLowerCase();
-
       return (
         prodCatId === item.id.toLowerCase() ||
-        item.slugs.some(
-          (s) =>
-            prodCatSlug.includes(s) ||
-            prodCatName.includes(s) ||
-            prodCatId.includes(s)
-        )
+        prodCatSlug === item.slug.toLowerCase() ||
+        childIds.includes(prodCatId)
       );
     }).length;
   };
 
+  // Resolve currently active backend category (by slug or id)
+  const activeCategory = useMemo(() => {
+    if (selectedCatId === 'ALL') return null;
+    const target = selectedCatId.toLowerCase();
+    return (
+      categories.find(
+        (c) =>
+          (c.slug || '').toLowerCase() === target ||
+          (c.id || '').toLowerCase() === target
+      ) || null
+    );
+  }, [selectedCatId, categories]);
+
   // Determine currently active category name
   const currentCategoryTitle = useMemo(() => {
     if (selectedCatId === 'ALL') return 'All Products';
-    const foundSidebar = SIDEBAR_CATEGORIES.find((c) => c.id === selectedCatId);
-    if (foundSidebar) return foundSidebar.name;
-    const foundApiCat = categories.find(
-      (c) => c.id === selectedCatId || c.slug === selectedCatId
-    );
-    if (foundApiCat) return foundApiCat.name;
+    if (activeCategory) return activeCategory.name;
     return 'Products';
-  }, [selectedCatId, categories]);
+  }, [selectedCatId, activeCategory]);
 
-  // Filter products by active category and search query
+  // Filter products by active category (including subcategories) and search query
   const filteredProducts = useMemo(() => {
+    const childCatIds = activeCategory
+      ? categories
+          .filter((c) => c.parentId === activeCategory.id)
+          .map((c) => c.id.toLowerCase())
+      : [];
+
     return products.filter((prod) => {
       const prodCatId = (prod.categoryId || '').toLowerCase();
       const prodCatSlug = (prod.category?.slug || '').toLowerCase();
-      const prodCatName = (prod.category?.name || '').toLowerCase();
 
       let matchesCategory = false;
       if (selectedCatId === 'ALL') {
         matchesCategory = true;
+      } else if (activeCategory) {
+        const targetId = activeCategory.id.toLowerCase();
+        const targetSlug = (activeCategory.slug || '').toLowerCase();
+        matchesCategory =
+          prodCatId === targetId ||
+          prodCatSlug === targetSlug ||
+          childCatIds.includes(prodCatId);
       } else {
-        const sidebarItem = SIDEBAR_CATEGORIES.find((c) => c.id === selectedCatId);
-        if (sidebarItem) {
-          matchesCategory =
-            prodCatId === selectedCatId.toLowerCase() ||
-            sidebarItem.slugs.some(
-              (s) =>
-                prodCatSlug.includes(s) ||
-                prodCatName.includes(s) ||
-                prodCatId.includes(s)
-            );
-        } else {
-          matchesCategory =
-            prodCatId === selectedCatId.toLowerCase() ||
-            prodCatSlug === selectedCatId.toLowerCase();
-        }
+        matchesCategory =
+          prodCatId === selectedCatId.toLowerCase() ||
+          prodCatSlug === selectedCatId.toLowerCase();
       }
 
       const query = searchQuery.trim().toLowerCase();
@@ -240,7 +225,7 @@ function ProductsCatalogueContent() {
 
       return matchesCategory && matchesSearch;
     });
-  }, [products, selectedCatId, searchQuery]);
+  }, [products, categories, activeCategory, selectedCatId, searchQuery]);
 
   // Sort filtered products based on toolbar selection
   const sortedAndFilteredProducts = useMemo(() => {
@@ -295,39 +280,63 @@ function ProductsCatalogueContent() {
   return (
     <div className="min-h-screen bg-[#FFFFFF] pb-24 w-full max-w-full overflow-x-clip font-sans">
       <div className="mx-auto max-w-[1400px] px-3.5 sm:px-6 lg:px-8 pt-5 sm:pt-7">
-        {/* 1. CATALOGUE HERO SECTION */}
-        <div className="relative overflow-hidden rounded-[14px] sm:rounded-2xl bg-gradient-to-r from-[#FAF8F5] via-[#FFFDF7] to-[#FDFBF7] border border-[#EBE8DF] p-4 sm:p-7 lg:p-9 mb-4 sm:mb-7 shadow-xs">
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-4 lg:gap-8">
-            {/* Left Content */}
-            <div className="max-w-2xl">
-              <span
-                className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase block mb-1 font-sans"
-                style={{ color: '#F2E100' }}
-              >
-                PRINT CATALOGUE
-              </span>
-
-              <h1 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-neutral-900 tracking-tight font-sans leading-tight">
-                Explore All Products
-              </h1>
-
-              <p className="mt-1 text-xs sm:text-sm text-neutral-500 font-sans leading-relaxed max-w-xl">
-                Choose from our wide range of business cards, marketing flyers, boxes, banners, and custom gifts with instant pricing.
-              </p>
-            </div>
-
-            {/* Right Mockup Image Asset - Hidden on mobile to bring products above the fold */}
-            <div className="w-full lg:w-auto shrink-0 hidden sm:flex justify-center">
-              <div className="relative w-full max-w-[420px] sm:max-w-[460px] aspect-[16/10] overflow-hidden rounded-xl border border-black/10 shadow-sm bg-white">
+        {/* 1. CATALOGUE / DEDICATED CATEGORY BANNER */}
+        {activeCategory ? (
+          activeCategory.banner?.isEnabled &&
+          (activeCategory.banner.desktopImageUrl || activeCategory.banner.mobileImageUrl) ? (
+            <div className="mb-4 sm:mb-7 overflow-hidden rounded-[14px] sm:rounded-2xl border border-neutral-200/80 bg-white shadow-xs">
+              {activeCategory.banner.mobileImageUrl && (
                 <img
-                  src="/images/catalogue-hero.jpg"
-                  alt="Industrial Print Machinery, Substrates & Packaging"
-                  className="w-full h-full object-cover"
+                  src={resolveImageUrl(activeCategory.banner.mobileImageUrl)}
+                  alt={activeCategory.name}
+                  className="w-full h-auto max-h-[260px] object-cover block sm:hidden"
                 />
+              )}
+              <img
+                src={resolveImageUrl(
+                  activeCategory.banner.desktopImageUrl || activeCategory.banner.mobileImageUrl
+                )}
+                alt={activeCategory.name}
+                className={`w-full h-auto max-h-[240px] sm:max-h-[320px] lg:max-h-[360px] object-cover ${
+                  activeCategory.banner.mobileImageUrl ? 'hidden sm:block' : 'block'
+                }`}
+              />
+            </div>
+          ) : null
+        ) : (
+          <div className="relative overflow-hidden rounded-[14px] sm:rounded-2xl bg-gradient-to-r from-[#FAF8F5] via-[#FFFDF7] to-[#FDFBF7] border border-[#EBE8DF] p-4 sm:p-7 lg:p-9 mb-4 sm:mb-7 shadow-xs">
+            <div className="flex flex-col lg:flex-row items-center justify-between gap-4 lg:gap-8">
+              {/* Left Content */}
+              <div className="max-w-2xl">
+                <span
+                  className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase block mb-1 font-sans"
+                  style={{ color: '#D97706' }}
+                >
+                  PRINT CATALOGUE
+                </span>
+
+                <h1 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-neutral-900 tracking-tight font-sans leading-tight">
+                  Explore All Products
+                </h1>
+
+                <p className="mt-1 text-xs sm:text-sm text-neutral-500 font-sans leading-relaxed max-w-xl">
+                  Choose from our wide range of business cards, marketing flyers, boxes, banners, and custom gifts with instant pricing.
+                </p>
+              </div>
+
+              {/* Right Catalogue Hero Asset */}
+              <div className="w-full lg:w-auto shrink-0 hidden sm:flex justify-center">
+                <div className="relative w-full max-w-[420px] sm:max-w-[460px] aspect-[16/10] overflow-hidden rounded-xl border border-black/10 shadow-sm bg-white flex items-center justify-center">
+                  <img
+                    src="/images/catalogue-hero.jpg"
+                    alt="Print Bazzar Catalogue"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* 2. MOBILE CATEGORY SELECTOR & FILTER TRIGGER */}
         <div className="lg:hidden mb-4 sticky top-[72px] sm:top-[76px] z-20 bg-white/95 backdrop-blur-md py-2 -mx-3.5 px-3.5 border-b border-[#E5E7EB]">
@@ -341,15 +350,19 @@ function ProductsCatalogueContent() {
               <span>Filter</span>
             </button>
 
-            {/* Quick horizontal category chip scroll (ALL categories) */}
+            {/* Quick horizontal category chip scroll (ALL backend categories) */}
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-              {SIDEBAR_CATEGORIES.map((cat) => {
-                const isSelected = selectedCatId === cat.id;
+              {sidebarCategories.map((cat) => {
+                const isSelected =
+                  cat.id === 'ALL'
+                    ? selectedCatId === 'ALL'
+                    : selectedCatId.toLowerCase() === cat.slug.toLowerCase() ||
+                      selectedCatId.toLowerCase() === cat.id.toLowerCase();
                 return (
                   <button
                     key={cat.id}
                     type="button"
-                    onClick={() => handleSelectCategory(cat.id)}
+                    onClick={() => handleSelectCategory(cat.slug)}
                     className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                       isSelected
                         ? 'bg-black text-white shadow-xs'
@@ -400,18 +413,22 @@ function ProductsCatalogueContent() {
               {/* Scrollable Category List */}
               <div className="flex-1 overflow-y-auto p-3 space-y-1">
                 <div className="px-2 py-1 text-[11px] font-mono font-bold text-neutral-400 uppercase tracking-wider">
-                  Select Category ({SIDEBAR_CATEGORIES.length})
+                  Select Category ({sidebarCategories.length})
                 </div>
                 <div className="space-y-1">
-                  {SIDEBAR_CATEGORIES.map((cat) => {
-                    const isSelected = selectedCatId === cat.id;
+                  {sidebarCategories.map((cat) => {
+                    const isSelected =
+                      cat.id === 'ALL'
+                        ? selectedCatId === 'ALL'
+                        : selectedCatId.toLowerCase() === cat.slug.toLowerCase() ||
+                          selectedCatId.toLowerCase() === cat.id.toLowerCase();
                     const count = getCategoryCount(cat);
                     const Icon = cat.icon;
                     return (
                       <button
                         key={cat.id}
                         type="button"
-                        onClick={() => handleSelectCategory(cat.id)}
+                        onClick={() => handleSelectCategory(cat.slug)}
                         className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[13px] font-medium transition-all text-left cursor-pointer active:scale-[0.99] ${
                           isSelected
                             ? 'bg-[#FFF9D6] text-black font-bold border-l-4 border-[#FFED00] shadow-2xs'
@@ -476,8 +493,12 @@ function ProductsCatalogueContent() {
               </div>
 
               <div className="space-y-0.5 mt-1.5">
-                {SIDEBAR_CATEGORIES.map((cat) => {
-                  const isSelected = selectedCatId === cat.id;
+                {sidebarCategories.map((cat) => {
+                  const isSelected =
+                    cat.id === 'ALL'
+                      ? selectedCatId === 'ALL'
+                      : selectedCatId.toLowerCase() === cat.slug.toLowerCase() ||
+                        selectedCatId.toLowerCase() === cat.id.toLowerCase();
                   const count = getCategoryCount(cat);
                   const Icon = cat.icon;
 
@@ -485,7 +506,7 @@ function ProductsCatalogueContent() {
                     <button
                       key={cat.id}
                       type="button"
-                      onClick={() => handleSelectCategory(cat.id)}
+                      onClick={() => handleSelectCategory(cat.slug)}
                       className={`w-full flex items-center justify-between px-3 py-2.5 rounded-[8px] text-[13px] transition-all text-left cursor-pointer ${
                         isSelected
                           ? 'bg-[#FFF9D6] text-[#080808] font-bold border-l-[3.5px] border-[#FFED00] pl-2.5 shadow-2xs'
@@ -657,31 +678,38 @@ function ProductsCatalogueContent() {
               />
             )}
 
-            {/* D. PRODUCT GRID (2 COLUMNS ON MOBILE, 3-4 ON DESKTOP, MATCHING HOME PAGE CARD DESIGN) */}
+            {/* D. PRODUCT GRID (2 COLUMNS ON MOBILE, 3-5 ON DESKTOP, GLOBAL PRODUCT CARD DESIGN) */}
             {!isLoading && sortedAndFilteredProducts.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
                 {paginatedProducts.map((product) => {
                   const primaryImage =
-                    product.images?.find((img) => img.isPrimary) ||
-                    product.images?.[0];
-                  const fallbackImg =
-                    PRODUCT_FALLBACK_IMAGES[product.slug] || '/images/home/prod-cards.jpg';
-                  const imageUrl = primaryImage?.url ? resolveImageUrl(primaryImage.url) : fallbackImg;
+                    product.images?.find((img) => img.isPrimary)?.url ||
+                    product.images?.[0]?.url ||
+                    null;
                   const price = Number(product.basePrice) || 0;
-                  const originalPrice = price > 0 ? Math.round(price * 1.35) : undefined;
+                  const originalPrice =
+                    (product as any).originalPrice ||
+                    (product as any).compareAtPrice ||
+                    undefined;
 
                   return (
                     <ProductCard
                       key={product.id}
                       id={product.id}
                       name={product.name}
+                      subtitle={
+                        product.keyPoints && product.keyPoints.length > 0
+                          ? product.keyPoints.slice(0, 2).join(' • ')
+                          : product.defaultSize || product.description || product.category?.name
+                      }
+                      categoryName={product.category?.name}
                       price={price}
                       originalPrice={originalPrice}
+                      minQuantity={product.minQuantity || 1}
+                      quantityStep={product.quantityStep}
+                      maxQuantity={product.maxQuantity}
                       href={`/products/${product.slug}`}
-                      image={imageUrl}
-                      fallbackImage={fallbackImg}
-                      tag={product.tags?.[0] || 'Popular'}
-                      actionText="Order Now"
+                      image={primaryImage}
                     />
                   );
                 })}

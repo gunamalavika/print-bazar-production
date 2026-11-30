@@ -23,7 +23,6 @@ import {
   RiGiftLine,
   RiSparklingFill,
   RiPaletteLine,
-  RiEyeLine,
   RiMagicLine,
   RiFileList3Line,
   RiGroupLine,
@@ -43,6 +42,7 @@ import {
 } from 'react-icons/ri';
 import {
   api,
+  resolveImageUrl,
   DynamicProduct,
   ProductOptionGroup,
   ProductAdditionalPricingTier,
@@ -211,6 +211,12 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       product.slug === 'custom-rigid-box'
     );
   }, [product.optionGroups, product.slug]);
+
+  const productBanner = product.banner;
+  const hasEnabledBanner = Boolean(
+    productBanner?.isEnabled &&
+      (productBanner.desktopImageUrl || productBanner.mobileImageUrl)
+  );
 
   // Curated Images: only use pink rigid box showcase for custom-rigid-box
   const galleryImages = useMemo(() => {
@@ -800,23 +806,27 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
   const [isCheckingPincode, setIsCheckingPincode] = useState(false);
   const [pincodeMessage, setPincodeMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Mobile sticky bottom bar visibility (triggers when user reaches price section)
+  // Left gallery compacting on scroll & Mobile sticky bottom bar visibility
+  const [isScrolled, setIsScrolled] = useState(false);
   const [showMobileStickyBar, setShowMobileStickyBar] = useState(false);
   const priceSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const checkPriceSectionVisibility = () => {
-      if (!priceSectionRef.current) return;
-      const rect = priceSectionRef.current.getBoundingClientRect();
-      // Appears when the top of the price section reaches near the viewport bottom
-      const isReached = rect.top <= window.innerHeight - 50;
-      setShowMobileStickyBar(isReached);
+    const handleScroll = () => {
+      const scrollY = window.scrollY;
+      setIsScrolled(scrollY > 60);
+
+      if (priceSectionRef.current) {
+        const rect = priceSectionRef.current.getBoundingClientRect();
+        const isReached = rect.top <= window.innerHeight - 50;
+        setShowMobileStickyBar(isReached);
+      }
     };
 
-    window.addEventListener('scroll', checkPriceSectionVisibility, { passive: true });
-    checkPriceSectionVisibility();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
 
-    return () => window.removeEventListener('scroll', checkPriceSectionVisibility);
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   // Authoritative Weight Resolution for Storefront (Model A vs Model B)
@@ -1581,6 +1591,30 @@ function detectIsDesignServiceSelected(
 
   return (
     <div className="min-h-screen bg-white pb-24 lg:pb-16">
+      {/* Separate Backend Product Banner (No Text) */}
+      {hasEnabledBanner && productBanner && (
+        <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+          <div className="overflow-hidden rounded-[14px] sm:rounded-2xl border border-neutral-200/80 bg-white shadow-xs">
+            {productBanner.mobileImageUrl && (
+              <img
+                src={resolveImageUrl(productBanner.mobileImageUrl)}
+                alt={product.name}
+                className="w-full h-auto max-h-[260px] object-cover block sm:hidden"
+              />
+            )}
+            <img
+              src={resolveImageUrl(
+                productBanner.desktopImageUrl || productBanner.mobileImageUrl
+              )}
+              alt={product.name}
+              className={`w-full h-auto max-h-[240px] sm:max-h-[320px] lg:max-h-[380px] object-cover ${
+                productBanner.mobileImageUrl ? 'hidden sm:block' : 'block'
+              }`}
+            />
+          </div>
+        </div>
+      )}
+
       {/* ======================================================== */}
       {/* MAIN TWO-COLUMN LAYOUT                                   */}
       {/* ======================================================== */}
@@ -1589,17 +1623,19 @@ function detectIsDesignServiceSelected(
           {/* ====================================================== */}
           {/* LEFT COLUMN: STICKY GALLERY (~5 Cols)                  */}
           {/* ====================================================== */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24 self-start space-y-4">
+          <div className="lg:col-span-5 lg:sticky lg:top-20 self-start space-y-2.5 sm:space-y-3">
             {/* Main Product Showcase Box */}
-            <div className="relative rounded-2xl overflow-hidden bg-[#EAE8E4] border border-slate-200/90 shadow-sm aspect-square flex items-center justify-center group">
-              <div className="absolute top-4 left-4 z-10 bg-[#FFED00] text-black text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-md shadow-xs border border-amber-300">
-                PREMIUM QUALITY
-              </div>
-
+            <div
+              className={`relative rounded-2xl overflow-hidden bg-[#EAE8E4] border border-slate-200/90 shadow-sm flex items-center justify-center group transition-all duration-300 ease-in-out ${
+                isScrolled
+                  ? 'h-[240px] sm:h-[280px] lg:h-[290px]'
+                  : 'h-[280px] sm:h-[340px] lg:h-[340px]'
+              }`}
+            >
               <img
                 src={galleryImages[activeImageIdx]?.url || galleryImages[0]?.url}
                 alt={galleryImages[activeImageIdx]?.alt || product.name}
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-102"
+                className="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-102"
               />
 
               {galleryImages.length > 1 && (
@@ -1609,10 +1645,10 @@ function detectIsDesignServiceSelected(
                     onClick={() =>
                       setActiveImageIdx((prev) => (prev > 0 ? prev - 1 : galleryImages.length - 1))
                     }
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-800 flex items-center justify-center shadow-md transition-all cursor-pointer"
+                    className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-transparent hover:bg-black/10 text-slate-700 hover:text-black flex items-center justify-center transition-all cursor-pointer"
                     aria-label="Previous image"
                   >
-                    <RiArrowLeftSLine className="w-5 h-5" />
+                    <RiArrowLeftSLine className="w-6 h-6" />
                   </button>
 
                   <button
@@ -1620,48 +1656,41 @@ function detectIsDesignServiceSelected(
                     onClick={() =>
                       setActiveImageIdx((prev) => (prev < galleryImages.length - 1 ? prev + 1 : 0))
                     }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-800 flex items-center justify-center shadow-md transition-all cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-transparent hover:bg-black/10 text-slate-700 hover:text-black flex items-center justify-center transition-all cursor-pointer"
                     aria-label="Next image"
                   >
-                    <RiArrowRightSLine className="w-5 h-5" />
+                    <RiArrowRightSLine className="w-6 h-6" />
                   </button>
                 </>
               )}
 
-              <button
-                type="button"
-                onClick={() => setIsPreviewModalOpen(true)}
-                className="absolute bottom-4 right-4 z-10 bg-white/95 hover:bg-white text-slate-900 text-xs font-bold px-3.5 py-1.5 rounded-lg shadow-sm border border-slate-200 flex items-center gap-1.5 transition-all cursor-pointer"
-              >
-                {hasDimensionalInputs ? (
-                  <>
-                    <RiBox3Line className="w-4 h-4 text-amber-500" />
-                    <span>View 3D</span>
-                  </>
-                ) : (
-                  <>
-                    <RiEyeLine className="w-4 h-4 text-amber-500" />
-                    <span>Inspect Specs</span>
-                  </>
-                )}
-              </button>
+              {hasDimensionalInputs && (
+                <button
+                  type="button"
+                  onClick={() => setIsPreviewModalOpen(true)}
+                  className="absolute bottom-3 right-3 z-10 bg-white/95 hover:bg-white text-slate-900 text-[11px] sm:text-xs font-bold px-3 py-1 rounded-lg shadow-sm border border-slate-200 flex items-center gap-1.5 transition-all cursor-pointer"
+                >
+                  <RiBox3Line className="w-3.5 h-3.5 text-amber-500" />
+                  <span>View 3D</span>
+                </button>
+              )}
             </div>
 
             {/* Thumbnails Row */}
             {galleryImages.length > 1 && (
-              <div className="grid grid-cols-5 gap-3">
+              <div className="grid grid-cols-5 gap-2">
                 {galleryImages.slice(0, 5).map((img, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => setActiveImageIdx(idx)}
-                    className={`rounded-xl overflow-hidden aspect-square border-2 transition-all cursor-pointer bg-slate-100 ${
+                    className={`rounded-lg overflow-hidden h-12 sm:h-14 border-2 transition-all cursor-pointer bg-slate-100 ${
                       activeImageIdx === idx
                         ? 'border-[#FFED00] shadow-sm scale-98'
                         : 'border-slate-200/80 hover:border-slate-400 opacity-80 hover:opacity-100'
                     }`}
                   >
-                    <img src={img.url} alt={img.alt} className="w-full h-full object-cover" />
+                    <img src={img.url} alt={img.alt} className="w-full h-full object-contain p-1" />
                   </button>
                 ))}
               </div>
@@ -1670,7 +1699,7 @@ function detectIsDesignServiceSelected(
             {/* ====================================================== */}
             {/* PRIMARY & SECONDARY CTA BUTTONS (Desktop Sticky Only)  */}
             {/* ====================================================== */}
-            <div className="hidden lg:block space-y-3 pt-2">
+            <div className="hidden lg:block space-y-2.5 pt-1">
               {!isVariantAllocationValid && (
                 <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-900 flex items-start gap-2 shadow-2xs">
                   <RiErrorWarningLine className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />

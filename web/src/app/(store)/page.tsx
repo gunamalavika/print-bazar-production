@@ -1,7 +1,8 @@
 import { HeroSection } from '@/components/home/HeroSection';
+import { TrustFeaturesBar } from '@/components/home/TrustFeaturesBar';
+import { HomeSearchFilterBar } from '@/components/home/HomeSearchFilterBar';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { CategoryProductSections } from '@/components/home/CategoryProductSections';
-import { TrustFeaturesBar } from '@/components/home/TrustFeaturesBar';
 import { CustomerReviews } from '@/components/home/CustomerReviews';
 import { FAQSection } from '@/components/home/FAQSection';
 import { api } from '@/lib/api';
@@ -38,11 +39,20 @@ export default async function HomePage() {
       {/* 1. Hero Section (Preloaded with server-side settings to prevent layout shift) */}
       <HeroSection initialSettings={initialSettings} />
 
-      {/* 2. Value Proposition / Trust Features Bar (Immediately below Hero Section) */}
-      <TrustFeaturesBar />
+      {/* 2. Service Highlights Bar, Search & Filter Bar, and Shop by Category */}
+      <div className="border-b border-neutral-200/70">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-5 sm:pt-8 pb-2 flex flex-col gap-4 sm:gap-6">
+          <div className="order-2 md:order-1">
+            <TrustFeaturesBar />
+          </div>
+          <div className="order-1 md:order-2">
+            <HomeSearchFilterBar />
+          </div>
+        </div>
 
-      {/* 3. Shop by Category (Horizontal Scrollable, 8 in a row) */}
-      <CategoryShowcase />
+        {/* 3. Shop by Category (8 cards in 1 row on desktop, 1 row horizontal scroll on mobile) */}
+        <CategoryShowcase />
+      </div>
 
       {/* 4. Products by Main Backend Categories (5.5 cards in frame, horizontally scrollable) */}
       <CategoryProductSections />

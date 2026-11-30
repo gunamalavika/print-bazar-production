@@ -456,74 +456,89 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
       {/* 2. SIMILAR PRODUCTS SECTION (Single Clean Header)        */}
       {/* ======================================================== */}
       {similarProducts.length > 0 && (
-        <section className="py-5 sm:py-6 lg:py-8 border-t border-slate-100 w-full max-w-full overflow-hidden">
-          <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
-            {/* Clean Single Header: Similar Products & See all link */}
-            <div className="flex items-center justify-between mb-3.5 sm:mb-4">
-              <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight font-sans">
-                Similar Products
-              </h2>
+        <section className="py-6 sm:py-8 border-t border-slate-100 w-full max-w-full overflow-hidden">
+          <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+            {/* Section Heading: Vertical yellow indicator + bold title on left, "View All ->" on right */}
+            <div className="flex items-center justify-between gap-3 mb-4 sm:mb-5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className="w-1.5 h-6 rounded-full bg-[#FFED00] shrink-0"
+                  aria-hidden="true"
+                />
+                <h2 className="text-lg sm:text-2xl font-bold text-neutral-950 tracking-tight font-sans truncate">
+                  Similar Products
+                </h2>
+              </div>
 
               <Link
                 href={product.category?.slug ? `/products?category=${product.category.slug}` : '/products'}
-                className="group inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-neutral-800 hover:text-black transition-colors whitespace-nowrap flex-shrink-0 font-sans"
+                className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-neutral-800 hover:text-black transition-colors whitespace-nowrap shrink-0 font-sans"
               >
-                <span>See all</span>
+                <span>View All</span>
                 <span
-                  className="text-sm font-bold transition-transform group-hover:translate-x-1"
-                  style={{ color: '#F2E100' }}
+                  className="text-base font-bold leading-none transition-transform group-hover:translate-x-1"
+                  style={{ color: '#EAB308' }}
+                  aria-hidden="true"
                 >
                   →
                 </span>
               </Link>
             </div>
 
-            {/* Carousel Container: 5.5 cards visible in desktop frame, ~2.25 on mobile */}
+            {/* Carousel Container */}
             <div className="relative group/carousel">
               {canScrollLeft && (
                 <button
                   type="button"
                   onClick={() => scroll('left')}
                   aria-label="Scroll left"
-                  className="hidden md:flex absolute -left-3 sm:-left-5 top-[38%] -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white shadow-[0_4px_16px_rgba(0,0,0,0.12)] border border-neutral-200/90 items-center justify-center text-neutral-800 hover:bg-neutral-50 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                  className="hidden md:flex absolute -left-3 sm:-left-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white shadow-md border border-neutral-200 items-center justify-center text-neutral-800 hover:bg-neutral-50 hover:scale-105 active:scale-95 transition-all cursor-pointer"
                 >
-                  <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
+                  <ChevronLeft className="w-4 h-4 stroke-[2.2]" />
                 </button>
               )}
 
               {/* Horizontally scrollable row with touch swipe and snap */}
               <div
                 ref={scrollRef}
-                className="flex items-stretch gap-2.5 sm:gap-4 overflow-x-auto scroll-smooth pb-2 pt-0.5 px-0.5 snap-x snap-mandatory touch-pan-x"
+                className="flex flex-nowrap items-stretch gap-3 sm:gap-4 overflow-x-auto scroll-smooth py-1 snap-x snap-mandatory touch-pan-x [&::-webkit-scrollbar]:hidden"
                 style={{
                   scrollbarWidth: 'none',
                   msOverflowStyle: 'none',
                   WebkitOverflowScrolling: 'touch',
                 }}
               >
-                {similarProducts.map((item, idx) => (
-                  <div
-                    key={item.id || idx}
-                    className="flex-none snap-start w-[calc((100%-20px)/2.25)] sm:w-[calc((100%-36px)/3.3)] lg:w-[calc((100%-80px)/5.5)]"
-                  >
-                    <ProductCard
-                      id={item.id}
-                      name={item.name}
-                      description={item.description || undefined}
-                      price={Number(item.basePrice) || 0}
-                      minQuantity={item.minQuantity || 1}
-                      href={`/products/${item.slug}`}
-                      image={
-                        item.images?.[0]?.url ||
-                        'https://images.unsplash.com/photo-1589829085413-56de8ae18c73?w=800&auto=format&fit=crop&q=80'
-                      }
-                      tag={item.isFeatured ? 'Popular' : undefined}
-                      sku={item.sku}
-                      categoryName={item.category?.name}
-                      productionDays={item.productionDays}
-                    />
-                  </div>
-                ))}
+                {similarProducts.map((item, idx) => {
+                  const primaryImage =
+                    item.images?.find((img) => img.isPrimary)?.url ||
+                    item.images?.[0]?.url ||
+                    null;
+
+                  return (
+                    <div
+                      key={item.id || idx}
+                      className="flex-none snap-start w-[calc((100%-12px)/2)] sm:w-[calc((100%-2*16px)/3)] md:w-[calc((100%-3*16px)/4)] lg:w-[calc((100%-4*16px)/5)] xl:w-[calc((100%-5*16px)/6)]"
+                    >
+                      <ProductCard
+                        id={item.id}
+                        name={item.name}
+                        subtitle={
+                          item.keyPoints && item.keyPoints.length > 0
+                            ? item.keyPoints.slice(0, 2).join(' • ')
+                            : item.defaultSize || item.description || item.category?.name
+                        }
+                        categoryName={item.category?.name}
+                        price={Number(item.basePrice) || 0}
+                        originalPrice={(item as any).originalPrice || (item as any).compareAtPrice || undefined}
+                        minQuantity={item.minQuantity || 1}
+                        quantityStep={item.quantityStep}
+                        maxQuantity={item.maxQuantity}
+                        href={`/products/${item.slug}`}
+                        image={primaryImage}
+                      />
+                    </div>
+                  );
+                })}
               </div>
 
               {canScrollRight && (
@@ -531,9 +546,9 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                   type="button"
                   onClick={() => scroll('right')}
                   aria-label="Scroll right"
-                  className="hidden md:flex absolute -right-3 sm:-right-5 top-[38%] -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white shadow-[0_4px_16px_rgba(0,0,0,0.12)] border border-neutral-200/90 items-center justify-center text-neutral-800 hover:bg-neutral-50 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                  className="hidden md:flex absolute -right-3 sm:-right-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white shadow-md border border-neutral-200 items-center justify-center text-neutral-800 hover:bg-neutral-50 hover:scale-105 active:scale-95 transition-all cursor-pointer"
                 >
-                  <ChevronRight className="w-5 h-5 stroke-[2.2]" />
+                  <ChevronRight className="w-4 h-4 stroke-[2.2]" />
                 </button>
               )}
             </div>
