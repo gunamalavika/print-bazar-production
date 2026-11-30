@@ -421,29 +421,6 @@ export function RigidBoxProductView({ product }: RigidBoxProductViewProps) {
   return (
     <div className="min-h-screen bg-white">
       {/* ======================================================== */}
-      {/* BREADCRUMBS                                              */}
-      {/* ======================================================== */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 pb-2">
-        <nav className="flex items-center gap-1.5 text-xs text-slate-500 font-medium tracking-tight">
-          <Link href="/" className="hover:text-black transition-colors">
-            Home
-          </Link>
-          <span className="text-slate-400">&gt;</span>
-          <Link href="/products" className="hover:text-black transition-colors">
-            Products
-          </Link>
-          <span className="text-slate-400">&gt;</span>
-          <Link href="/products?category=packaging" className="hover:text-black transition-colors">
-            Custom Packaging
-          </Link>
-          <span className="text-slate-400">&gt;</span>
-          <span className="text-slate-900 font-semibold truncate">
-            Custom Luxury Rigid Box
-          </span>
-        </nav>
-      </div>
-
-      {/* ======================================================== */}
       {/* MAIN TWO-COLUMN LAYOUT                                   */}
       {/* ======================================================== */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6">

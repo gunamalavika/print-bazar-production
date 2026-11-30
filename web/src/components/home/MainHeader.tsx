@@ -111,7 +111,7 @@ export function MainHeader() {
             <div className="relative">
               <button
                 onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-brand-border hover:border-brand-dark text-xs font-bold text-brand-dark bg-white transition cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-brand-border hover:border-brand-dark text-xs font-bold text-brand-dark bg-white transition cursor-pointer"
               >
                 <div className="h-4 w-4 rounded-full bg-[#FCDD55] text-brand-dark font-bold text-[9px] flex items-center justify-center">
                   {user.fullName.charAt(0).toUpperCase()}
@@ -157,7 +157,7 @@ export function MainHeader() {
           ) : (
             <Link
               href="/login"
-              className="px-3.5 py-1.5 rounded-[6px] border border-brand-border hover:border-brand-dark text-xs font-bold text-brand-dark bg-white transition"
+              className="px-4 py-1.5 rounded-full border border-brand-border hover:border-brand-dark text-xs font-bold text-brand-dark bg-white transition"
             >
               Login
             </Link>

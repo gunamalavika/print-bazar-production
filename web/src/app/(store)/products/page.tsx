@@ -467,7 +467,7 @@ function ProductsCatalogueContent() {
         {/* 3. TWO-COLUMN CATALOGUE LAYOUT */}
         <div className="grid grid-cols-1 lg:grid-cols-[250px_1fr] gap-6 lg:gap-8 items-start relative">
           {/* ================= LEFT COLUMN: STICKY CATEGORIES SIDEBAR ================= */}
-          <aside className="hidden lg:block space-y-4 sticky top-[136px] self-start max-h-[calc(100vh-146px)] overflow-y-auto no-scrollbar pb-6 z-20">
+          <aside className="hidden lg:block space-y-4 sticky top-24 self-start max-h-[calc(100vh-106px)] overflow-y-auto no-scrollbar pb-6 z-20">
             {/* A. CATEGORIES CARD */}
             <div className="bg-white rounded-[14px] border border-[#E5E7EB] p-2.5 shadow-2xs">
               <div className="flex items-center gap-2 px-3 py-2 text-[14px] font-bold text-[#111827] border-b border-[#F1F5F9] pb-2.5">

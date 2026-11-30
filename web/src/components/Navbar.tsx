@@ -96,12 +96,14 @@ export function Navbar() {
   };
 
   return (
-    <div className="w-full max-w-full bg-white border-b border-[#E5E5E5] sticky top-0 z-50">
-      {/* 1. TOP MARQUEE BAR (Above Header, Marquee Style & Responsive for All Devices) */}
-      <TopMarqueeBar />
+    <div className="w-full max-w-full bg-white relative">
+      {/* 1. STICKY MAIN STOREFRONT HEADER BAR */}
+      <div className="w-full max-w-full bg-white border-b border-[#E5E5E5] sticky top-0 z-50 shadow-2xs">
+        {/* TOP MARQUEE BAR (Above Header, Marquee Style & Responsive for All Devices) */}
+        <TopMarqueeBar />
 
-      {/* 2. MAIN STOREFRONT HEADER */}
-      <header className="px-3 sm:px-8 py-2 sm:py-2.5 bg-white border-b border-[#E5E5E5] w-full relative z-30">
+        {/* MAIN STOREFRONT HEADER */}
+        <header className="px-3 sm:px-8 py-2 sm:py-2.5 bg-white w-full relative z-30">
         <div className="mx-auto max-w-7xl flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
           {/* Brand Logo - Sleek & compact on mobile, standard on desktop */}
           <Link href="/" className="flex items-center group flex-shrink-0" aria-label="Print Bazzar Home">
@@ -170,7 +172,7 @@ export function Navbar() {
                   type="button"
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                   aria-label="User Account Menu"
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-[8px] border border-[#E5E7EB] hover:border-black text-[13px] font-semibold text-black bg-white transition cursor-pointer shadow-2xs"
+                  className="flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#E5E7EB] hover:border-black text-[13px] font-semibold text-black bg-white transition cursor-pointer shadow-2xs"
                 >
                   <div className="h-5 w-5 rounded-full bg-[#FFED00] text-black font-bold text-[10px] flex items-center justify-center border border-black/10">
                     {user.fullName.charAt(0).toUpperCase()}
@@ -238,7 +240,7 @@ export function Navbar() {
             ) : (
               <Link
                 href="/login"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[8px] bg-[#FFED00] text-black text-[13px] font-bold border border-black/10 shadow-xs hover:bg-[#F2E100] transition-colors cursor-pointer shrink-0"
+                className="hidden sm:inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#FFED00] text-black text-[13px] font-bold border border-black/10 shadow-xs hover:bg-[#F2E100] transition-colors cursor-pointer shrink-0"
               >
                 <User className="h-4 w-4" />
                 <span>Login</span>
@@ -247,9 +249,13 @@ export function Navbar() {
           </div>
         </div>
       </header>
+    </div>
 
-      {/* 3. CATEGORY NAVIGATION STRIP */}
-      <nav className="hidden md:block bg-white border-b border-[#E5E7EB] px-4 sm:px-8 py-2 relative z-10">
+    {/* 2. CATEGORY NAVIGATION STRIP (Product Sub Header - Hides on scroll down) */}
+    <nav
+      className="hidden md:block bg-white border-b border-[#E5E7EB] px-4 sm:px-8 py-2 relative z-10"
+      aria-label="Product Categories Navigation"
+    >
         <div className="mx-auto max-w-7xl flex items-center justify-between gap-4 overflow-x-auto no-scrollbar">
           <div className="flex items-center gap-1.5 text-[13px] font-medium">
             {CATEGORIES.map((cat) => {

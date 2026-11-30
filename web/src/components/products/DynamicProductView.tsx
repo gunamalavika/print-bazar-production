@@ -800,6 +800,25 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
   const [isCheckingPincode, setIsCheckingPincode] = useState(false);
   const [pincodeMessage, setPincodeMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  // Mobile sticky bottom bar visibility (triggers when user reaches price section)
+  const [showMobileStickyBar, setShowMobileStickyBar] = useState(false);
+  const priceSectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const checkPriceSectionVisibility = () => {
+      if (!priceSectionRef.current) return;
+      const rect = priceSectionRef.current.getBoundingClientRect();
+      // Appears when the top of the price section reaches near the viewport bottom
+      const isReached = rect.top <= window.innerHeight - 50;
+      setShowMobileStickyBar(isReached);
+    };
+
+    window.addEventListener('scroll', checkPriceSectionVisibility, { passive: true });
+    checkPriceSectionVisibility();
+
+    return () => window.removeEventListener('scroll', checkPriceSectionVisibility);
+  }, []);
+
   // Authoritative Weight Resolution for Storefront (Model A vs Model B)
   const storefrontWeightInfo = useMemo(() => {
     let productWeight = 0;
@@ -1561,31 +1580,7 @@ function detectIsDesignServiceSelected(
   };
 
   return (
-    <div className="min-h-screen bg-white pb-28 sm:pb-24">
-      {/* ======================================================== */}
-      {/* BREADCRUMBS                                              */}
-      {/* ======================================================== */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 pb-2">
-        <nav className="flex items-center gap-1.5 text-xs text-slate-500 font-medium tracking-tight">
-          <Link href="/" className="hover:text-black transition-colors">
-            Home
-          </Link>
-          <span className="text-slate-400">&gt;</span>
-          <Link href="/products" className="hover:text-black transition-colors">
-            Products
-          </Link>
-          <span className="text-slate-400">&gt;</span>
-          <Link
-            href={`/products?category=${product.category?.slug || 'all'}`}
-            className="hover:text-black transition-colors"
-          >
-            {product.category?.name || 'All Products'}
-          </Link>
-          <span className="text-slate-400">&gt;</span>
-          <span className="text-slate-900 font-semibold truncate">{product.name}</span>
-        </nav>
-      </div>
-
+    <div className="min-h-screen bg-white pb-24 lg:pb-16">
       {/* ======================================================== */}
       {/* MAIN TWO-COLUMN LAYOUT                                   */}
       {/* ======================================================== */}
@@ -1671,6 +1666,69 @@ function detectIsDesignServiceSelected(
                 ))}
               </div>
             )}
+
+            {/* ====================================================== */}
+            {/* PRIMARY & SECONDARY CTA BUTTONS (Desktop Sticky Only)  */}
+            {/* ====================================================== */}
+            <div className="hidden lg:block space-y-3 pt-2">
+              {!isVariantAllocationValid && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-900 flex items-start gap-2 shadow-2xs">
+                  <RiErrorWarningLine className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <p className="font-bold text-red-800">Variant Quantity Allocation Incomplete</p>
+                    <p className="text-[11px] text-red-700 leading-tight">
+                      {totalVariantAllocated < selectedQuantity
+                        ? `Please allocate ${remainingVariantQty} more units across variants to reach your order quantity of ${selectedQuantity} (Current: ${totalVariantAllocated}).`
+                        : `Total allocated (${totalVariantAllocated}) exceeds order quantity of ${selectedQuantity} by ${totalVariantAllocated - selectedQuantity}. Please reduce variant quantities.`}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {rulesEvaluation.invalidCombinations && rulesEvaluation.invalidCombinations.length > 0 && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-900 flex items-start gap-2 shadow-2xs">
+                  <RiErrorWarningLine className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <p className="font-bold text-red-800">Configuration Rule Conflict</p>
+                    <p className="text-[11px] text-red-700 leading-tight">
+                      {rulesEvaluation.invalidCombinations[0].message}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={isCalculatingPrice || !isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0}
+                  className={`h-11 sm:h-12 font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs flex items-center justify-center gap-1.5 sm:gap-2 transition-transform active:scale-[0.99] ${
+                    (!isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0)
+                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      : 'bg-[#FFED00] hover:bg-[#F2E100] text-black cursor-pointer'
+                  }`}
+                >
+                  <RiShoppingCart2Line className="w-4 h-4 sm:w-4.5 sm:h-4.5 shrink-0" />
+                  <span className="truncate">
+                    {rulesEvaluation.invalidCombinations.length > 0
+                      ? 'Rule Conflict'
+                      : !isVariantAllocationValid
+                      ? `Allocate (${totalVariantAllocated}/${selectedQuantity})`
+                      : 'Add to Cart'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsDesignerModalOpen(true)}
+                  className="h-11 sm:h-12 px-3 sm:px-4 bg-white hover:bg-slate-50 text-slate-900 text-xs sm:text-sm font-bold rounded-xl border border-slate-300 flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shadow-2xs"
+                  title="Contact Designer Support"
+                >
+                  <RiCustomerService2Line className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-slate-700 shrink-0" />
+                  <span>Contact</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* ====================================================== */}
@@ -3179,6 +3237,62 @@ function detectIsDesignServiceSelected(
               </div>
             )}
 
+            {/* Delivery Pincode Check (Price Section Anchor for Mobile) */}
+            <div ref={priceSectionRef} className="p-3 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-slate-800 flex items-center gap-1.5">
+                  <RiTruckLine className="w-4 h-4 text-sky-600" />
+                  Delivery Availability
+                </span>
+                {shippingQuote?.estimatedDeliveryDays && (
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    ETA: {shippingQuote.estimatedDeliveryDays}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <input
+                    type="text"
+                    maxLength={6}
+                    placeholder="Enter 6-digit PIN code..."
+                    value={deliveryPincode}
+                    onChange={(e) => setDeliveryPincode(e.target.value.replace(/\D/g, ''))}
+                    className="w-full px-3 py-1.5 font-mono text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={deliveryPincode.length !== 6 || isCalculatingPrice}
+                  className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg transition disabled:opacity-40 cursor-pointer"
+                >
+                  Check
+                </button>
+              </div>
+
+              {shippingQuote && deliveryPincode.length === 6 ? (
+                <div className="text-[11px] text-slate-600 flex items-center justify-between pt-1 border-t border-slate-100">
+                  <span className="text-emerald-700 font-semibold flex items-center gap-1">
+                    <RiCheckboxCircleLine className="w-3.5 h-3.5 text-emerald-600" />
+                    Serviceable ({shippingQuote.zoneCode} Zone)
+                  </span>
+                  <span className="font-mono font-bold text-slate-900">
+                    {Number(shippingQuote.finalShippingAmount) > 0
+                      ? formatCurrency(shippingQuote.finalShippingAmount)
+                      : shippingQuote.isFreeShippingApplied || Number(shippingQuote.finalShippingAmount) === 0
+                      ? 'FREE Delivery'
+                      : 'Pending Quote'}
+                  </span>
+                </div>
+              ) : (
+                <div className="text-[11px] text-slate-400 flex items-center justify-between pt-1 border-t border-slate-100">
+                  <span className="italic">Delivery Pincode:</span>
+                  <span className="font-semibold text-amber-600">Enter PIN to calculate</span>
+                </div>
+              )}
+            </div>
+
             {/* ====================================================== */}
             {/* AUTHORITATIVE PRICING SUMMARY CARD (STAGE 5 DRIVEN)    */}
             {/* ====================================================== */}
@@ -3264,124 +3378,6 @@ function detectIsDesignServiceSelected(
                     <span className="font-mono text-amber-400 font-black text-base">{formatCurrency(effectiveGrandTotal)}</span>
                   </div>
                 </div>
-              </div>
-            </div>
-
-            {/* Delivery Pincode Check */}
-            <div className="p-3 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                  <RiTruckLine className="w-4 h-4 text-sky-600" />
-                  Delivery Availability
-                </span>
-                {shippingQuote?.estimatedDeliveryDays && (
-                  <span className="text-[11px] font-semibold text-slate-500">
-                    ETA: {shippingQuote.estimatedDeliveryDays}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <input
-                    type="text"
-                    maxLength={6}
-                    placeholder="Enter 6-digit PIN code..."
-                    value={deliveryPincode}
-                    onChange={(e) => setDeliveryPincode(e.target.value.replace(/\D/g, ''))}
-                    className="w-full px-3 py-1.5 font-mono text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
-                  />
-                </div>
-                <button
-                  type="button"
-                  disabled={deliveryPincode.length !== 6 || isCalculatingPrice}
-                  className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg transition disabled:opacity-40 cursor-pointer"
-                >
-                  Check
-                </button>
-              </div>
-
-              {shippingQuote && deliveryPincode.length === 6 ? (
-                <div className="text-[11px] text-slate-600 flex items-center justify-between pt-1 border-t border-slate-100">
-                  <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                    <RiCheckboxCircleLine className="w-3.5 h-3.5 text-emerald-600" />
-                    Serviceable ({shippingQuote.zoneCode} Zone)
-                  </span>
-                  <span className="font-mono font-bold text-slate-900">
-                    {Number(shippingQuote.finalShippingAmount) > 0
-                      ? formatCurrency(shippingQuote.finalShippingAmount)
-                      : shippingQuote.isFreeShippingApplied || Number(shippingQuote.finalShippingAmount) === 0
-                      ? 'FREE Delivery'
-                      : 'Pending Quote'}
-                  </span>
-                </div>
-              ) : (
-                <div className="text-[11px] text-slate-400 flex items-center justify-between pt-1 border-t border-slate-100">
-                  <span className="italic">Delivery Pincode:</span>
-                  <span className="font-semibold text-amber-600">Enter PIN to calculate</span>
-                </div>
-              )}
-            </div>
-
-            {/* ====================================================== */}
-            {/* PRIMARY & SECONDARY CTA BUTTONS                        */}
-            {/* ====================================================== */}
-            <div className="space-y-3 pt-1">
-              {!isVariantAllocationValid && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-900 flex items-start gap-2 shadow-2xs">
-                  <RiErrorWarningLine className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5">
-                    <p className="font-bold text-red-800">Variant Quantity Allocation Incomplete</p>
-                    <p className="text-[11px] text-red-700 leading-tight">
-                      {totalVariantAllocated < selectedQuantity
-                        ? `Please allocate ${remainingVariantQty} more units across variants to reach your order quantity of ${selectedQuantity} (Current: ${totalVariantAllocated}).`
-                        : `Total allocated (${totalVariantAllocated}) exceeds order quantity of ${selectedQuantity} by ${totalVariantAllocated - selectedQuantity}. Please reduce variant quantities.`}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {rulesEvaluation.invalidCombinations && rulesEvaluation.invalidCombinations.length > 0 && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-900 flex items-start gap-2 shadow-2xs">
-                  <RiErrorWarningLine className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5">
-                    <p className="font-bold text-red-800">Configuration Rule Conflict</p>
-                    <p className="text-[11px] text-red-700 leading-tight">
-                      {rulesEvaluation.invalidCombinations[0].message}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                disabled={isCalculatingPrice || !isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0}
-                className={`w-full h-12 font-bold text-sm rounded-xl border border-black/10 shadow-xs flex items-center justify-center gap-2 transition-transform active:scale-[0.99] ${
-                  (!isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0)
-                    ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                    : 'bg-[#FFED00] hover:bg-[#F2E100] text-black cursor-pointer'
-                }`}
-              >
-                <RiShoppingCart2Line className="w-5 h-5" />
-                <span>
-                  {rulesEvaluation.invalidCombinations.length > 0
-                    ? 'Resolve Rule Conflict'
-                    : !isVariantAllocationValid
-                    ? `Allocate Variants (${totalVariantAllocated}/${selectedQuantity})`
-                    : 'Add to Cart'}
-                </span>
-              </button>
-
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setIsDesignerModalOpen(true)}
-                  className="w-full h-11 px-4 bg-white hover:bg-slate-50 text-slate-900 text-xs font-bold rounded-xl border border-slate-300 flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-2xs"
-                >
-                  <RiCustomerService2Line className="w-4 h-4 text-slate-700" />
-                  <span>No Design? Contact Designer</span>
-                </button>
               </div>
             </div>
           </div>
@@ -3585,95 +3581,52 @@ function detectIsDesignServiceSelected(
       )}
 
       {/* ======================================================== */}
-      {/* STICKY BOTTOM DYNAMIC PRICING & ACTION BAR               */}
+      {/* MOBILE STICKY BOTTOM ACTION BAR (Appears at Price Sec)    */}
       {/* ======================================================== */}
-      <div className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] py-3 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 flex-wrap sm:flex-nowrap">
-          {/* Left: Product & Active Selections Summary */}
-          <div className="min-w-0 flex items-center gap-3">
-            {galleryImages[0]?.url && (
-              <div className="w-11 h-11 rounded-lg border border-slate-200 bg-slate-50 overflow-hidden shrink-0 hidden sm:block relative">
-                <img
-                  src={galleryImages[0].url}
-                  alt={product.name}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
-            <div className="min-w-0 space-y-0.5">
-              <div className="flex items-center gap-2">
-                <span className="text-xs sm:text-sm font-black text-slate-900 truncate">
-                  {product.name}
-                </span>
-                <span className="text-[10px] font-mono font-bold text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded shrink-0">
-                  {selectedQuantity} {selectedQuantity === 1 ? 'unit' : 'units'}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium truncate">
-                <span className="font-mono">₹{serverUnitPrice.toFixed(2)}/unit</span>
-                {activeDesignFee > 0 ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-amber-900 bg-amber-100 border border-amber-300 px-1.5 py-0.2 rounded">
-                    <RiSparklingFill className="w-2.5 h-2.5 text-amber-600" />
-                    +₹{activeDesignFee.toFixed(2)} Design
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded">
-                    Customer Files
-                  </span>
-                )}
-                <span className="text-slate-300">•</span>
-                {shippingQuote && Number(shippingQuote.finalShippingAmount) > 0 ? (
-                  <span className="text-slate-700 font-mono font-semibold">+{formatCurrency(shippingQuote.finalShippingAmount)} Delivery</span>
-                ) : (shippingQuote?.isFreeShippingApplied || (shippingQuote && Number(shippingQuote.finalShippingAmount) === 0)) ? (
-                  <span className="text-emerald-700 font-semibold">Free Delivery</span>
-                ) : deliveryPincode.length === 6 ? (
-                  <span className="text-sky-700 font-semibold">Standard Delivery</span>
-                ) : (
-                  <span className="text-slate-500">Shipping at Checkout</span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Dynamic Price & Add to Cart Action */}
-          <div className="flex items-center gap-4 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
-            <div className="text-right">
-              <div className="flex items-baseline gap-1.5 justify-end">
-                <span className="text-[10px] text-slate-500 uppercase tracking-wider font-mono font-semibold">
-                  Total (Incl. 18% GST):
-                </span>
-                <span className="text-xl sm:text-2xl font-black font-mono text-slate-950">
-                  {formatCurrency(effectiveGrandTotal)}
-                </span>
-              </div>
-              <div className="text-[10px] text-slate-500 font-mono">
-                Product: {formatCurrency(basePrintSubtotal)}
-                {totalDesignCharge > 0 ? ` • Design: +${formatCurrency(totalDesignCharge)}` : ''}
-                {effectiveShippingFee > 0 ? ` • Delivery: +${formatCurrency(effectiveShippingFee)}` : ''}
-                {' '}• GST (18%): +{formatCurrency(effectiveTax)}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              disabled={isCalculatingPrice || !isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0}
-              className={`h-11 sm:h-12 px-5 sm:px-7 font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs flex items-center justify-center gap-2 transition-transform active:scale-95 shrink-0 ${
-                (!isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0)
-                  ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                  : 'bg-[#FFED00] hover:bg-[#F2E100] text-black cursor-pointer'
-              }`}
-            >
-              <RiShoppingCart2Line className="w-4 h-4" />
-              <span>
-                {rulesEvaluation.invalidCombinations.length > 0
-                  ? 'Conflict'
-                  : !isVariantAllocationValid
-                  ? `Allocate (${totalVariantAllocated}/${selectedQuantity})`
-                  : 'Add to Cart'}
+      <div
+        className={`lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.12)] px-4 py-2.5 transition-all duration-300 ease-in-out ${
+          showMobileStickyBar
+            ? 'translate-y-0 opacity-100 pointer-events-auto'
+            : 'translate-y-full opacity-0 pointer-events-none'
+        }`}
+        style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom, 0.625rem))' }}
+      >
+        <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
+          {/* Left: Total Amount & Units */}
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-[10px] text-slate-500 uppercase tracking-wider font-mono font-semibold">
+                Total:
               </span>
-            </button>
+              <span className="text-lg sm:text-xl font-black font-mono text-slate-950 truncate">
+                {formatCurrency(effectiveGrandTotal)}
+              </span>
+            </div>
+            <div className="text-[10px] text-slate-500 font-mono truncate">
+              {selectedQuantity} units • ₹{serverUnitPrice.toFixed(2)}/unit
+            </div>
           </div>
+
+          {/* Right: Inline Add to Cart Button */}
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={isCalculatingPrice || !isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0}
+            className={`h-11 px-5 sm:px-6 font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs flex items-center justify-center gap-1.5 shrink-0 transition-transform active:scale-95 ${
+              (!isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0)
+                ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                : 'bg-[#FFED00] hover:bg-[#F2E100] text-black cursor-pointer'
+            }`}
+          >
+            <RiShoppingCart2Line className="w-4 h-4 shrink-0" />
+            <span>
+              {rulesEvaluation.invalidCombinations.length > 0
+                ? 'Conflict'
+                : !isVariantAllocationValid
+                ? 'Allocate'
+                : 'Add to Cart'}
+            </span>
+          </button>
         </div>
       </div>
     </div>
