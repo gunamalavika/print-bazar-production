@@ -31,10 +31,10 @@ export function InvoiceDrawer({ card, isOpen, onClose }: InvoiceDrawerProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/70 backdrop-blur-xs flex justify-end animate-in fade-in duration-150">
-      <div className="relative w-full max-w-2xl bg-white h-full shadow-2xl flex flex-col border-l border-slate-200">
+    <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/70 backdrop-blur-xs flex justify-end animate-in fade-in duration-150 print:static print:inset-auto print:overflow-visible print:bg-white print:block">
+      <div className="relative w-full max-w-2xl bg-white h-full shadow-2xl flex flex-col border-l border-slate-200 print:max-w-none print:h-auto print:shadow-none print:border-none">
         {/* Header */}
-        <div className="p-4 border-b border-slate-200 bg-slate-900 text-white flex items-center justify-between">
+        <div className="p-4 border-b border-slate-200 bg-slate-900 text-white flex items-center justify-between print:hidden">
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-slate-800 rounded-xl border border-slate-700">
               <RiFileTextLine className="h-5 w-5 text-amber-400" />
@@ -67,7 +67,7 @@ export function InvoiceDrawer({ card, isOpen, onClose }: InvoiceDrawerProps) {
         </div>
 
         {/* Invoice Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6 font-sans text-xs">
+        <div className="flex-1 overflow-y-auto p-6 space-y-6 font-sans text-xs print:overflow-visible print:p-0">
           {/* Company & Client Header */}
           <div className="flex justify-between items-start border-b border-slate-200 pb-4">
             <div>
@@ -166,7 +166,7 @@ export function InvoiceDrawer({ card, isOpen, onClose }: InvoiceDrawerProps) {
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+        <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between print:hidden">
           <span className="text-[10px] font-mono text-slate-400">
             Authorized Digital Invoice • Print Bazzar ERP
           </span>

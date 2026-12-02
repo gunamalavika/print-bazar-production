@@ -33,6 +33,7 @@ import {
   AlignLeft,
   AlignRight,
   Layers,
+  Building2,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import {
@@ -48,6 +49,7 @@ import {
 } from '@/lib/site-settings';
 import { renderMarqueeIcon } from '@/components/TopMarqueeBar';
 import { BannerManagementSection } from '@/components/admin/BannerManagementSection';
+import { ClientLogosSettingsSection } from '@/components/admin/ClientLogosSettingsSection';
 
 function ColorPickerInput({
   label,
@@ -116,6 +118,7 @@ export default function AdminSiteSettingsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'hero' | 'marquee' | 'categories' | 'banners' | 'clients'>('hero');
 
   // Device preview toggle ('desktop' | 'mobile')
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
@@ -648,22 +651,10 @@ export default function AdminSiteSettingsPage() {
   return (
     <div className="space-y-6 pb-12">
       {/* 1. Top Header Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200 bg-white p-4 sm:p-5 rounded-xl border shadow-xs">
-        <div>
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-sans font-bold text-slate-500 uppercase tracking-wider">
-            <span className="px-2 py-0.5 rounded bg-[#FFED00] text-black border border-black/20">
-              PLANT GOVERNANCE & ROLES
-            </span>
-            <span>•</span>
-            <span className="text-slate-900">STOREFRONT SITE SETTINGS</span>
-          </div>
-          <h1 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-slate-900 tracking-tight leading-tight mt-1.5 break-words font-sans">
-            Site Settings — Home Hero & Header Marquee
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed font-sans">
-            Upload and manage the Home Page Hero Section image(s) and customize the Header Marquee announcement points. Changes replicate live on the storefront.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight font-sans">
+          Site Settings
+        </h1>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5 shrink-0 w-full lg:w-auto">
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
@@ -716,9 +707,77 @@ export default function AdminSiteSettingsPage() {
         </div>
       )}
 
+      {/* Responsive Tab Navigation Bar */}
+      <div className="bg-white border border-slate-200 rounded-xl p-1.5 shadow-xs overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 min-w-max">
+          {[
+            {
+              id: 'hero' as const,
+              label: 'Hero Banners',
+              icon: ImageIcon,
+              count: (settings.heroImages || []).filter((h) => h.isActive !== false).length,
+            },
+            {
+              id: 'marquee' as const,
+              label: 'Header Marquee',
+              icon: Megaphone,
+              count: (settings.marqueeItems || []).filter((m) => m.isActive !== false).length,
+            },
+            {
+              id: 'categories' as const,
+              label: 'Home Categories',
+              icon: Layers,
+              count: (settings.homeVisibleCategorySlugs || []).length,
+            },
+            {
+              id: 'banners' as const,
+              label: 'Promo Banners',
+              icon: Sparkles,
+              count: null,
+            },
+            {
+              id: 'clients' as const,
+              label: 'Our Clients',
+              icon: Building2,
+              count: (settings.clientLogos || []).filter((c) => c.isActive !== false).length,
+            },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                  isActive
+                    ? 'bg-slate-900 text-[#FFED00] shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#FFED00]' : 'text-slate-500'}`} />
+                <span>{tab.label}</span>
+                {tab.count !== null && (
+                  <span
+                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
+                      isActive
+                        ? 'bg-[#FFED00]/20 text-[#FFED00]'
+                        : 'bg-slate-200/80 text-slate-700'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* ═══════════════════════════════════════════════════════════════════════ */}
-      {/* SECTION 1: HEADER MARQUEE ANNOUNCEMENT POINTS                          */}
+      {/* TAB 1: HEADER MARQUEE ANNOUNCEMENT POINTS                              */}
       {/* ═══════════════════════════════════════════════════════════════════════ */}
+      {activeTab === 'marquee' && (
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
           <div className="flex items-center gap-2.5">
@@ -727,11 +786,8 @@ export default function AdminSiteSettingsPage() {
             </div>
             <div>
               <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                1. Header Marquee Points (Top Announcement Bar)
+                Header Marquee
               </h2>
-              <p className="text-xs text-slate-500">
-                Set scrolling promotional points displayed at the storefront header (`TopMarqueeBar`).
-              </p>
             </div>
           </div>
           <span className="self-start sm:self-center text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
@@ -901,10 +957,12 @@ export default function AdminSiteSettingsPage() {
           ))}
         </div>
       </div>
+      )}
 
       {/* ═══════════════════════════════════════════════════════════════════════ */}
-      {/* SECTION 2: HOME PAGE FULL-WIDTH HERO BANNER IMAGE                      */}
+      {/* TAB 2: HOME PAGE FULL-WIDTH HERO BANNER IMAGE                          */}
       {/* ═══════════════════════════════════════════════════════════════════════ */}
+      {activeTab === 'hero' && (
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-4">
           <div className="flex items-center gap-2.5">
@@ -913,11 +971,8 @@ export default function AdminSiteSettingsPage() {
             </div>
             <div>
               <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                2. Home Page Full-Width Hero Banner Image, Text & Buttons
+                Hero Banners
               </h2>
-              <p className="text-xs text-slate-500">
-                Upload a full-width Hero Banner image and control whether to show custom text & CTA buttons or just the pure full-width banner image alone.
-              </p>
             </div>
           </div>
 
@@ -2850,10 +2905,12 @@ export default function AdminSiteSettingsPage() {
           </div>
         </div>
       </div>
+      )}
 
       {/* ═══════════════════════════════════════════════════════════════════════ */}
-      {/* SECTION 3: HOME PAGE CATEGORY SHOWCASE (ADMIN & OE CONTROL)            */}
+      {/* TAB 3: HOME PAGE CATEGORY SHOWCASE (ADMIN & OE CONTROL)                */}
       {/* ═══════════════════════════════════════════════════════════════════════ */}
+      {activeTab === 'categories' && (
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
           <div className="flex items-center gap-2.5">
@@ -2861,17 +2918,9 @@ export default function AdminSiteSettingsPage() {
               <Layers className="h-4 w-4" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                  3. Home Page Category Visibility (Admin & OE Control)
-                </h2>
-                <span className="text-[10px] font-mono font-bold bg-[#F2E100] text-black px-2 py-0.5 rounded border border-black/10">
-                  STOREFRONT LIVE
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Select which main product categories appear in the 5.5-card carousels on the storefront Home Page.
-              </p>
+              <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                Home Categories
+              </h2>
             </div>
           </div>
 
@@ -2993,9 +3042,20 @@ export default function AdminSiteSettingsPage() {
           </button>
         </div>
       </div>
+      )}
 
-      {/* Dedicated Category & Product Banners Management */}
-      <BannerManagementSection />
+      {/* TAB 4: Dedicated Category & Product Banners Management */}
+      {activeTab === 'banners' && <BannerManagementSection />}
+
+      {/* TAB 5: Our Clients / Client Logos Management */}
+      {activeTab === 'clients' && (
+        <ClientLogosSettingsSection
+          settings={settings}
+          setSettings={setSettings}
+          onPersist={handlePersist}
+          isSaving={isSaving}
+        />
+      )}
     </div>
   );
 }

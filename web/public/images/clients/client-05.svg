@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 70" fill="none">
+  <rect x="26" y="20" width="22" height="28" rx="2" fill="#EA580C"/>
+  <rect x="31" y="26" width="5" height="5" fill="#FFFFFF"/>
+  <rect x="38" y="26" width="5" height="5" fill="#FFFFFF"/>
+  <rect x="31" y="34" width="5" height="5" fill="#FFFFFF"/>
+  <rect x="38" y="34" width="5" height="5" fill="#FFFFFF"/>
+  <text x="56" y="34" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="15" fill="#0F172A">JEYAM</text>
+  <text x="56" y="47" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="11" fill="#64748B" letter-spacing="1">BUILDERS</text>
+</svg>

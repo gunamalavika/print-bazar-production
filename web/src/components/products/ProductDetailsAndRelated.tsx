@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import Link from 'next/link';
 import {
   RiInformationLine,
-  RiStackLine,
   RiFileTextLine,
   RiCheckLine,
   RiFileCopyLine,
@@ -66,7 +65,7 @@ const GUIDELINE_POINTS = [
 ];
 
 export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedProps) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'options' | 'guidelines'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'guidelines'>('overview');
   const [copied, setCopied] = useState(false);
   const [allProducts, setAllProducts] = useState<DynamicProduct[]>([]);
   const [isLoadingRelated, setIsLoadingRelated] = useState(true);
@@ -101,7 +100,7 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
   const similarProducts = useMemo(() => {
     if (!allProducts.length) return [];
     const validProds = allProducts.filter(
-      (p) => p.id !== product.id && p.isActive !== false && p.status === 'PUBLISHED'
+      (p) => p.id !== product.id && p.isActive !== false && (!p.status || p.status === 'PUBLISHED')
     );
     if (!validProds.length) return [];
 
@@ -174,24 +173,6 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
 
           <button
             type="button"
-            onClick={() => setActiveTab('options')}
-            className={`flex items-center gap-1.5 sm:gap-2 py-2.5 sm:py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b transition-all whitespace-nowrap cursor-pointer rounded-t-[8px] ${
-              activeTab === 'options'
-                ? 'border-black text-black bg-slate-50'
-                : 'border-transparent text-slate-500 hover:text-slate-900 hover:bg-slate-50/50'
-            }`}
-          >
-            <RiStackLine className="w-4 h-4" />
-            <span>Options & Materials</span>
-            {product.optionGroups && product.optionGroups.length > 0 && (
-              <span className="ml-1 text-[10px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded-full font-semibold">
-                {product.optionGroups.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
             onClick={() => setActiveTab('guidelines')}
             className={`flex items-center gap-1.5 sm:gap-2 py-2.5 sm:py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b transition-all whitespace-nowrap cursor-pointer rounded-t-[8px] ${
               activeTab === 'guidelines'
@@ -225,23 +206,6 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                       </p>
                     )}
                   </div>
-
-                  {/* Highlights / Key Points */}
-                  {product.keyPoints && product.keyPoints.length > 0 && (
-                    <div className="pt-4 border-t border-slate-100">
-                      <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2.5 font-sans">
-                        Key Features & Press Specs
-                      </h4>
-                      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700 font-sans">
-                        {product.keyPoints.map((point, idx) => (
-                          <li key={idx} className="flex items-start gap-2 bg-slate-50 p-2.5 rounded-[8px] border border-slate-100">
-                            <RiCheckLine className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                            <span>{point}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
                 </div>
 
                 {/* Right Specification Metadata Card */}
@@ -286,85 +250,7 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
             </div>
           )}
 
-          {/* TAB 2: OPTIONS & MATERIALS */}
-          {activeTab === 'options' && (
-            <div className="space-y-5 sm:space-y-6">
-              <div>
-                <h3 className="text-sm sm:text-base font-bold text-slate-900 mb-1 font-sans">
-                  Materials & Available Options
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-500 font-sans">
-                  All materials, paper stocks, coatings, and finishes configured for this product.
-                </p>
-              </div>
-
-              {product.optionGroups && product.optionGroups.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
-                  {product.optionGroups
-                    .filter((g) => g.isActive !== false)
-                    .map((group) => (
-                      <div
-                        key={group.id}
-                        className="p-3.5 sm:p-4 bg-slate-50 rounded-xl border border-slate-200/90 flex flex-col justify-between"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between mb-1.5">
-                            <span className="font-bold text-xs sm:text-sm text-slate-900 font-sans">
-                              {group.name}
-                            </span>
-                            <span className="text-[10px] font-mono text-slate-400 bg-white px-2 py-0.5 rounded border border-slate-200">
-                              {group.code}
-                            </span>
-                          </div>
-                          {group.description && (
-                            <p className="text-xs text-slate-500 mb-2.5 font-sans">
-                              {group.description}
-                            </p>
-                          )}
-                          <div className="flex flex-wrap gap-1.5 mt-2">
-                            {group.options && group.options.length > 0 ? (
-                              group.options
-                                .filter((opt) => opt.isActive !== false)
-                                .map((opt) => (
-                                  <span
-                                    key={opt.id}
-                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-xs font-sans ${
-                                      opt.isDefault
-                                        ? 'bg-amber-100 text-amber-900 border border-amber-300 font-semibold'
-                                        : 'bg-white text-slate-700 border border-slate-200'
-                                    }`}
-                                  >
-                                    {opt.isDefault && (
-                                      <RiCheckLine className="w-3 h-3 text-amber-700" />
-                                    )}
-                                    <span>{opt.label}</span>
-                                  </span>
-                                ))
-                            ) : (
-                              <span className="text-xs text-slate-400 italic">
-                                Standard specification
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              ) : (
-                <div className="p-6 bg-slate-50 rounded-xl border border-slate-200 text-center max-w-xl mx-auto">
-                  <RiStackLine className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-                  <h4 className="text-sm font-bold text-slate-800 font-sans">
-                    Standard Commercial Materials
-                  </h4>
-                  <p className="text-xs text-slate-500 mt-1 font-sans">
-                    Engineered using premium commercial-grade substrates with ISO-calibrated finishing. Configure quantities and sizes in the configurator above.
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* TAB 3: DESIGN GUIDELINES */}
+          {/* TAB 2: DESIGN GUIDELINES */}
           {activeTab === 'guidelines' && (
             <div className="space-y-5 sm:space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-100">
@@ -512,12 +398,13 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                   const primaryImage =
                     item.images?.find((img) => img.isPrimary)?.url ||
                     item.images?.[0]?.url ||
+                    (item as any).image ||
                     null;
 
                   return (
                     <div
                       key={item.id || idx}
-                      className="flex-none snap-start w-[calc((100%-12px)/2)] sm:w-[calc((100%-2*16px)/3)] md:w-[calc((100%-3*16px)/4)] lg:w-[calc((100%-4*16px)/5)] xl:w-[calc((100%-5*16px)/6)]"
+                      className="flex-none snap-start w-[calc((100%-12px)/2)] sm:w-[calc((100%-2*16px)/3)] md:w-[calc((100%-3*16px)/4)] lg:w-[calc((100%-4*16px)/5)] lg:min-w-[calc((100%-4*16px)/5)]"
                     >
                       <ProductCard
                         id={item.id}

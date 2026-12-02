@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 70" fill="none">
+  <polygon points="48,14 30,50 66,50" fill="#1E3A8A"/>
+  <polygon points="48,26 40,46 56,46" fill="#FFFFFF"/>
+  <text x="76" y="38" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="18" fill="#1E3A8A">APEX</text>
+  <text x="76" y="52" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="9" fill="#64748B" letter-spacing="1.5">CORP LTD</text>
+</svg>

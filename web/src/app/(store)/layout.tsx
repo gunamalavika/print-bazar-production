@@ -11,16 +11,22 @@ export default function CustomerStoreLayout({
   return (
     <div className="min-h-screen flex flex-col bg-white w-full max-w-full overflow-x-clip">
       {/* Customer Storefront Navigation (Navbar with categories, promo ribbon, live cart) */}
-      <Navbar />
+      <div className="print:hidden">
+        <Navbar />
+      </div>
 
       {/* Storefront Page Content (padded on mobile to accommodate bottom nav) */}
-      <main className="flex-1 w-full max-w-full overflow-x-clip pb-16 md:pb-0">{children}</main>
+      <main className="flex-1 w-full max-w-full overflow-x-clip pb-16 md:pb-0 print:pb-0">{children}</main>
 
       {/* Mobile-First Bottom Navigation Bar */}
-      <StorefrontMobileBottomNav />
+      <div className="print:hidden">
+        <StorefrontMobileBottomNav />
+      </div>
 
       {/* Official PrintBazaar Store Footer */}
-      <Footer />
+      <div className="print:hidden">
+        <Footer />
+      </div>
     </div>
   );
 }

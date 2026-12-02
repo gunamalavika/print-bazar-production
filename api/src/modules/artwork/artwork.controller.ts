@@ -7,6 +7,7 @@ import {
   Query,
   UseGuards,
   Req,
+  Res,
   UseInterceptors,
   UploadedFile,
   BadRequestException,
@@ -25,7 +26,7 @@ import {
 import { JwtAuthGuard, RolesGuard } from '../../common/guards/auth.guard';
 import { Roles, CurrentUser, Public } from '../../common/decorators/auth.decorator';
 import { UserRole, JwtPayload } from '../../common/types/roles';
-import { Request } from 'express';
+import { Request, Response } from 'express';
 
 const artworkDiskStorage = diskStorage({
   destination: (_req, _file, cb) => {
@@ -91,6 +92,18 @@ export class ArtworkController {
       throw new BadRequestException('Reference file is required');
     }
     return this.artworkService.processReferenceImageUpload(file);
+  }
+
+  @Public()
+  @Get('proof/:orderItemId/:version')
+  @ApiOperation({ summary: 'Resolve and redirect to an artwork proof file' })
+  async getProofFile(
+    @Param('orderItemId') orderItemId: string,
+    @Param('version') version: string,
+    @Res() res: Response,
+  ) {
+    const targetUrl = await this.artworkService.getProofRedirectUrl(orderItemId, version);
+    return res.redirect(targetUrl);
   }
 
   @Get('item/:orderItemId')

@@ -112,7 +112,10 @@ export class ArtworkService {
           heightMm: dto.heightMm,
           hasBleed: dto.hasBleed ?? true,
           colorProfile: dto.colorProfile || 'CMYK',
-          proofUrl: `/api/v1/artwork/proof/${item.id}/v${nextVersion}`,
+          proofUrl:
+            dto.storageKey && (dto.storageKey.startsWith('http://') || dto.storageKey.startsWith('https://') || dto.storageKey.startsWith('/uploads/'))
+              ? dto.storageKey
+              : `/api/v1/artwork/proof/${item.id}/v${nextVersion}`,
           status: ArtworkStatus.PENDING_REVIEW,
           uploadedBy: uploaderId,
           customerNotes: dto.notes,
@@ -151,6 +154,39 @@ export class ArtworkService {
     });
 
     return artwork;
+  }
+
+  /**
+   * Resolve a stored ArtworkVersion proof URL to its actual storage URL / static path.
+   */
+  async getProofRedirectUrl(orderItemId: string, versionParam: string): Promise<string> {
+    const versionNumber = parseInt(String(versionParam || '').replace(/^v/i, ''), 10);
+    if (!orderItemId || Number.isNaN(versionNumber) || versionNumber < 1) {
+      throw new BadRequestException('Invalid artwork proof reference');
+    }
+
+    const artwork = await this.prisma.artworkVersion.findFirst({
+      where: { orderItemId, versionNumber },
+      select: { storageKey: true },
+    });
+
+    if (!artwork?.storageKey) {
+      throw new NotFoundException('Artwork proof file not found');
+    }
+
+    const key = String(artwork.storageKey).trim();
+    if (key.startsWith('http://') || key.startsWith('https://')) {
+      return key;
+    }
+
+    const clean = key.replace(/^\/+/, '');
+    if (clean.startsWith('uploads/')) {
+      return `/${clean}`;
+    }
+    if (clean.startsWith('artwork/') || clean.startsWith('references/') || clean.startsWith('products/')) {
+      return `/uploads/${clean}`;
+    }
+    return `/uploads/artwork/${clean}`;
   }
 
   /**

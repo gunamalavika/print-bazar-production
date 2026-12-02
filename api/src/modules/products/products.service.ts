@@ -10,6 +10,15 @@ export interface SiteMarqueeItemDto {
   isActive: boolean;
 }
 
+export interface SiteClientLogoDto {
+  id: string;
+  name: string;
+  imageUrl: string;
+  row: 1 | 2;
+  order: number;
+  isActive: boolean;
+}
+
 export interface SiteHeroImageDto {
   id: string;
   imageUrl: string;
@@ -79,6 +88,8 @@ export interface SiteSettingsDto {
   heroImages: SiteHeroImageDto[];
   marqueeItems: SiteMarqueeItemDto[];
   homeVisibleCategorySlugs?: string[];
+  ourClientsEnabled?: boolean;
+  clientLogos?: SiteClientLogoDto[];
   updatedAt?: string;
 }
 
@@ -145,6 +156,27 @@ const DEFAULT_SITE_SETTINGS: SiteSettingsDto = {
     'packaging',
     'signs-banners',
     'marketing-materials',
+  ],
+  ourClientsEnabled: true,
+  clientLogos: [
+    { id: 'client-1', name: 'Apex Corp', imageUrl: '/images/clients/client-01.svg', row: 1, order: 0, isActive: true },
+    { id: 'client-2', name: 'IndianOil', imageUrl: '/images/clients/client-02.svg', row: 1, order: 1, isActive: true },
+    { id: 'client-3', name: 'J.J. College', imageUrl: '/images/clients/client-03.svg', row: 1, order: 2, isActive: true },
+    { id: 'client-4', name: 'Lions Club', imageUrl: '/images/clients/client-04.svg', row: 1, order: 3, isActive: true },
+    { id: 'client-5', name: 'Jeyam Builders', imageUrl: '/images/clients/client-05.svg', row: 1, order: 4, isActive: true },
+    { id: 'client-6', name: 'Royal Kitchen', imageUrl: '/images/clients/client-06.svg', row: 1, order: 5, isActive: true },
+    { id: 'client-7', name: 'Bharat Energy', imageUrl: '/images/clients/client-07.svg', row: 1, order: 6, isActive: true },
+    { id: 'client-8', name: 'Amman Steel', imageUrl: '/images/clients/client-08.svg', row: 1, order: 7, isActive: true },
+    { id: 'client-9', name: 'BlueWave Tech', imageUrl: '/images/clients/client-09.svg', row: 1, order: 8, isActive: true },
+    { id: 'client-10', name: 'Sumangali Silks', imageUrl: '/images/clients/client-10.svg', row: 2, order: 0, isActive: true },
+    { id: 'client-11', name: 'Lisha Foods', imageUrl: '/images/clients/client-11.svg', row: 2, order: 1, isActive: true },
+    { id: 'client-12', name: 'Ibaco Creamery', imageUrl: '/images/clients/client-12.svg', row: 2, order: 2, isActive: true },
+    { id: 'client-13', name: 'Rotary Club', imageUrl: '/images/clients/client-13.svg', row: 2, order: 3, isActive: true },
+    { id: 'client-14', name: 'Sangeetha Foods', imageUrl: '/images/clients/client-14.svg', row: 2, order: 4, isActive: true },
+    { id: 'client-15', name: 'Sarathas', imageUrl: '/images/clients/client-15.svg', row: 2, order: 5, isActive: true },
+    { id: 'client-16', name: 'Majestic Group', imageUrl: '/images/clients/client-16.svg', row: 2, order: 6, isActive: true },
+    { id: 'client-17', name: 'SRM Institute', imageUrl: '/images/clients/client-17.svg', row: 2, order: 7, isActive: true },
+    { id: 'client-18', name: 'Vijaya Dairy', imageUrl: '/images/clients/client-18.svg', row: 2, order: 8, isActive: true },
   ],
 };
 
@@ -449,6 +481,13 @@ export class ProductsService {
           marqueeItems: Array.isArray(parsed.marqueeItems)
             ? parsed.marqueeItems
             : DEFAULT_SITE_SETTINGS.marqueeItems,
+          ourClientsEnabled:
+            typeof parsed.ourClientsEnabled === 'boolean'
+              ? parsed.ourClientsEnabled
+              : DEFAULT_SITE_SETTINGS.ourClientsEnabled,
+          clientLogos: Array.isArray(parsed.clientLogos)
+            ? parsed.clientLogos
+            : DEFAULT_SITE_SETTINGS.clientLogos,
         };
       }
     } catch {
@@ -477,6 +516,13 @@ export class ProductsService {
       homeVisibleCategorySlugs: Array.isArray(dto.homeVisibleCategorySlugs)
         ? dto.homeVisibleCategorySlugs
         : current.homeVisibleCategorySlugs,
+      ourClientsEnabled:
+        typeof dto.ourClientsEnabled === 'boolean'
+          ? dto.ourClientsEnabled
+          : current.ourClientsEnabled,
+      clientLogos: Array.isArray(dto.clientLogos)
+        ? dto.clientLogos
+        : current.clientLogos,
       updatedAt: new Date().toISOString(),
     };
 

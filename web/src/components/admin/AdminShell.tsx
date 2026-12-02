@@ -93,23 +93,29 @@ export function AdminShell({ children }: AdminShellProps) {
   const roleDestination = getRoleDestination(currentRole || user?.role);
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#F8F8F8] flex">
+    <div className="h-screen w-screen overflow-hidden bg-[#F8F8F8] flex print:h-auto print:w-full print:overflow-visible print:block print:bg-white">
       {/* Role-Aware Fixed Left Sidebar */}
-      <AdminSidebar
-        isOpen={mobileSidebarOpen}
-        onClose={() => setMobileSidebarOpen(false)}
-      />
+      <div className="print:hidden flex">
+        <AdminSidebar
+          isOpen={mobileSidebarOpen}
+          onClose={() => setMobileSidebarOpen(false)}
+        />
+      </div>
 
       {/* Right Main Body: Sticky Header + Independently Scrollable Workspace */}
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden print:h-auto print:overflow-visible print:block">
         {/* Dedicated Admin Header */}
-        <AdminHeader onToggleSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)} />
+        <div className="print:hidden">
+          <AdminHeader onToggleSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)} />
+        </div>
 
         {/* Universal Mobile Station Navigation Bar (Mobile Only: sm:hidden) */}
-        <MobileStationBar />
+        <div className="print:hidden">
+          <MobileStationBar />
+        </div>
 
         {/* Main Operational Scrollable Workspace */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-6 bg-[#F8F8F8] custom-scrollbar">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-6 bg-[#F8F8F8] custom-scrollbar print:overflow-visible print:p-0 print:bg-white">
           {isAuthorized ? (
             children
           ) : (

@@ -1436,7 +1436,7 @@ export default function DispatchStationPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2">
+              <div className="flex items-center justify-end gap-2 print:hidden">
                 <button
                   type="button"
                   onClick={() => setLabelOrder(null)}

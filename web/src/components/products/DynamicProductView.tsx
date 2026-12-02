@@ -1864,44 +1864,6 @@ function detectIsDesignServiceSelected(
               </div>
             </div>
 
-            {/* Dynamic Step Indicator Bar */}
-            <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between text-[11px] font-medium overflow-x-auto no-scrollbar gap-2">
-              {hasDimensionalInputs && (
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                  <span className="w-5 h-5 rounded-full bg-[#FFED00] text-black font-bold flex items-center justify-center text-[10px] shadow-2xs">
-                    1
-                  </span>
-                  <span className="font-bold text-slate-900">Dimensions</span>
-                </div>
-              )}
-
-              {effectiveOptionGroups.length > 0 && (
-                <div className="flex items-center gap-1.5 flex-shrink-0 text-slate-700">
-                  <span className="w-5 h-5 rounded-full bg-[#FFED00] text-black font-bold flex items-center justify-center text-[10px] shadow-2xs">
-                    {hasDimensionalInputs ? 2 : 1}
-                  </span>
-                  <span className="font-bold text-slate-900">Specifications</span>
-                  <span className="text-slate-400 hidden sm:inline">({effectiveOptionGroups.length} options)</span>
-                </div>
-              )}
-
-              {personalizationTemplate && personalizationTemplate.isActive && (
-                <div className="flex items-center gap-1.5 flex-shrink-0 text-purple-700 font-bold">
-                  <span className="w-5 h-5 rounded-full bg-purple-600 text-white font-bold flex items-center justify-center text-[10px] shadow-2xs">
-                    {(hasDimensionalInputs ? 1 : 0) + (effectiveOptionGroups.length > 0 ? 1 : 0) + 1}
-                  </span>
-                  <span>Personalization</span>
-                </div>
-              )}
-
-              <div className="flex items-center gap-1.5 flex-shrink-0 text-slate-500">
-                <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-600 font-bold flex items-center justify-center text-[10px]">
-                  {(hasDimensionalInputs ? 1 : 0) + (effectiveOptionGroups.length > 0 ? 1 : 0) + (personalizationTemplate?.isActive ? 1 : 0) + 1}
-                </span>
-                <span>Quantity</span>
-              </div>
-            </div>
-
             {/* ====================================================== */}
             {/* DIMENSIONS (MM) (When Product has Dimensional Inputs)  */}
             {/* ====================================================== */}
@@ -3243,19 +3205,8 @@ function detectIsDesignServiceSelected(
                     </div>
                   )}
 
-                  <div className="p-2.5 bg-slate-100 border border-slate-200 rounded-xl flex items-center gap-2 text-xs text-slate-700 font-medium">
-                    <RiLockLine className="w-4 h-4 text-slate-500 shrink-0" />
-                    <span>
-                      This product is available exclusively in the <strong>predefined fixed quantities</strong> shown above. Custom quantity increments are disabled.
-                    </span>
-                  </div>
                 </div>
               )}
-
-              <div className="p-2.5 bg-emerald-50 border border-emerald-200/90 rounded-xl flex items-center gap-2 text-xs text-emerald-900 font-medium">
-                <RiCheckboxCircleLine className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                <span>Higher quantity gives you lower per unit cost and better savings.</span>
-              </div>
             </div>
 
             {/* Validation Error Banner */}
@@ -3385,15 +3336,19 @@ function detectIsDesignServiceSelected(
                 <div className="flex items-center justify-between text-xs text-slate-300 font-mono">
                   <span className="flex items-center gap-1.5 text-sky-400">
                     <RiTruckLine className="w-3.5 h-3.5" />
-                    Delivery Charge{shippingQuote?.zoneCode ? ` (${shippingQuote.zoneCode})` : ''}:
+                    Delivery Charge{deliveryPincode.length === 6 && shippingQuote?.zoneCode ? ` (${shippingQuote.zoneCode})` : ''}:
                   </span>
                   <span className="font-bold">
-                    {effectiveShippingFee > 0 ? (
-                      `+${formatCurrency(effectiveShippingFee)}`
-                    ) : shippingQuote?.isFreeShippingApplied || (shippingQuote && Number(shippingQuote.finalShippingAmount) === 0) ? (
-                      <span className="text-emerald-400">FREE</span>
+                    {deliveryPincode.length === 6 && shippingQuote && shippingQuote.status !== 'PENDING' ? (
+                      effectiveShippingFee > 0 ? (
+                        `+${formatCurrency(effectiveShippingFee)}`
+                      ) : shippingQuote.isFreeShippingApplied ? (
+                        <span className="text-emerald-400">FREE</span>
+                      ) : (
+                        <span className="text-slate-400 font-normal">Calculated at checkout</span>
+                      )
                     ) : (
-                      <span className="text-slate-400 font-normal">₹0.00</span>
+                      <span className="text-slate-400 font-normal">Calculated at checkout</span>
                     )}
                   </span>
                 </div>

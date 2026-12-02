@@ -4,6 +4,7 @@ import { HomeSearchFilterBar } from '@/components/home/HomeSearchFilterBar';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { CategoryProductSections } from '@/components/home/CategoryProductSections';
 import { CustomerReviews } from '@/components/home/CustomerReviews';
+import { OurClientsSection } from '@/components/home/OurClientsSection';
 import { FAQSection } from '@/components/home/FAQSection';
 import { api } from '@/lib/api';
 import { DEFAULT_SITE_SETTINGS, SiteSettings } from '@/lib/site-settings';
@@ -23,6 +24,14 @@ async function getInitialSettings(): Promise<SiteSettings> {
           Array.isArray(remote.marqueeItems)
             ? remote.marqueeItems
             : DEFAULT_SITE_SETTINGS.marqueeItems,
+        ourClientsEnabled:
+          typeof remote.ourClientsEnabled === 'boolean'
+            ? remote.ourClientsEnabled
+            : DEFAULT_SITE_SETTINGS.ourClientsEnabled,
+        clientLogos:
+          Array.isArray(remote.clientLogos)
+            ? remote.clientLogos
+            : DEFAULT_SITE_SETTINGS.clientLogos,
       };
     }
   } catch {
@@ -59,6 +68,9 @@ export default async function HomePage() {
 
       {/* 5. Customer Reviews (Google Reviews Carousel - Auto-scroll 5s) */}
       <CustomerReviews />
+
+      {/* 5b. Our Clients (Dual-Row Continuous Logo Marquee) */}
+      <OurClientsSection initialSettings={initialSettings} />
 
       {/* 6. Frequently Asked Questions (FAQ Section) */}
       <FAQSection />

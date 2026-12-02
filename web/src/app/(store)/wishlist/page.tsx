@@ -367,8 +367,8 @@ export default function WishlistPage() {
 
         {/* 2. Content Area: Skeleton Loading / Empty State / Responsive Cards Grid */}
         {isLoading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4.5">
-            {[1, 2, 3, 4].map((n) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+            {[1, 2, 3, 4, 5].map((n) => (
               <div
                 key={n}
                 className="bg-white rounded-xl sm:rounded-2xl border border-slate-200 p-3 sm:p-4 space-y-3 animate-pulse"
@@ -430,7 +430,7 @@ export default function WishlistPage() {
           </div>
         ) : (
           /* Wishlist Cards Grid: Global ProductCard design */
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
             {wishlistedItems.map((item) => (
               <ProductCard
                 key={item.wishlistKey}

@@ -825,7 +825,7 @@ export default function WalkInOrdersPage() {
           </div>
 
           {/* Action Footer */}
-          <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full">
+          <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full print:hidden">
             <Button
               type="button"
               variant="outline"

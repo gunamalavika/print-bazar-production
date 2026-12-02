@@ -193,17 +193,27 @@ export default function OrderTrackingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F8F8] pb-24 md:pb-16 w-full max-w-full overflow-x-hidden font-sans">
+    <div className="min-h-screen bg-[#F8F8F8] pb-24 md:pb-16 w-full max-w-full overflow-x-hidden font-sans print:min-h-0 print:bg-white print:pb-0">
       
       {/* ======================================================== */}
       {/* 1. TOP HEADER WITH CLEAR READABLE TEXT                  */}
       {/* ======================================================== */}
-      <div className="bg-white border-b border-slate-200/90 py-5 sm:py-6 px-4 sm:px-6 lg:px-8">
+      <div className="bg-white border-b border-slate-200/90 py-5 sm:py-6 px-4 sm:px-6 lg:px-8 print:py-3 print:px-0">
+        <div className="mx-auto max-w-5xl hidden print:flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
+          <div>
+            <div className="text-base font-bold text-slate-900 tracking-tight">Print Bazzar</div>
+            <div className="text-[11px] text-slate-500">Order Tracking & Summary</div>
+          </div>
+          <div className="text-[11px] text-slate-500">
+            Printed on {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+          </div>
+        </div>
+
         <div className="mx-auto max-w-5xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div className="space-y-1.5">
             <Link
               href="/tracking"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-black transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-black transition-colors print:hidden"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Track Another Order</span>
@@ -216,7 +226,7 @@ export default function OrderTrackingPage() {
               <button
                 type="button"
                 onClick={handleCopyOrder}
-                className="text-xs sm:text-sm font-semibold text-slate-600 hover:text-black transition-colors flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-[6px] cursor-pointer"
+                className="text-xs sm:text-sm font-semibold text-slate-600 hover:text-black transition-colors flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-[6px] cursor-pointer print:hidden"
                 title="Copy Order ID"
               >
                 {copiedOrder ? (
@@ -236,7 +246,7 @@ export default function OrderTrackingPage() {
           </div>
 
           {/* Right Action: Refresh & Print */}
-          <div className="flex items-center gap-2.5 self-start sm:self-auto">
+          <div className="flex items-center gap-2.5 self-start sm:self-auto print:hidden">
             <button
               type="button"
               onClick={loadOrder}
@@ -261,8 +271,8 @@ export default function OrderTrackingPage() {
       {/* ======================================================== */}
       {/* 2. MAIN TRACKING CONTENT GRID                            */}
       {/* ======================================================== */}
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 print:px-0 print:pt-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start print:gap-4">
           
           {/* Left Column: Progress Stepper, Courier Card, and Approval Gate */}
           <div className="lg:col-span-8 space-y-5">
@@ -333,7 +343,7 @@ export default function OrderTrackingPage() {
                         <button
                           type="button"
                           onClick={() => handleCopyAwb(shipment.awbNumber)}
-                          className="text-xs font-bold text-slate-700 hover:text-black transition-colors"
+                          className="text-xs font-bold text-slate-700 hover:text-black transition-colors print:hidden"
                         >
                           {copiedAwb ? 'Copied' : 'Copy'}
                         </button>
@@ -356,7 +366,7 @@ export default function OrderTrackingPage() {
                         href={shipment.trackingUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs sm:text-sm font-bold transition shadow-2xs"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs sm:text-sm font-bold transition shadow-2xs print:hidden"
                       >
                         <span>Track Online</span>
                         <ExternalLink className="h-3.5 w-3.5" />
@@ -379,7 +389,7 @@ export default function OrderTrackingPage() {
 
             {/* ACTION REQUIRED: PROOF APPROVAL GATE */}
             {effectiveStatus === 'CUSTOMER_APPROVAL_REQUIRED' && !proofApproved && (
-              <div className="bg-amber-50/70 rounded-2xl border border-amber-300 p-5 sm:p-6 shadow-xs space-y-4">
+              <div className="bg-amber-50/70 rounded-2xl border border-amber-300 p-5 sm:p-6 shadow-xs space-y-4 print:hidden">
                 <div className="flex items-center justify-between border-b border-amber-200 pb-3">
                   <div className="flex items-center gap-2">
                     <AlertTriangle className="h-5 w-5 text-amber-600" />
@@ -438,7 +448,7 @@ export default function OrderTrackingPage() {
             )}
 
             {/* MILESTONE PROGRESS STEPPER WITH LARGE CLEAR LABELS */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-7 shadow-xs space-y-5">
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-7 shadow-xs space-y-5 print:p-4 print:shadow-none print:space-y-3 break-inside-avoid">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
                 <h2 className="text-sm sm:text-base font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
                   <Clock className="w-5 h-5 text-slate-600" />
@@ -511,7 +521,7 @@ export default function OrderTrackingPage() {
 
             {/* ACTIVITY LOG (IF AVAILABLE) */}
             {Array.isArray(order.statusHistory) && order.statusHistory.length > 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-3.5">
+              <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-3.5 print:hidden">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider text-slate-900">
                     Activity History
@@ -548,7 +558,7 @@ export default function OrderTrackingPage() {
           <div className="lg:col-span-4 space-y-5">
             
             {/* Order Summary Card */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4 print:p-4 print:shadow-none break-inside-avoid">
               <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-3">
                 Order Summary
               </h3>
@@ -595,7 +605,7 @@ export default function OrderTrackingPage() {
             </div>
 
             {/* Support Box */}
-            <div className="bg-slate-50 rounded-2xl border border-slate-200/80 p-5 space-y-2 text-xs sm:text-sm">
+            <div className="bg-slate-50 rounded-2xl border border-slate-200/80 p-5 space-y-2 text-xs sm:text-sm print:hidden">
               <span className="font-bold text-slate-950 block text-sm">Need Help with this Order?</span>
               <p className="text-slate-600 leading-relaxed">
                 Our customer desk is available to assist with proof changes, delivery timing, or invoices.

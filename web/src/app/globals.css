@@ -284,10 +284,46 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-pb-marquee,
-  .animate-reviews-marquee {
+  .animate-reviews-marquee,
+  .animate-clients-left,
+  .animate-clients-right {
     animation: none;
     transform: none;
   }
+}
+
+/* Our Clients Continuous Dual-Row Marquee */
+@keyframes clients-scroll-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes clients-scroll-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-clients-left {
+  animation: clients-scroll-left 45s linear infinite;
+  will-change: transform;
+}
+
+.animate-clients-right {
+  animation: clients-scroll-right 45s linear infinite;
+  will-change: transform;
+}
+
+.clients-marquee-row:hover .animate-clients-left,
+.clients-marquee-row:hover .animate-clients-right {
+  animation-play-state: paused;
 }
 
 /* Hide scrollbar for clean horizontal and vertical scroll containers */
@@ -297,6 +333,18 @@ html {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 
 

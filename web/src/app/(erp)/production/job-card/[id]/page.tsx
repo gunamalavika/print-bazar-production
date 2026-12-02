@@ -351,8 +351,9 @@ export default function ShopFloorJobCardPage({
   // Resolved Artwork Image URL with fallback to catalog image
   const resolvedArtworkImageUrl = useMemo(() => {
     const raw =
-      approvedArtwork?.proofUrl ||
       approvedArtwork?.storageKey ||
+      approvedArtwork?.fileUrl ||
+      approvedArtwork?.proofUrl ||
       specs?.artworkUrl ||
       specs?.artworkStorageKey ||
       specs?.referenceImageUrl;
@@ -737,10 +738,10 @@ export default function ShopFloorJobCardPage({
            A4 PRODUCTION SHEET JOB CARD (Sections 9.2, 9.3, 9.4, 9.5)
            Authoritative full sheet printable for press operators, post-press & QC
            ========================================================================= */
-        <div className="mx-auto max-w-5xl bg-white border border-slate-300 rounded-2xl p-6 sm:p-8 shadow-card text-black print:border-none print:shadow-none print:p-0 print:m-0 space-y-6">
+        <div className="mx-auto max-w-5xl bg-white border border-slate-300 rounded-2xl p-6 sm:p-8 shadow-card text-black print:max-w-none print:w-full print:border-none print:shadow-none print:p-0 print:m-0 space-y-6 print:space-y-4">
           {/* SECTION 1: JOB CARD HEADER (9.2) */}
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b-2 border-black">
-            <div>
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b-2 border-black print:flex-row print:items-start print:justify-between print:gap-3 print:pb-3">
+            <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 {/* Branding: Automatically suppressed if B2B2C / Reseller (Section 9.5) */}
                 {!isWhiteLabelReseller ? (
@@ -768,10 +769,10 @@ export default function ShopFloorJobCardPage({
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-black text-black font-mono tracking-tight mt-1.5 flex items-center gap-2">
-                <span>{jobData?.jobNumber || jobId}</span>
+              <h1 className="text-2xl sm:text-3xl print:text-xl font-black text-black font-mono tracking-tight mt-1.5 flex flex-wrap items-center gap-2">
+                <span className="whitespace-nowrap">{jobData?.jobNumber || jobId}</span>
                 <span
-                  className={`text-xs font-mono font-bold px-2.5 py-0.5 rounded uppercase ${
+                  className={`text-xs font-mono font-bold px-2.5 py-0.5 rounded uppercase whitespace-nowrap ${
                     jobData?.priority === 'URGENT'
                       ? 'bg-rose-600 text-white animate-pulse'
                       : jobData?.priority === 'HIGH' || jobData?.priority === 'EXPRESS'
@@ -805,16 +806,16 @@ export default function ShopFloorJobCardPage({
             </div>
 
             {/* Scannable Barcode & QR Code Integration (Section 9.3) */}
-            <div className="flex items-center gap-3 sm:text-right shrink-0">
-              <div className="space-y-1">
+            <div className="flex items-center gap-3 sm:text-right shrink-0 print:gap-2">
+              <div className="space-y-1 text-center">
                 {qrCodeDataUrl ? (
                   <img
                     src={qrCodeDataUrl}
                     alt="Scannable QR Code"
-                    className="w-20 h-20 border-2 border-black p-1 rounded-lg mx-auto sm:ml-auto"
+                    className="w-20 h-20 print:w-16 print:h-16 border-2 border-black p-1 rounded-lg mx-auto sm:ml-auto"
                   />
                 ) : (
-                  <div className="w-20 h-20 bg-slate-100 border border-slate-300 rounded flex items-center justify-center">
+                  <div className="w-20 h-20 print:w-16 print:h-16 bg-slate-100 border border-slate-300 rounded flex items-center justify-center">
                     <QrCode className="h-8 w-8 text-slate-400" />
                   </div>
                 )}
@@ -823,7 +824,7 @@ export default function ShopFloorJobCardPage({
                 </span>
               </div>
 
-              <div className="hidden sm:block text-right font-mono">
+              <div className="hidden sm:block print:block text-right font-mono">
                 <div className="h-10 bg-black text-white px-3 flex items-center justify-center text-[10px] tracking-[4px] font-bold rounded">
                   ||| |||| || ||||| ||||
                 </div>
@@ -835,7 +836,7 @@ export default function ShopFloorJobCardPage({
           </div>
 
           {/* SECTION 2: JOB OVERVIEW & DESTINATION (9.2) */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs font-mono">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 grid grid-cols-1 sm:grid-cols-4 print:grid-cols-4 gap-4 print:gap-3 print:p-3 text-xs font-mono break-inside-avoid">
             {/* Customer Details: Hidden for White-Label Reseller Orders (Section 9.5) */}
             <div>
               <span className="text-[10px] text-slate-500 uppercase font-bold block">CUSTOMER IDENTITY</span>
@@ -903,10 +904,10 @@ export default function ShopFloorJobCardPage({
               </span>
             </div>
 
-            {/* Spec Matrix: Automatically hides non-applicable fields */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-mono">
+            {/* Spec Matrix: Only shows client-selected specifications */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 gap-2.5 text-xs font-mono break-inside-avoid">
               <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
-                <span className="text-[9px] uppercase font-bold text-slate-500 block">PRODUCT NAME & SKU</span>
+                <span className="text-[9px] uppercase font-bold text-slate-500 block">PRODUCT NAME &amp; SKU</span>
                 <strong className="text-black text-xs font-bold block mt-0.5 truncate">
                   {orderItem?.productName || 'Print Product'}
                 </strong>
@@ -921,78 +922,12 @@ export default function ShopFloorJobCardPage({
                 <span className="text-[10px] text-amber-800 font-semibold block">Target Finished Units</span>
               </div>
 
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
-                <span className="text-[9px] uppercase font-bold text-slate-500 block">FINISHED SIZE</span>
-                <strong className="text-black text-xs font-bold block mt-0.5">{finishedSize}</strong>
-                <span className="text-[10px] text-slate-500 block">Final Trimmed Boundary</span>
-              </div>
-
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
-                <span className="text-[9px] uppercase font-bold text-slate-500 block">RAW CUT SIZE (BLEED)</span>
-                <strong className="text-black text-xs font-bold block mt-0.5">{rawCutSize}</strong>
-                <span className="text-[10px] text-slate-500 block">Includes +3mm Safety Margin</span>
-              </div>
-
-              {/* Substrate & GSM */}
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
-                <span className="text-[9px] uppercase font-bold text-slate-500 block">PAPER / MEDIA & GSM</span>
-                <strong className="text-black text-xs font-bold block mt-0.5">{paperGSM}</strong>
-              </div>
-
-              {/* Print Sides */}
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
-                <span className="text-[9px] uppercase font-bold text-slate-500 block">PRINT SIDES</span>
-                <strong className="text-black text-xs font-bold block mt-0.5">{printSides}</strong>
-              </div>
-
-              {/* Technology */}
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
-                <span className="text-[9px] uppercase font-bold text-slate-500 block">PRINTING TECHNOLOGY</span>
-                <strong className="text-black text-xs font-bold block mt-0.5">{printingTechnology}</strong>
-              </div>
-
-              {/* Lamination */}
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
-                <span className="text-[9px] uppercase font-bold text-slate-500 block">LAMINATION TYPE</span>
-                <strong className="text-black text-xs font-bold block mt-0.5">{laminationType}</strong>
-              </div>
-
-              {/* Special Enhancements */}
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
-                <span className="text-[9px] uppercase font-bold text-slate-500 block">SPECIAL ENHANCEMENTS</span>
-                <strong className="text-black text-xs font-bold block mt-0.5">{specialEnhancements}</strong>
-              </div>
-
-              {/* Corner Cutting */}
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
-                <span className="text-[9px] uppercase font-bold text-slate-500 block">CORNER CUTTING</span>
-                <strong className="text-black text-xs font-bold block mt-0.5">{cornerCutting}</strong>
-              </div>
-
-              {/* Folding / Creasing */}
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
-                <span className="text-[9px] uppercase font-bold text-slate-500 block">FOLDING / CREASING</span>
-                <strong className="text-black text-xs font-bold block mt-0.5">{foldingCreasing}</strong>
-              </div>
-
-              {/* Binding */}
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
-                <span className="text-[9px] uppercase font-bold text-slate-500 block">BINDING TYPE</span>
-                <strong className="text-black text-xs font-bold block mt-0.5">{bindingType}</strong>
-              </div>
-            </div>
-
-            {/* Packaging Requirements Notice */}
-            <div className="p-3 bg-amber-50/70 border border-amber-300 rounded-lg flex items-center justify-between text-xs font-mono">
-              <div className="flex items-center gap-2">
-                <Box className="h-4 w-4 text-amber-800 shrink-0" />
-                <span>
-                  <strong>PACKAGING REQUIREMENTS:</strong> {packagingReq}
-                </span>
-              </div>
-              <span className="text-[10px] font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded">
-                Standard Shipping Carton
-              </span>
+              {parsedSpecs.map((spec, idx) => (
+                <div key={`${spec.label}-${idx}`} className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+                  <span className="text-[9px] uppercase font-bold text-slate-500 block">{spec.label}</span>
+                  <strong className="text-black text-xs font-bold block mt-0.5">{spec.value}</strong>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -1045,16 +980,16 @@ export default function ShopFloorJobCardPage({
             <div
               className={`grid grid-cols-1 gap-4 text-xs font-mono ${
                 approvedArtworks.length > 1
-                  ? 'sm:grid-cols-2 lg:grid-cols-3'
-                  : 'sm:grid-cols-3'
+                  ? 'sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3'
+                  : 'sm:grid-cols-3 print:grid-cols-3'
               }`}
             >
               {(approvedArtworks.length > 0 ? approvedArtworks : [approvedArtwork]).map(
                 (artItem: any, idx: number) => {
                   const artRawUrl =
-                    artItem?.proofUrl ||
                     artItem?.storageKey ||
                     artItem?.fileUrl ||
+                    artItem?.proofUrl ||
                     (idx === 0
                       ? specs?.artworkUrl ||
                         specs?.artworkStorageKey ||

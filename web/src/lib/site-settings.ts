@@ -12,6 +12,15 @@ export interface SiteMarqueeItem {
   isActive: boolean;
 }
 
+export interface SiteClientLogo {
+  id: string;
+  name: string;
+  imageUrl: string;
+  row: 1 | 2;
+  order: number;
+  isActive: boolean;
+}
+
 export interface SiteHeroImage {
   id: string;
   imageUrl: string;
@@ -81,6 +90,8 @@ export interface SiteSettings {
   heroImages: SiteHeroImage[];
   marqueeItems: SiteMarqueeItem[];
   homeVisibleCategorySlugs?: string[];
+  ourClientsEnabled?: boolean;
+  clientLogos?: SiteClientLogo[];
   updatedAt?: string;
 }
 
@@ -181,6 +192,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     'signs-banners',
     'marketing-materials',
   ],
+  ourClientsEnabled: true,
+  clientLogos: [],
 };
 
 export function resolveSiteAssetUrl(url?: string | null): string {
@@ -220,6 +233,13 @@ export function getCachedSiteSettings(): SiteSettings {
         homeVisibleCategorySlugs: Array.isArray(parsed.homeVisibleCategorySlugs)
           ? parsed.homeVisibleCategorySlugs
           : DEFAULT_SITE_SETTINGS.homeVisibleCategorySlugs,
+        ourClientsEnabled:
+          typeof parsed.ourClientsEnabled === 'boolean'
+            ? parsed.ourClientsEnabled
+            : DEFAULT_SITE_SETTINGS.ourClientsEnabled,
+        clientLogos: Array.isArray(parsed.clientLogos)
+          ? parsed.clientLogos
+          : DEFAULT_SITE_SETTINGS.clientLogos,
       };
     }
   } catch {
@@ -296,6 +316,13 @@ export function useSiteSettings(initialSettings?: SiteSettings) {
               homeVisibleCategorySlugs: Array.isArray(remote.homeVisibleCategorySlugs)
                 ? remote.homeVisibleCategorySlugs
                 : DEFAULT_SITE_SETTINGS.homeVisibleCategorySlugs,
+              ourClientsEnabled:
+                typeof remote.ourClientsEnabled === 'boolean'
+                  ? remote.ourClientsEnabled
+                  : DEFAULT_SITE_SETTINGS.ourClientsEnabled,
+              clientLogos: Array.isArray(remote.clientLogos)
+                ? remote.clientLogos
+                : DEFAULT_SITE_SETTINGS.clientLogos,
             };
             localStorage.setItem(SITE_SETTINGS_STORAGE_KEY, JSON.stringify(merged));
             setSettings(merged);

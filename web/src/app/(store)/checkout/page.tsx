@@ -315,7 +315,7 @@ export default function CheckoutPage() {
             quantity: totalQuantity || 1,
             destinationPincode: cleanPin,
             orderSubtotal: subtotal,
-            deliveryMethod,
+            deliveryMethod: 'COURIER',
             items: cartItems.map((it) => ({
               productId: it.productId,
               quantity: Number(it.quantity) || 1,
@@ -377,12 +377,17 @@ export default function CheckoutPage() {
   const isNonServiceablePincode =
     deliveryMethod === 'COURIER' && enterpriseShippingQuote?.status === 'NON_SERVICEABLE';
 
+  const courierShipping = hasValidEnterpriseQuote
+    ? Number(enterpriseShippingQuote.finalShippingAmount ?? 0)
+    : Number(cart?.shippingFee ?? cart?.shippingSnapshot?.finalShippingAmount ?? cart?.quote?.estimatedShipping ?? (cart as any)?.courierCharge ?? 0);
+  const isCourierFreeShipping = hasValidEnterpriseQuote
+    ? Boolean(enterpriseShippingQuote.isFreeShippingApplied)
+    : false;
+
   const shipping =
     deliveryMethod === 'STORE_PICKUP'
       ? 0
-      : hasValidEnterpriseQuote
-      ? Number(enterpriseShippingQuote.finalShippingAmount ?? 0)
-      : Number(cart?.shippingFee ?? cart?.shippingSnapshot?.finalShippingAmount ?? cart?.quote?.estimatedShipping ?? 0);
+      : courierShipping;
 
   const isFreeShippingApplied = hasValidEnterpriseQuote
     ? Boolean(enterpriseShippingQuote.isFreeShippingApplied)
@@ -747,13 +752,13 @@ export default function CheckoutPage() {
                       Pan-India express logistics to your address.
                     </div>
                     <div className="flex flex-wrap items-center gap-2 mt-2">
-                      {shipping === 0 && (isFreeShippingApplied || deliveryMethod === 'STORE_PICKUP') ? (
+                      {courierShipping === 0 && isCourierFreeShipping ? (
                         <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
                           FREE DELIVERY
                         </span>
-                      ) : shipping > 0 ? (
+                      ) : courierShipping > 0 ? (
                         <span className="text-[10px] font-mono font-bold text-slate-800 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
-                          +{formatCurrency(shipping)} Courier
+                          +{formatCurrency(courierShipping)} Courier
                         </span>
                       ) : (
                         <span className="text-[10px] font-medium text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">

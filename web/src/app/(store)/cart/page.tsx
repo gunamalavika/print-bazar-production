@@ -629,8 +629,12 @@ export default function CartPage() {
                     <span>Courier & Delivery Charge</span>
                     {totalShipping > 0 ? (
                       <span className="font-mono font-bold text-slate-900">+{formatCurrency(totalShipping)}</span>
-                    ) : (
+                    ) : cartItems.some((it) => it.shippingSnapshot?.isFreeShippingApplied || (it.shippingSnapshot?.status === 'CALCULATED' && Number(it.shippingSnapshot?.finalShippingAmount) === 0)) ? (
                       <span className="font-mono font-bold text-emerald-700">FREE</span>
+                    ) : (
+                      <span className="font-mono font-medium text-amber-700 text-[11px] bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                        Calculated at checkout
+                      </span>
                     )}
                   </div>
 
