@@ -19,6 +19,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { AdminCatalogueService } from './admin-catalogue.service';
 import { ProductsService, SiteSettingsDto } from './products.service';
+import { NavigationService, NavigationConfigPayload, ProductNavAssignmentDto } from './navigation.service';
 import { JwtAuthGuard, RolesGuard } from '../../common/guards/auth.guard';
 import { Roles, CurrentUser } from '../../common/decorators/auth.decorator';
 import { UserRole, JwtPayload } from '../../common/types/roles';
@@ -83,6 +84,7 @@ export class AdminCatalogueController {
     private readonly catalogueService: AdminCatalogueService,
     private readonly productsService: ProductsService,
     private readonly storageService: SupabaseStorageService,
+    private readonly navigationService: NavigationService,
   ) {}
 
   // ==========================================
@@ -99,6 +101,37 @@ export class AdminCatalogueController {
   @Roles(UserRole.ADMIN_MANAGER, UserRole.SALES_OFFICE, UserRole.OPERATIONAL_MANAGER)
   async updateSiteSettings(@Body() dto: Partial<SiteSettingsDto>) {
     return this.productsService.updateSiteSettings(dto);
+  }
+
+  // ==========================================
+  // HEADER NAVIGATION & MEGA MENU MANAGEMENT
+  // ==========================================
+
+  @Get('navigation')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async getAdminNavigation() {
+    return this.navigationService.getAdminNavigation();
+  }
+
+  @Put('navigation')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async updateAdminNavigation(@Body() dto: NavigationConfigPayload) {
+    return this.navigationService.saveRawConfig(dto);
+  }
+
+  @Get('navigation/product/:productId')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async getProductNavigation(@Param('productId') productId: string) {
+    return this.navigationService.getProductNavigationAssignments(productId);
+  }
+
+  @Put('navigation/product/:productId')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async saveProductNavigation(
+    @Param('productId') productId: string,
+    @Body() dto: { enabledInNavigation: boolean; assignments: ProductNavAssignmentDto[] },
+  ) {
+    return this.navigationService.saveProductNavigationAssignments(productId, dto);
   }
 
   // ==========================================

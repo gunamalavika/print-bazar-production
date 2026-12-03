@@ -1,15 +1,11 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
-import { useAuth } from '@/lib/auth-context';
 import { Breadcrumbs } from './Breadcrumbs';
 import { UserMenu } from './UserMenu';
 import {
   RiMenu2Line,
   RiNotification3Line,
-  RiPrinterLine,
 } from 'react-icons/ri';
 
 interface AdminHeaderProps {
@@ -17,9 +13,6 @@ interface AdminHeaderProps {
 }
 
 export function AdminHeader({ onToggleSidebar }: AdminHeaderProps) {
-  const { user, activeRole, getRoleDestination } = useAuth();
-  const homeHref = getRoleDestination(activeRole || user?.role);
-
   return (
     <header className="h-14 bg-white border-b border-[#E5E5E5] px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-xs">
       {/* Left: Mobile hamburger + Breadcrumbs */}
@@ -31,23 +24,6 @@ export function AdminHeader({ onToggleSidebar }: AdminHeaderProps) {
         >
           <RiMenu2Line className="h-5 w-5" />
         </button>
-
-        <Link
-          href={homeHref}
-          className="flex items-center gap-2 border-r border-[#E5E5E5] pr-3 mr-1 group"
-          title="Print Bazzar Plant OS"
-        >
-          <Image
-            src="/logo-icon.png"
-            alt="Print Bazzar"
-            width={24}
-            height={24}
-            className="h-6 w-6 object-contain rounded-full transition-transform group-hover:scale-105"
-          />
-          <span className="hidden sm:inline font-mono text-xs font-bold tracking-tight text-black">
-            PLANT OS
-          </span>
-        </Link>
 
         {/* Contextual Breadcrumbs */}
         <div className="overflow-hidden">

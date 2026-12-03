@@ -23,6 +23,7 @@ import {
   Info,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import { useSiteSettings, resolveSiteAssetUrl } from '@/lib/site-settings';
 import { Button } from '@/components/ui';
 
 function isSafeReturnUrl(url?: string | null): boolean {
@@ -776,19 +777,16 @@ function AuthContainer() {
 }
 
 export default function LoginPage() {
+  const { settings } = useSiteSettings();
   return (
     <div className="min-h-screen bg-[#F8F8F8] flex flex-col justify-center py-10 sm:px-6 lg:px-8 blueprint-grid">
       {/* Top Header & Branding */}
       <div className="sm:mx-auto sm:w-full sm:max-w-4xl text-center mb-8">
-        <Link href="/" className="inline-flex flex-col items-center gap-2 group" aria-label="Print Bazzar Home">
-          <Image
-            src="/brand-logo.png"
-            alt="Print Bazzar"
-            width={175}
-            height={33}
-            priority
-            style={{ width: 'auto', height: 'auto' }}
-            className="h-[28px] sm:h-[32px] md:h-[34px] w-auto object-contain transition-transform duration-200 group-hover:scale-102"
+        <Link href="/" className="inline-flex flex-col items-center gap-2 group" aria-label={`${settings.siteName || 'Print Bazzar'} Home`}>
+          <img
+            src={resolveSiteAssetUrl(settings.siteLogoUrl || '/brand-logo.png')}
+            alt={settings.siteName || 'Print Bazzar'}
+            className="h-[28px] sm:h-[32px] md:h-[34px] w-auto max-w-[190px] object-contain transition-transform duration-200 group-hover:scale-102"
           />
           <div className="flex items-center gap-2">
             <span className="bg-black text-[#FFED00] text-[10px] font-mono font-bold px-1.5 py-0.5 rounded">

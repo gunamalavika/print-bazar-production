@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   RiCloseLine,
   RiSettings4Line,
   RiArrowUpLine,
   RiArrowDownLine,
-  RiArchiveLine,
-  RiAlertLine,
+  RiDeleteBinLine,
+  RiEditLine,
   RiCheckLine,
 } from 'react-icons/ri';
 import { Button } from '@/components/ui';
@@ -18,6 +18,7 @@ interface BoardSettingsModalProps {
   columns: KanbanColumnDto[];
   onClose: () => void;
   onReorder: (columnOrders: Array<{ id: string; sortOrder: number }>) => Promise<void>;
+  onEditColumn: (column: KanbanColumnDto) => void;
   onArchiveColumn: (id: string) => Promise<void>;
 }
 
@@ -26,12 +27,21 @@ export function BoardSettingsModal({
   columns,
   onClose,
   onReorder,
+  onEditColumn,
   onArchiveColumn,
 }: BoardSettingsModalProps) {
   const [localCols, setLocalCols] = useState<KanbanColumnDto[]>(columns);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setLocalCols(columns);
+      setError('');
+      setSuccess('');
+    }
+  }, [columns, isOpen]);
 
   if (!isOpen) return null;
 
@@ -73,7 +83,7 @@ export function BoardSettingsModal({
       return;
     }
 
-    if (!confirm(`Are you sure you want to archive custom column "${col.name}"?`)) {
+    if (!confirm(`Are you sure you want to delete column "${col.name}"?`)) {
       return;
     }
 
@@ -125,14 +135,14 @@ export function BoardSettingsModal({
           )}
 
           <div className="text-xs text-slate-500">
-            Use the arrows to adjust station sequence. System columns cannot be deleted to preserve core state transitions.
+            Reorder, edit, or delete workflow columns. Columns with active jobs must be cleared before deleting.
           </div>
 
           <div className="space-y-2 max-h-72 overflow-y-auto custom-scrollbar pr-1">
             {localCols.map((col, index) => (
               <div
                 key={col.id}
-                className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs gap-2"
               >
                 <div className="flex items-center gap-2 min-w-0 pr-2">
                   <div
@@ -152,8 +162,8 @@ export function BoardSettingsModal({
                     type="button"
                     onClick={() => moveColumn(index, 'up')}
                     disabled={index === 0}
-                    className="p-1 rounded hover:bg-slate-200 text-slate-600 disabled:opacity-30"
-                    title="Move station left"
+                    className="p-1.5 rounded hover:bg-slate-200 text-slate-600 disabled:opacity-30 cursor-pointer"
+                    title="Move column earlier"
                   >
                     <RiArrowUpLine className="h-4 w-4" />
                   </button>
@@ -162,22 +172,32 @@ export function BoardSettingsModal({
                     type="button"
                     onClick={() => moveColumn(index, 'down')}
                     disabled={index === localCols.length - 1}
-                    className="p-1 rounded hover:bg-slate-200 text-slate-600 disabled:opacity-30"
-                    title="Move station right"
+                    className="p-1.5 rounded hover:bg-slate-200 text-slate-600 disabled:opacity-30 cursor-pointer"
+                    title="Move column later"
                   >
                     <RiArrowDownLine className="h-4 w-4" />
                   </button>
 
-                  {col.type !== 'SYSTEM' && (
-                    <button
-                      type="button"
-                      onClick={() => handleArchive(col)}
-                      className="p-1 rounded hover:bg-rose-100 text-rose-600 ml-1"
-                      title="Archive custom column"
-                    >
-                      <RiArchiveLine className="h-4 w-4" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onEditColumn(col);
+                    }}
+                    className="p-1.5 rounded hover:bg-slate-200 text-slate-700 cursor-pointer"
+                    title="Edit column"
+                  >
+                    <RiEditLine className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleArchive(col)}
+                    className="p-1.5 rounded hover:bg-rose-100 text-rose-600 cursor-pointer"
+                    title="Delete column"
+                  >
+                    <RiDeleteBinLine className="h-4 w-4" />
+                  </button>
                 </div>
               </div>
             ))}

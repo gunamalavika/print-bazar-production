@@ -9,6 +9,8 @@ import { DesignKanbanFilters } from './DesignKanbanFilters';
 import { DesignKanbanColumn } from './DesignKanbanColumn';
 import { DesignCardItem, DesignKanbanStage } from './DesignJobCard';
 import { DesignJobInspectModal } from './DesignJobInspectModal';
+import { DesignColumnManagerModal } from './DesignColumnManagerModal';
+import { DesignColumnEditModal, PrepressColumnConfig } from './DesignColumnEditModal';
 import {
   RiRefreshLine,
   RiFileList3Line,
@@ -18,18 +20,14 @@ import {
   RiFileSearchLine,
   RiTimeLine,
   RiPrinterLine,
+  RiSettings4Line,
+  RiAddLine,
 } from 'react-icons/ri';
 import { Button } from '@/components/ui';
 
-interface ColumnConfig {
-  key: DesignKanbanStage;
-  name: string;
-  subtitle: string;
-  color: string;
-  description: string;
-}
+const DESIGN_COLUMNS_STORAGE_KEY = 'pb2_design_kanban_columns';
 
-const KANBAN_COLUMNS: ColumnConfig[] = [
+const KANBAN_COLUMNS: PrepressColumnConfig[] = [
   {
     key: 'DESIGNING',
     name: 'Designing',
@@ -141,6 +139,50 @@ export function DesignKanbanBoard() {
 
   // Inspect Modal State
   const [inspectModalCard, setInspectModalCard] = useState<DesignCardItem | null>(null);
+
+  // Column Manager State
+  const [columns, setColumns] = useState<PrepressColumnConfig[]>(KANBAN_COLUMNS);
+  const [isColManagerOpen, setIsColManagerOpen] = useState(false);
+  const [isColEditOpen, setIsColEditOpen] = useState(false);
+  const [editingColumn, setEditingColumn] = useState<PrepressColumnConfig | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DESIGN_COLUMNS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setColumns(parsed);
+        }
+      }
+    } catch {
+      // ignore storage read error
+    }
+  }, []);
+
+  const persistColumns = (nextCols: PrepressColumnConfig[]) => {
+    setColumns(nextCols);
+    try {
+      localStorage.setItem(DESIGN_COLUMNS_STORAGE_KEY, JSON.stringify(nextCols));
+    } catch {
+      // ignore storage write error
+    }
+  };
+
+  const handleSaveColumn = (colData: PrepressColumnConfig) => {
+    const exists = columns.some((c) => c.key === colData.key);
+    const nextCols = exists
+      ? columns.map((c) => (c.key === colData.key ? colData : c))
+      : [...columns, colData];
+    persistColumns(nextCols);
+    showNotification('success', `${exists ? 'Updated' : 'Added'} column "${colData.name}".`);
+  };
+
+  const handleDeleteColumn = (columnKey: string) => {
+    const nextCols = columns.filter((c) => c.key !== columnKey);
+    persistColumns(nextCols);
+    showNotification('success', 'Column deleted.');
+  };
 
   const showNotification = (type: 'success' | 'error', msg: string) => {
     if (type === 'success') {
@@ -529,6 +571,14 @@ export function DesignKanbanBoard() {
     await handleTransitionStage(card, targetColumnKey);
   };
 
+  const columnCardCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const col of columns) {
+      counts[col.key] = allCards.filter((c) => c.stage === col.key).length;
+    }
+    return counts;
+  }, [columns, allCards]);
+
   const hasActiveFilters =
     search !== '' ||
     stageFilter !== 'ALL' ||
@@ -545,7 +595,7 @@ export function DesignKanbanBoard() {
   return (
     <div className="mx-auto max-w-[1920px] space-y-5 select-none pb-12">
       {/* 1. Header & Live Telemetry Bar (Exact Match with /production/queue) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/90 pb-4 bg-white p-5 rounded-2xl border shadow-xs">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/90 pb-4 bg-white p-4 sm:p-5 rounded-xl sm:rounded-2xl border shadow-xs">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="font-mono text-[11px] font-bold text-slate-500 uppercase tracking-wider">
@@ -570,14 +620,41 @@ export function DesignKanbanBoard() {
         </div>
 
         {/* Top Control Actions */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <Link href="/prepress/artwork">
+        <div className="flex items-center gap-2 flex-wrap w-full lg:w-auto shrink-0">
+          {(user?.role === 'ADMIN_MANAGER' || user?.role === 'OPERATIONAL_MANAGER') && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsColManagerOpen(true)}
+                className="text-xs text-slate-700 bg-white flex-1 sm:flex-initial justify-center whitespace-nowrap h-9 px-3.5 shrink-0"
+              >
+                <RiSettings4Line className="h-3.5 w-3.5 mr-1.5 text-slate-500 shrink-0" />
+                <span>Board Settings</span>
+              </Button>
+
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setEditingColumn(null);
+                  setIsColEditOpen(true);
+                }}
+                className="shadow-brand text-xs flex-1 sm:flex-initial justify-center whitespace-nowrap h-9 px-3.5 shrink-0"
+              >
+                <RiAddLine className="h-4 w-4 mr-1.5 shrink-0" />
+                <span>Add Column</span>
+              </Button>
+            </>
+          )}
+
+          <Link href="/prepress/artwork" className="flex-1 sm:flex-initial">
             <Button
               variant="outline"
               size="sm"
-              className="text-xs text-slate-700 bg-white"
+              className="text-xs text-slate-700 bg-white w-full justify-center whitespace-nowrap h-9 px-3.5 shrink-0"
             >
-              <RiFileList3Line className="h-3.5 w-3.5 mr-1 text-slate-500" />
+              <RiFileList3Line className="h-3.5 w-3.5 mr-1.5 text-slate-500 shrink-0" />
               <span>Prepress Table View</span>
             </Button>
           </Link>
@@ -587,10 +664,10 @@ export function DesignKanbanBoard() {
             size="sm"
             onClick={() => loadQueue()}
             disabled={isRefreshing}
-            className="text-xs bg-white text-slate-700"
+            className="text-xs bg-white text-slate-700 flex-1 sm:flex-initial justify-center whitespace-nowrap h-9 px-3.5 shrink-0"
           >
             <RiRefreshLine
-              className={`h-3.5 w-3.5 mr-1 ${isRefreshing ? 'animate-spin text-[#E3A008]' : ''}`}
+              className={`h-3.5 w-3.5 mr-1.5 shrink-0 ${isRefreshing ? 'animate-spin text-[#E3A008]' : ''}`}
             />
             <span>{isRefreshing ? 'Syncing...' : 'Refresh'}</span>
           </Button>
@@ -644,12 +721,12 @@ export function DesignKanbanBoard() {
       ) : (
         <div className="w-full overflow-x-auto pb-4 custom-scrollbar">
           <div className="flex items-start gap-4 min-w-max pr-6">
-            {KANBAN_COLUMNS.map((col) => {
+            {columns.map((col) => {
               const columnCards = filteredCards.filter((card) => card.stage === col.key);
               return (
                 <DesignKanbanColumn
                   key={col.key}
-                  column={col}
+                  column={col as any}
                   cards={columnCards}
                   userRole={user?.role}
                   onAdvanceStage={handleTransitionStage}
@@ -673,6 +750,38 @@ export function DesignKanbanBoard() {
         onClose={() => setInspectModalCard(null)}
         onUpdateStage={handleTransitionStage}
         onUploadArtwork={handleUploadArtwork}
+      />
+
+      {/* 6. Column Manager & Add/Edit Modals */}
+      <DesignColumnManagerModal
+        isOpen={isColManagerOpen}
+        columns={columns}
+        cardCounts={columnCardCounts}
+        onClose={() => setIsColManagerOpen(false)}
+        onReorder={persistColumns}
+        onEditColumn={(col) => {
+          setIsColManagerOpen(false);
+          setEditingColumn(col);
+          setIsColEditOpen(true);
+        }}
+        onDeleteColumn={handleDeleteColumn}
+        onAddNewColumn={() => {
+          setIsColManagerOpen(false);
+          setEditingColumn(null);
+          setIsColEditOpen(true);
+        }}
+        onResetDefaults={() => persistColumns(KANBAN_COLUMNS)}
+      />
+
+      <DesignColumnEditModal
+        isOpen={isColEditOpen}
+        column={editingColumn}
+        onClose={() => {
+          setIsColEditOpen(false);
+          setEditingColumn(null);
+        }}
+        onSave={handleSaveColumn}
+        onDelete={handleDeleteColumn}
       />
     </div>
   );

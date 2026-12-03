@@ -18,16 +18,14 @@ import {
   Menu,
   X,
   Layers,
+  Headphones,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useWishlist } from '@/lib/wishlist';
-import { api, ProductCategoryItem } from '@/lib/api';
+import { api, ResolvedNavMenu, ResolvedNavGroup } from '@/lib/api';
 import { SearchDrawer } from '@/components/search/SearchDrawer';
 import { TopMarqueeBar } from '@/components/TopMarqueeBar';
-
-interface NavCategoryNode extends ProductCategoryItem {
-  subcategories: ProductCategoryItem[];
-}
+import { useSiteSettings, resolveSiteAssetUrl } from '@/lib/site-settings';
 
 function SearchParamSync({ onChange }: { onChange: (cat: string) => void }) {
   const searchParams = useSearchParams();
@@ -51,91 +49,75 @@ export function Navbar() {
   const [activeCategoryParam, setActiveCategoryParam] = useState('');
 
   const { user, isAuthenticated, logout, getRoleDestination } = useAuth();
+  const { settings } = useSiteSettings();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchDrawerOpen, setSearchDrawerOpen] = useState(false);
   const [cartCount, setCartCount] = useState<number>(0);
   const { wishlistCount } = useWishlist();
 
-  const [rawCategories, setRawCategories] = useState<ProductCategoryItem[]>([]);
-  const [isLoadingCategories, setIsLoadingCategories] = useState(true);
-  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [resolvedMenus, setResolvedMenus] = useState<ResolvedNavMenu[]>([]);
+  const [isLoadingMenus, setIsLoadingMenus] = useState(true);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [expandedMobileCatIds, setExpandedMobileCatIds] = useState<Record<string, boolean>>({});
+  const [expandedMobileMenuIds, setExpandedMobileMenuIds] = useState<Record<string, boolean>>({});
+  const [expandedMobileGroupIds, setExpandedMobileGroupIds] = useState<Record<string, boolean>>({});
   const [visibleCount, setVisibleCount] = useState<number>(99);
 
   const userDropdownRef = useRef<HTMLDivElement>(null);
   const navBarRef = useRef<HTMLDivElement>(null);
-  const navRightRef = useRef<HTMLDivElement>(null);
-  const allProductsRef = useRef<HTMLAnchorElement>(null);
   const measureItemRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const hoverCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Fetch active categories from backend preserving sortOrder
-  useEffect(() => {
-    let isMounted = true;
-    api
-      .getCategories()
-      .then((data) => {
-        if (!isMounted) return;
-        const list = Array.isArray(data) ? data : [];
-        const active = list
-          .filter((c) => c.isActive !== false)
-          .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-        setRawCategories(active);
-      })
-      .catch((err) => {
-        console.warn('Failed to load header categories:', err);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoadingCategories(false);
-      });
-    return () => {
-      isMounted = false;
-    };
+  // Fetch dynamic navigation & mega menu configuration from backend
+  const loadPublicNavigation = useCallback(async () => {
+    try {
+      const data = await api.getPublicNavigation();
+      setResolvedMenus(Array.isArray(data?.menus) ? data.menus : []);
+    } catch (err) {
+      console.warn('Failed to load header navigation:', err);
+    } finally {
+      setIsLoadingMenus(false);
+    }
   }, []);
 
-  // Build top-level categories + subcategories tree
-  const navCategories = useMemo<NavCategoryNode[]>(() => {
-    if (rawCategories.length === 0) return [];
-    const roots = rawCategories.filter((c) => !c.parentId);
-    const topLevel = roots.length > 0 ? roots : rawCategories;
-    return topLevel.map((root) => ({
-      ...root,
-      subcategories: rawCategories
-        .filter((sub) => sub.parentId === root.id && sub.isActive !== false)
-        .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
-    }));
-  }, [rawCategories]);
+  useEffect(() => {
+    loadPublicNavigation();
+    const handleNavUpdated = () => {
+      loadPublicNavigation();
+    };
+    window.addEventListener('pb_navigation_updated', handleNavUpdated);
+    return () => {
+      window.removeEventListener('pb_navigation_updated', handleNavUpdated);
+    };
+  }, [loadPublicNavigation]);
 
-  // Compute how many categories fit in the single desktop row; overflow goes to "More"
-  const recalcVisibleCategories = useCallback(() => {
+  // Compute how many main menus fit in the centered desktop row; overflow goes to "More"
+  const recalcVisibleMenus = useCallback(() => {
     const barEl = navBarRef.current;
-    if (!barEl || navCategories.length === 0) return;
+    if (!barEl || resolvedMenus.length === 0) return;
 
     const totalWidth = barEl.clientWidth;
     if (totalWidth < 500) return;
 
-    const allBtnWidth = allProductsRef.current?.offsetWidth || 115;
-    const rightWidth = navRightRef.current?.offsetWidth || 140;
     const moreBtnWidth = 92;
-    const gap = 6;
-    const reserved = allBtnWidth + rightWidth + 32;
-    const availableForCats = totalWidth - reserved;
+    const gap = 8;
+    const availableForMenus = totalWidth - 48;
 
-    let used = 0;
-    let fitCount = 0;
-    const widths = navCategories.map(
-      (_, i) => (measureItemRefs.current[i]?.offsetWidth || 0) + gap
+    const widths = resolvedMenus.map(
+      (_, i) => (measureItemRefs.current[i]?.offsetWidth || 0) + gap,
     );
     if (widths.some((w) => w <= gap)) return;
 
     const totalAllWidth = widths.reduce((sum, w) => sum + w, 0);
-    if (totalAllWidth <= availableForCats) {
-      setVisibleCount(navCategories.length);
+    if (totalAllWidth <= availableForMenus) {
+      setVisibleCount(resolvedMenus.length);
       return;
     }
 
-    const availableWithMore = availableForCats - moreBtnWidth;
+    let used = 0;
+    let fitCount = 0;
+    const availableWithMore = availableForMenus - moreBtnWidth;
     for (let i = 0; i < widths.length; i++) {
       if (used + widths[i] <= availableWithMore) {
         used += widths[i];
@@ -145,33 +127,45 @@ export function Navbar() {
       }
     }
     setVisibleCount(Math.max(1, fitCount));
-  }, [navCategories]);
+  }, [resolvedMenus]);
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => {
-      recalcVisibleCategories();
+      recalcVisibleMenus();
     });
     const observer = new ResizeObserver(() => {
-      recalcVisibleCategories();
+      recalcVisibleMenus();
     });
     if (navBarRef.current) {
       observer.observe(navBarRef.current);
     }
-    window.addEventListener('resize', recalcVisibleCategories);
+    window.addEventListener('resize', recalcVisibleMenus);
     return () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
-      window.removeEventListener('resize', recalcVisibleCategories);
+      window.removeEventListener('resize', recalcVisibleMenus);
     };
-  }, [recalcVisibleCategories]);
+  }, [recalcVisibleMenus]);
 
-  // Close menus on outside click or route change
+  // Close menus on route change
   useEffect(() => {
-    setOpenDropdownId(null);
+    setOpenMenuId(null);
     setMoreOpen(false);
     setMobileMenuOpen(false);
   }, [pathname, activeCategoryParam]);
 
+  // Lock background page scrolling while mobile drawer is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = prevOverflow;
+      };
+    }
+  }, [mobileMenuOpen]);
+
+  // Close mega menu / dropdowns on outside click or Escape key
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -181,13 +175,23 @@ export function Navbar() {
         setUserDropdownOpen(false);
       }
       if (navBarRef.current && !navBarRef.current.contains(event.target as Node)) {
-        setOpenDropdownId(null);
+        setOpenMenuId(null);
         setMoreOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpenMenuId(null);
+        setMoreOpen(false);
+        setMobileMenuOpen(false);
+        setUserDropdownOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
 
@@ -220,23 +224,68 @@ export function Navbar() {
     await logout();
   };
 
-  const isCategoryActive = (cat: NavCategoryNode) => {
-    if (pathname !== '/products') return false;
-    if (!activeCategoryParam) return false;
-    const slugMatch = (cat.slug || '').toLowerCase() === activeCategoryParam;
-    const idMatch = (cat.id || '').toLowerCase() === activeCategoryParam;
-    const subMatch = cat.subcategories.some(
-      (s) =>
-        (s.slug || '').toLowerCase() === activeCategoryParam ||
-        (s.id || '').toLowerCase() === activeCategoryParam
-    );
-    return slugMatch || idMatch || subMatch;
+  const isMenuActive = useCallback(
+    (menu: ResolvedNavMenu) => {
+      if (menu.type === 'ALL_PRODUCTS') {
+        return pathname === '/products' && !activeCategoryParam;
+      }
+      if (menu.href && menu.href !== '/products' && pathname === menu.href) {
+        return true;
+      }
+      if (pathname === '/products' && activeCategoryParam) {
+        if (
+          (menu.categorySlug && menu.categorySlug.toLowerCase() === activeCategoryParam) ||
+          (menu.categoryId && menu.categoryId.toLowerCase() === activeCategoryParam)
+        ) {
+          return true;
+        }
+        return menu.groups.some((grp) =>
+          grp.items.some((item) => item.href.toLowerCase().includes(activeCategoryParam)),
+        );
+      }
+      return false;
+    },
+    [pathname, activeCategoryParam],
+  );
+
+  const visibleMenus = resolvedMenus.slice(0, visibleCount);
+  const overflowMenus = resolvedMenus.slice(visibleCount);
+  const isOverflowActive = overflowMenus.some(isMenuActive);
+
+  const activeMegaMenu = useMemo(
+    () => resolvedMenus.find((m) => m.id === openMenuId && m.groups.length > 0) || null,
+    [resolvedMenus, openMenuId],
+  );
+
+  const activeMegaColumns = useMemo(() => {
+    if (!activeMegaMenu) return [];
+    const colMap = new Map<number, ResolvedNavGroup[]>();
+    for (const grp of activeMegaMenu.groups) {
+      const col = Math.max(1, grp.column || 1);
+      if (!colMap.has(col)) colMap.set(col, []);
+      colMap.get(col)!.push(grp);
+    }
+    return Array.from(colMap.entries())
+      .sort(([a], [b]) => a - b)
+      .map(([colNum, groups]) => ({
+        colNum,
+        groups: [...groups].sort((a, b) => a.order - b.order),
+      }));
+  }, [activeMegaMenu]);
+
+  const scheduleCloseMenu = () => {
+    if (hoverCloseTimerRef.current) clearTimeout(hoverCloseTimerRef.current);
+    hoverCloseTimerRef.current = setTimeout(() => {
+      setOpenMenuId(null);
+    }, 120);
   };
 
-  const isAllProductsActive = pathname === '/products' && !activeCategoryParam;
-  const visibleCategories = navCategories.slice(0, visibleCount);
-  const overflowCategories = navCategories.slice(visibleCount);
-  const isOverflowActive = overflowCategories.some(isCategoryActive);
+  const cancelCloseMenu = () => {
+    if (hoverCloseTimerRef.current) {
+      clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  };
 
   return (
     <div className="w-full max-w-full bg-white relative">
@@ -253,22 +302,19 @@ export function Navbar() {
             <Link
               href="/"
               className="flex items-center group flex-shrink-0"
-              aria-label="Print Bazzar Home"
+              aria-label={`${settings.siteName || 'Print Bazzar'} Home`}
             >
-              <Image
-                src="/brand-logo.png"
-                alt="Print Bazzar"
-                width={160}
-                height={30}
-                priority
-                style={{ width: 'auto', height: 'auto' }}
-                className="h-[17px] xs:h-[18px] sm:h-[24px] md:h-[28px] lg:h-[30px] w-auto object-contain transition-transform duration-200 group-hover:scale-102"
+              <img
+                src={resolveSiteAssetUrl(settings.siteLogoUrl || '/brand-logo.png')}
+                alt={settings.siteName || 'Print Bazzar'}
+                className="h-[20px] xs:h-[22px] sm:h-[26px] md:h-[28px] lg:h-[32px] w-auto max-w-[150px] object-contain transition-transform duration-200 group-hover:scale-102"
               />
             </Link>
 
             {/* Right Actions */}
             <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
               {/* Search Icon Button */}
+              {settings.showHeaderSearch !== false && (
               <button
                 type="button"
                 onClick={() => setSearchDrawerOpen(true)}
@@ -278,8 +324,10 @@ export function Navbar() {
               >
                 <Search className="h-[18px] w-[18px] sm:h-[20px] sm:w-[20px] text-black group-hover:scale-110 transition-transform" />
               </button>
+              )}
 
               {/* Wishlist Button */}
+              {settings.showHeaderWishlist !== false && (
               <Link
                 href="/wishlist"
                 className="relative w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center text-black rounded-full hover:bg-neutral-100 transition-colors group shrink-0"
@@ -295,8 +343,10 @@ export function Navbar() {
                   )}
                 </div>
               </Link>
+              )}
 
               {/* Cart Button - Hidden on mobile alone */}
+              {settings.showHeaderCart !== false && (
               <Link
                 href="/cart"
                 className="relative hidden sm:flex w-9 h-9 items-center justify-center text-black rounded-full hover:bg-neutral-100 transition-colors group shrink-0"
@@ -312,6 +362,38 @@ export function Navbar() {
                   )}
                 </div>
               </Link>
+              )}
+
+              {/* Customer Support Phone Block (Icon on mobile after Wishlist, full block on desktop) */}
+              {settings.showHeaderSupport !== false && (settings.headerSupportPhone || settings.contactPhone) && (
+              <a
+                href={`tel:${(settings.headerSupportPhone || settings.contactPhone || '').replace(/\s+/g, '')}`}
+                className="flex items-center justify-center lg:justify-start gap-2.5 w-8 h-8 sm:w-9 sm:h-9 lg:w-auto lg:h-auto lg:px-2.5 lg:py-1 rounded-full lg:rounded-lg hover:bg-neutral-100 transition-colors shrink-0"
+                title={`${settings.headerSupportLabel || 'Customer Support'}: ${settings.headerSupportPhone || settings.contactPhone}`}
+                aria-label={settings.headerSupportLabel || 'Customer Support'}
+              >
+                <Headphones className="h-[18px] w-[18px] sm:h-5 sm:w-5 text-black shrink-0" />
+                <div className="hidden lg:block leading-tight">
+                  <span className="block text-[13px] font-bold text-black whitespace-nowrap">
+                    {settings.headerSupportPhone || settings.contactPhone}
+                  </span>
+                  <span className="block text-[11px] text-neutral-600 whitespace-nowrap">
+                    {settings.headerSupportLabel || 'Customer Support'}
+                  </span>
+                </div>
+              </a>
+              )}
+
+              {/* Mobile Menu Toggle Button (After Support Icon) */}
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                aria-label={mobileMenuOpen ? 'Close menu' : 'Open categories menu'}
+                aria-expanded={mobileMenuOpen}
+                className="md:hidden w-8 h-8 flex items-center justify-center rounded-full hover:bg-neutral-100 text-black transition-colors cursor-pointer shrink-0"
+              >
+                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
 
               {/* User Profile or Login */}
               {isAuthenticated && user ? (
@@ -394,330 +476,433 @@ export function Navbar() {
                   <span>Login</span>
                 </Link>
               )}
-
-              {/* Mobile Menu Toggle Button */}
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen((prev) => !prev)}
-                aria-label={mobileMenuOpen ? 'Close menu' : 'Open categories menu'}
-                aria-expanded={mobileMenuOpen}
-                className="md:hidden w-8 h-8 flex items-center justify-center rounded-full hover:bg-neutral-100 text-black transition-colors cursor-pointer shrink-0"
-              >
-                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-              </button>
             </div>
           </div>
         </header>
       </div>
 
-      {/* 2. DESKTOP DYNAMIC CATEGORY NAVIGATION BAR */}
-      <nav
-        className="hidden md:block bg-white border-b border-[#E5E7EB] px-4 sm:px-8 py-2 relative z-40"
-        aria-label="Product Categories Navigation"
-      >
-        <div
+      {/* 2. DESKTOP DYNAMIC CENTERED NAVIGATION & FULL-WIDTH MEGA MENU */}
+      {settings.showHeaderCategories !== false && (
+        <nav
           ref={navBarRef}
-          className="mx-auto max-w-7xl flex items-center justify-between gap-4 relative"
+          onMouseLeave={scheduleCloseMenu}
+          onMouseEnter={cancelCloseMenu}
+          className="hidden md:block bg-white border-b border-[#E5E7EB] relative z-40"
+          aria-label="Main Storefront Navigation"
         >
-          {/* Offscreen measurement strip for accurate width-based overflow calculation */}
-          <div
-            aria-hidden="true"
-            className="absolute opacity-0 pointer-events-none flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap -z-10"
-          >
-            {navCategories.map((cat, idx) => (
-              <span
-                key={`measure-${cat.id}`}
-                ref={(el) => {
-                  measureItemRefs.current[idx] = el;
-                }}
-                className="px-3 py-1.5 inline-flex items-center gap-1"
-              >
-                <span>{cat.name}</span>
-                {cat.subcategories.length > 0 && <ChevronDown className="h-3.5 w-3.5" />}
-              </span>
-            ))}
-          </div>
-
-          {/* Visible Single Horizontal Row */}
-          <div className="flex items-center gap-1.5 text-[13px] font-medium min-w-0">
-            <Link
-              ref={allProductsRef}
-              href="/products"
-              className={`px-3 py-1.5 rounded-[6px] whitespace-nowrap transition-colors flex items-center gap-1.5 shrink-0 ${
-                isAllProductsActive
-                  ? 'bg-[#FFED00] text-black font-semibold shadow-xs'
-                  : 'text-[#64748B] hover:text-[#080808] hover:bg-[#F8FAFC]'
-              }`}
+          <div className="mx-auto max-w-7xl px-4 sm:px-8 py-2 relative">
+            {/* Offscreen measurement strip for responsive tablet/desktop overflow */}
+            <div
+              aria-hidden="true"
+              className="absolute opacity-0 pointer-events-none flex items-center gap-2 text-[13px] font-medium whitespace-nowrap -z-10"
             >
-              <Layers className="h-3.5 w-3.5 text-black" />
-              <span>All Products</span>
-            </Link>
+              {resolvedMenus.map((menu, idx) => (
+                <span
+                  key={`measure-${menu.id}`}
+                  ref={(el) => {
+                    measureItemRefs.current[idx] = el;
+                  }}
+                  className="px-3.5 py-1.5 inline-flex items-center gap-1"
+                >
+                  <span>{menu.name}</span>
+                  {menu.groups.length > 0 && <ChevronDown className="h-3.5 w-3.5" />}
+                </span>
+              ))}
+            </div>
 
-            {isLoadingCategories && navCategories.length === 0 && (
-              <div className="flex items-center gap-2">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <div key={n} className="h-7 w-24 rounded-[6px] bg-neutral-100 animate-pulse" />
-                ))}
-              </div>
-            )}
+            {/* Centered Horizontal Main Menu Row */}
+            <div className="flex items-center justify-center gap-1.5 text-[13px] font-medium min-w-0">
+              {isLoadingMenus && resolvedMenus.length === 0 && (
+                <div className="flex items-center justify-center gap-2">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <div key={n} className="h-7 w-24 rounded-[6px] bg-neutral-100 animate-pulse" />
+                  ))}
+                </div>
+              )}
 
-            {visibleCategories.map((cat) => {
-              const active = isCategoryActive(cat);
-              const hasSubs = cat.subcategories.length > 0;
-              const isOpen = openDropdownId === cat.id;
+              {visibleMenus.map((menu) => {
+                const active = isMenuActive(menu);
+                const hasGroups = menu.groups.length > 0;
+                const isOpen = openMenuId === menu.id;
 
-              return (
+                return (
+                  <div
+                    key={menu.id}
+                    className="relative shrink-0"
+                    onMouseEnter={() => {
+                      cancelCloseMenu();
+                      setMoreOpen(false);
+                      setOpenMenuId(hasGroups ? menu.id : null);
+                    }}
+                  >
+                    <Link
+                      href={menu.href || '/products'}
+                      aria-expanded={hasGroups ? isOpen : undefined}
+                      aria-haspopup={hasGroups ? 'true' : undefined}
+                      onClick={(e) => {
+                        if (hasGroups && openMenuId !== menu.id && menu.type === 'MEGA_MENU') {
+                          e.preventDefault();
+                          setOpenMenuId(menu.id);
+                        } else {
+                          setOpenMenuId(null);
+                        }
+                      }}
+                      className={`px-3.5 py-1.5 rounded-[6px] whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+                        active || isOpen
+                          ? 'bg-[#FFED00] text-black font-semibold shadow-2xs'
+                          : 'text-[#52525B] hover:text-black hover:bg-[#F5F5F5]'
+                      }`}
+                    >
+                      {menu.type === 'ALL_PRODUCTS' && <Layers className="h-3.5 w-3.5 text-black" />}
+                      <span>{menu.name}</span>
+                      {hasGroups && (
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                            isOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      )}
+                    </Link>
+                  </div>
+                );
+              })}
+
+              {/* Overflow "More" Dropdown for Tablet / Narrow Desktop */}
+              {overflowMenus.length > 0 && (
                 <div
-                  key={cat.id}
                   className="relative shrink-0"
                   onMouseEnter={() => {
-                    if (hasSubs) setOpenDropdownId(cat.id);
+                    cancelCloseMenu();
+                    setOpenMenuId(null);
+                    setMoreOpen(true);
                   }}
-                  onMouseLeave={() => {
-                    if (hasSubs) setOpenDropdownId((prev) => (prev === cat.id ? null : prev));
-                  }}
+                  onMouseLeave={() => setMoreOpen(false)}
                 >
-                  <Link
-                    href={`/products?category=${encodeURIComponent(cat.slug || cat.id)}`}
-                    className={`px-3 py-1.5 rounded-[6px] whitespace-nowrap transition-colors flex items-center gap-1 ${
-                      active
-                        ? 'bg-[#FFED00] text-black font-semibold shadow-xs'
-                        : 'text-[#64748B] hover:text-[#080808] hover:bg-[#F8FAFC]'
+                  <button
+                    type="button"
+                    onClick={() => setMoreOpen((prev) => !prev)}
+                    aria-expanded={moreOpen}
+                    className={`px-3 py-1.5 rounded-[6px] whitespace-nowrap transition-colors flex items-center gap-1 cursor-pointer ${
+                      isOverflowActive
+                        ? 'bg-[#FFED00] text-black font-semibold shadow-2xs'
+                        : 'text-[#52525B] hover:text-black hover:bg-[#F5F5F5]'
                     }`}
                   >
-                    <span>{cat.name}</span>
-                    {hasSubs && (
-                      <ChevronDown
-                        className={`h-3.5 w-3.5 transition-transform duration-150 ${
-                          isOpen ? 'rotate-180' : ''
-                        }`}
-                      />
-                    )}
-                  </Link>
+                    <span>More</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                        moreOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
 
-                  {/* Subcategories Dropdown */}
-                  {hasSubs && isOpen && (
-                    <div className="absolute left-0 top-full pt-1.5 z-50 min-w-[200px]">
-                      <div className="bg-white border border-neutral-200 rounded-xl shadow-xl py-1.5">
-                        {cat.subcategories.map((sub) => {
-                          const subActive =
-                            pathname === '/products' &&
-                            ((sub.slug || '').toLowerCase() === activeCategoryParam ||
-                              (sub.id || '').toLowerCase() === activeCategoryParam);
-                          return (
+                  {moreOpen && (
+                    <div className="absolute right-0 top-full pt-1.5 z-50 min-w-[230px]">
+                      <div className="bg-white border border-[#E5E5E5] rounded-xl shadow-md py-1.5 max-h-[65vh] overflow-y-auto">
+                        {overflowMenus.map((menu) => (
+                          <div key={menu.id} className="border-b border-neutral-100 last:border-b-0 pb-1 mb-1 last:pb-0 last:mb-0">
                             <Link
-                              key={sub.id}
-                              href={`/products?category=${encodeURIComponent(sub.slug || sub.id)}`}
-                              className={`block px-3.5 py-2 text-[12.5px] transition-colors ${
-                                subActive
-                                  ? 'bg-[#FFED00]/30 text-black font-semibold'
-                                  : 'text-neutral-700 hover:bg-neutral-50 hover:text-black'
-                              }`}
-                            >
-                              {sub.name}
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-
-            {/* Overflow "More" Dropdown */}
-            {overflowCategories.length > 0 && (
-              <div
-                className="relative shrink-0"
-                onMouseEnter={() => setMoreOpen(true)}
-                onMouseLeave={() => setMoreOpen(false)}
-              >
-                <button
-                  type="button"
-                  onClick={() => setMoreOpen((prev) => !prev)}
-                  aria-expanded={moreOpen}
-                  className={`px-3 py-1.5 rounded-[6px] whitespace-nowrap transition-colors flex items-center gap-1 cursor-pointer ${
-                    isOverflowActive
-                      ? 'bg-[#FFED00] text-black font-semibold shadow-xs'
-                      : 'text-[#64748B] hover:text-[#080808] hover:bg-[#F8FAFC]'
-                  }`}
-                >
-                  <span>More</span>
-                  <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform duration-150 ${
-                      moreOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-
-                {moreOpen && (
-                  <div className="absolute right-0 top-full pt-1.5 z-50 min-w-[220px]">
-                    <div className="bg-white border border-neutral-200 rounded-xl shadow-xl py-1.5 max-h-[65vh] overflow-y-auto">
-                      {overflowCategories.map((cat) => {
-                        const active = isCategoryActive(cat);
-                        return (
-                          <div key={cat.id}>
-                            <Link
-                              href={`/products?category=${encodeURIComponent(cat.slug || cat.id)}`}
+                              href={menu.href || '/products'}
                               onClick={() => setMoreOpen(false)}
-                              className={`flex items-center justify-between px-3.5 py-2 text-[13px] transition-colors ${
-                                active
+                              className={`flex items-center justify-between px-3.5 py-2 text-[13px] font-medium transition-colors ${
+                                isMenuActive(menu)
                                   ? 'bg-[#FFED00]/30 text-black font-semibold'
-                                  : 'text-neutral-800 hover:bg-neutral-50 hover:text-black'
+                                  : 'text-black hover:bg-neutral-50'
                               }`}
                             >
-                              <span>{cat.name}</span>
-                              {cat.subcategories.length > 0 && (
+                              <span>{menu.name}</span>
+                              {menu.groups.length > 0 && (
                                 <ChevronRight className="h-3.5 w-3.5 text-neutral-400" />
                               )}
                             </Link>
-                            {cat.subcategories.length > 0 && (
-                              <div className="pl-4 border-l border-neutral-100 ml-3 mb-1">
-                                {cat.subcategories.map((sub) => (
-                                  <Link
-                                    key={sub.id}
-                                    href={`/products?category=${encodeURIComponent(sub.slug || sub.id)}`}
-                                    onClick={() => setMoreOpen(false)}
-                                    className="block px-3 py-1.5 text-xs text-neutral-600 hover:text-black hover:bg-neutral-50 rounded-md"
-                                  >
-                                    {sub.name}
-                                  </Link>
+                            {menu.groups.length > 0 && (
+                              <div className="pl-4 border-l border-neutral-100 ml-3">
+                                {menu.groups.map((grp) => (
+                                  <div key={grp.id} className="py-1">
+                                    <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 px-2 pb-0.5">
+                                      {grp.title}
+                                    </div>
+                                    {grp.items.map((item) => (
+                                      <Link
+                                        key={item.id}
+                                        href={item.href}
+                                        onClick={() => setMoreOpen(false)}
+                                        className="block px-2 py-1 text-xs text-neutral-700 hover:text-black hover:bg-neutral-50 rounded"
+                                      >
+                                        {item.label}
+                                      </Link>
+                                    ))}
+                                  </div>
                                 ))}
                               </div>
                             )}
                           </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Right Action */}
-          <div
-            ref={navRightRef}
-            className="flex items-center gap-3 text-[13px] text-[#525252] flex-shrink-0 font-medium"
-          >
-            <Link
-              href="/products"
-              className="hover:text-black flex items-center gap-1.5 font-bold text-black transition-colors whitespace-nowrap"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-black" />
-              <span>Full Catalogue ➔</span>
-            </Link>
-          </div>
-        </div>
-      </nav>
-
-      {/* 3. MOBILE & TABLET DRAWER */}
-      {mobileMenuOpen && (
-        <div className="md:hidden bg-white border-b border-[#E5E5E5] p-4 space-y-4 animate-in slide-in-from-top-2 duration-150 relative z-40">
-          <button
-            type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              setSearchDrawerOpen(true);
-            }}
-            className="w-full h-9 pl-9 pr-4 text-[13px] bg-[#F5F5F5] border border-[#E5E5E5] rounded-[8px] text-left text-[#737373] relative flex items-center cursor-pointer"
-          >
-            <Search className="h-4 w-4 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2" />
-            <span>Search for products...</span>
-          </button>
-
-          <div className="space-y-1 max-h-[60vh] overflow-y-auto">
-            <p className="text-[10px] font-mono font-bold text-[#737373] uppercase tracking-wider px-2 pb-1">
-              Browse Categories
-            </p>
-            <Link
-              href="/products"
-              onClick={() => setMobileMenuOpen(false)}
-              className={`block px-3 py-2 text-[13px] font-semibold rounded-[6px] ${
-                isAllProductsActive
-                  ? 'bg-[#FFED00] text-black'
-                  : 'text-black hover:bg-[#F5F5F5]'
-              }`}
-            >
-              All Products
-            </Link>
-
-            {navCategories.map((cat) => {
-              const active = isCategoryActive(cat);
-              const hasSubs = cat.subcategories.length > 0;
-              const isExpanded = Boolean(expandedMobileCatIds[cat.id]);
-
-              return (
-                <div key={cat.id} className="space-y-0.5">
-                  <div className="flex items-center justify-between gap-1">
-                    <Link
-                      href={`/products?category=${encodeURIComponent(cat.slug || cat.id)}`}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={`flex-1 px-3 py-2 text-[13px] font-medium rounded-[6px] ${
-                        active
-                          ? 'bg-[#FFED00] text-black font-semibold'
-                          : 'text-black hover:bg-[#F5F5F5]'
-                      }`}
-                    >
-                      {cat.name}
-                    </Link>
-                    {hasSubs && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedMobileCatIds((prev) => ({
-                            ...prev,
-                            [cat.id]: !prev[cat.id],
-                          }))
-                        }
-                        aria-label={`Toggle ${cat.name} subcategories`}
-                        className="p-2 text-neutral-500 hover:text-black rounded-md hover:bg-neutral-100 cursor-pointer"
-                      >
-                        <ChevronDown
-                          className={`h-4 w-4 transition-transform ${
-                            isExpanded ? 'rotate-180' : ''
-                          }`}
-                        />
-                      </button>
-                    )}
-                  </div>
-
-                  {hasSubs && isExpanded && (
-                    <div className="pl-4 ml-3 border-l border-neutral-200 space-y-0.5">
-                      {cat.subcategories.map((sub) => (
-                        <Link
-                          key={sub.id}
-                          href={`/products?category=${encodeURIComponent(sub.slug || sub.id)}`}
-                          onClick={() => setMobileMenuOpen(false)}
-                          className="block px-3 py-1.5 text-xs text-neutral-700 hover:text-black hover:bg-neutral-50 rounded-md"
-                        >
-                          {sub.name}
-                        </Link>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
-              );
-            })}
+              )}
+            </div>
           </div>
 
-          <div className="pt-2 border-t border-[#E5E5E5] flex items-center justify-between">
-            <Link
-              href="/tracking"
-              onClick={() => setMobileMenuOpen(false)}
-              className="text-[13px] font-medium text-black flex items-center gap-1.5"
+          {/* Full-Width Multi-Column Mega Menu Dropdown */}
+          {activeMegaMenu && activeMegaColumns.length > 0 && (
+            <div
+              onMouseEnter={cancelCloseMenu}
+              onMouseLeave={scheduleCloseMenu}
+              className="absolute left-0 right-0 top-full bg-white border-t border-b border-[#E5E5E5] shadow-md z-50"
             >
-              <Truck className="h-4 w-4 text-[#737373]" />
-              <span>Track Order</span>
-            </Link>
-            <Link
-              href="/products"
-              onClick={() => setMobileMenuOpen(false)}
-              className="bg-[#FFED00] text-black font-semibold text-[13px] px-3 py-1.5 rounded-[6px] border border-black/10"
-            >
-              Explore All ➔
-            </Link>
-          </div>
+              <div className="mx-auto max-w-7xl px-6 sm:px-8 py-6 max-h-[70vh] overflow-y-auto">
+                <div
+                  className="grid gap-6"
+                  style={{
+                    gridTemplateColumns: `repeat(${Math.min(Math.max(activeMegaColumns.length, 1), 4)}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {activeMegaColumns.map((col, colIdx) => (
+                    <div
+                      key={`col-${col.colNum}`}
+                      className={`space-y-5 ${
+                        colIdx < activeMegaColumns.length - 1 ? 'md:border-r md:border-neutral-100 md:pr-5' : ''
+                      }`}
+                    >
+                      {col.groups.map((group) => (
+                        <div key={group.id} className="space-y-2">
+                          <h4 className="text-[11px] font-bold uppercase tracking-wider text-black border-b border-neutral-200 pb-1.5">
+                            {group.title}
+                          </h4>
+                          <ul className="space-y-1">
+                            {group.items.map((item) => (
+                              <li key={item.id}>
+                                <Link
+                                  href={item.href}
+                                  onClick={() => setOpenMenuId(null)}
+                                  className="group flex items-center justify-between gap-2 px-2 py-1.5 -mx-2 rounded-md text-[13px] text-neutral-700 hover:text-black transition-colors"
+                                >
+                                  <span className="truncate group-hover:font-medium">{item.label}</span>
+                                  {item.badgeText && (
+                                    <span
+                                      className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide shrink-0"
+                                      style={{
+                                        backgroundColor: item.badgeBgColor || '#FFED00',
+                                        color: item.badgeTextColor || '#000000',
+                                      }}
+                                    >
+                                      {item.badgeText}
+                                    </span>
+                                  )}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </nav>
+      )}
+
+      {/* 3. MOBILE & TABLET LEFT-SIDE FLYOVER DRAWER */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-[100] md:hidden flex">
+          {/* Dark Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+
+          {/* Left Flyover Panel */}
+          <aside className="relative w-[85%] max-w-[320px] h-full bg-white shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-200">
+            {/* Drawer Header */}
+            <div className="px-4 py-3 border-b border-[#E5E5E5] flex items-center justify-between bg-white shrink-0">
+              <Link
+                href="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center"
+                aria-label={`${settings.siteName || 'Print Bazzar'} Home`}
+              >
+                <img
+                  src={resolveSiteAssetUrl(settings.siteLogoUrl || '/brand-logo.png')}
+                  alt={settings.siteName || 'Print Bazzar'}
+                  className="h-6 w-auto max-w-[140px] object-contain"
+                />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close navigation drawer"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-neutral-600 hover:text-black hover:bg-neutral-100 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Search Trigger */}
+            {settings.showHeaderSearch !== false && (
+              <div className="p-3.5 border-b border-neutral-100 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setSearchDrawerOpen(true);
+                  }}
+                  className="w-full h-9 pl-9 pr-4 text-[13px] bg-[#F5F5F5] border border-[#E5E5E5] rounded-[8px] text-left text-[#737373] relative flex items-center cursor-pointer"
+                >
+                  <Search className="h-4 w-4 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <span>Search for products...</span>
+                </button>
+              </div>
+            )}
+
+            {/* All Menus & Submenus (3-Level Nested Accordions from Backend) */}
+            <div className="flex-1 overflow-y-auto p-3.5 space-y-1">
+              <p className="text-[10px] font-mono font-bold text-[#737373] uppercase tracking-wider px-2 pb-1">
+                Navigation Menus
+              </p>
+
+              {resolvedMenus.map((menu) => {
+                const active = isMenuActive(menu);
+                const hasGroups = menu.groups.length > 0;
+                const isMenuExpanded = Boolean(expandedMobileMenuIds[menu.id]);
+
+                return (
+                  <div key={menu.id} className="space-y-0.5">
+                    <div className="flex items-center justify-between gap-1 min-h-[44px]">
+                      <Link
+                        href={menu.href || '/products'}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`flex-1 min-h-[44px] flex items-center px-3 py-2 text-[13px] font-medium rounded-[6px] ${
+                          active
+                            ? 'bg-[#FFED00] text-black font-semibold'
+                            : 'text-black hover:bg-[#F5F5F5]'
+                        }`}
+                      >
+                        <span className="truncate">{menu.name}</span>
+                      </Link>
+                      {hasGroups && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedMobileMenuIds((prev) => ({
+                              ...prev,
+                              [menu.id]: !prev[menu.id],
+                            }))
+                          }
+                          aria-expanded={isMenuExpanded}
+                          aria-label={`Toggle ${menu.name} submenu groups`}
+                          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-neutral-600 hover:text-black rounded-md hover:bg-neutral-100 cursor-pointer"
+                        >
+                          <ChevronDown
+                            className={`h-4 w-4 transition-transform ${
+                              isMenuExpanded ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Level 2: Submenu Groups */}
+                    {hasGroups && isMenuExpanded && (
+                      <div className="pl-3 ml-2 border-l border-neutral-200 space-y-1 pb-1">
+                        {menu.groups.map((grp) => {
+                          const isGroupExpanded = Boolean(expandedMobileGroupIds[grp.id]);
+                          return (
+                            <div key={grp.id} className="space-y-0.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedMobileGroupIds((prev) => ({
+                                    ...prev,
+                                    [grp.id]: !prev[grp.id],
+                                  }))
+                                }
+                                aria-expanded={isGroupExpanded}
+                                className="w-full min-h-[40px] flex items-center justify-between px-2.5 py-2 text-xs font-bold text-neutral-800 hover:text-black hover:bg-neutral-50 rounded-md cursor-pointer text-left"
+                              >
+                                <span className="truncate">{grp.title}</span>
+                                <ChevronDown
+                                  className={`h-3.5 w-3.5 text-neutral-500 shrink-0 transition-transform ${
+                                    isGroupExpanded ? 'rotate-180' : ''
+                                  }`}
+                                />
+                              </button>
+
+                              {/* Level 3: Products / Links */}
+                              {isGroupExpanded && (
+                                <div className="pl-3 ml-2 border-l border-neutral-100 space-y-0.5 pb-1">
+                                  {grp.items.map((item) => (
+                                    <Link
+                                      key={item.id}
+                                      href={item.href}
+                                      onClick={() => setMobileMenuOpen(false)}
+                                      className="min-h-[38px] flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs text-neutral-700 hover:text-black rounded-md"
+                                    >
+                                      <span className="truncate">{item.label}</span>
+                                      {item.badgeText && (
+                                        <span
+                                          className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0"
+                                          style={{
+                                            backgroundColor: item.badgeBgColor || '#FFED00',
+                                            color: item.badgeTextColor || '#000000',
+                                          }}
+                                        >
+                                          {item.badgeText}
+                                        </span>
+                                      )}
+                                    </Link>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Drawer Footer */}
+            <div className="p-4 border-t border-[#E5E5E5] bg-[#FAFAFA] space-y-3 shrink-0">
+              {settings.showHeaderSupport !== false && (settings.headerSupportPhone || settings.contactPhone) && (
+                <a
+                  href={`tel:${(settings.headerSupportPhone || settings.contactPhone || '').replace(/\s+/g, '')}`}
+                  className="flex items-center gap-2.5 p-2.5 rounded-lg bg-white border border-neutral-200 text-xs font-semibold text-black"
+                >
+                  <Headphones className="h-4 w-4 text-black shrink-0" />
+                  <div className="leading-tight">
+                    <span className="block font-bold">{settings.headerSupportPhone || settings.contactPhone}</span>
+                    <span className="block text-[10px] text-neutral-500">{settings.headerSupportLabel || 'Customer Support'}</span>
+                  </div>
+                </a>
+              )}
+
+              <div className="flex items-center justify-between gap-2">
+                <Link
+                  href="/tracking"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="text-[13px] font-medium text-black flex items-center gap-1.5"
+                >
+                  <Truck className="h-4 w-4 text-[#737373]" />
+                  <span>Track Order</span>
+                </Link>
+                <Link
+                  href="/products"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="bg-[#FFED00] text-black font-semibold text-[13px] px-3 py-1.5 rounded-[6px] border border-black/10"
+                >
+                  Explore All ➔
+                </Link>
+              </div>
+            </div>
+          </aside>
         </div>
       )}
 

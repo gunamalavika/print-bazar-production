@@ -9,14 +9,20 @@ import { QCColumn, QCColumnDefinitionDto } from './QCColumn';
 import { QCJobCardDto } from './QCJobCard';
 import { QCInspectionDrawer } from './QCInspectionDrawer';
 import { QCHoldModal } from './QCHoldModal';
+import { QCColumnManagerModal } from './QCColumnManagerModal';
+import { QCColumnEditModal } from './QCColumnEditModal';
 import {
   RiRefreshLine,
   RiShieldCheckLine,
   RiAlertFill,
   RiCheckFill,
   RiFlashlightLine,
+  RiSettings4Line,
+  RiAddLine,
 } from 'react-icons/ri';
 import { Button } from '@/components/ui';
+
+const QC_COLUMNS_STORAGE_KEY = 'pb2_qc_kanban_columns';
 
 const FINAL_QC_COLUMNS: QCColumnDefinitionDto[] = [
   {
@@ -74,6 +80,47 @@ export function QCBoard() {
   const [inspectCard, setInspectCard] = useState<QCJobCardDto | null>(null);
   const [isInspectOpen, setIsInspectOpen] = useState(false);
   const [holdModalCard, setHoldModalCard] = useState<{ card: QCJobCardDto; targetKey: string } | null>(null);
+
+  // Column Manager State
+  const [columns, setColumns] = useState<QCColumnDefinitionDto[]>(FINAL_QC_COLUMNS);
+  const [isColManagerOpen, setIsColManagerOpen] = useState(false);
+  const [isColEditOpen, setIsColEditOpen] = useState(false);
+  const [editingColumn, setEditingColumn] = useState<QCColumnDefinitionDto | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(QC_COLUMNS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setColumns(parsed);
+        }
+      }
+    } catch {
+      // ignore storage read error
+    }
+  }, []);
+
+  const persistColumns = (nextCols: QCColumnDefinitionDto[]) => {
+    setColumns(nextCols);
+    try {
+      localStorage.setItem(QC_COLUMNS_STORAGE_KEY, JSON.stringify(nextCols));
+    } catch {
+      // ignore storage write error
+    }
+  };
+
+  const handleSaveColumn = (colData: QCColumnDefinitionDto) => {
+    const exists = columns.some((c) => c.key === colData.key);
+    const nextCols = exists
+      ? columns.map((c) => (c.key === colData.key ? colData : c))
+      : [...columns, colData];
+    persistColumns(nextCols);
+  };
+
+  const handleDeleteColumn = (columnKey: string) => {
+    persistColumns(columns.filter((c) => c.key !== columnKey));
+  };
 
   // Auto-polling toggle
   const [autoRefresh, setAutoRefresh] = useState(true);
@@ -367,12 +414,19 @@ export function QCBoard() {
   };
 
   const hasActiveFilters = Boolean(search || priority !== 'ALL' || slaStatus !== 'ALL');
-  const columns = FINAL_QC_COLUMNS;
+
+  const columnCardCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const col of columns) {
+      counts[col.key] = allCards.filter((c) => c.status === col.key).length;
+    }
+    return counts;
+  }, [columns, allCards]);
 
   return (
     <div className="space-y-4">
       {/* Top Controls Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
           <div className="flex items-center gap-2 text-[11px] font-mono uppercase font-bold text-slate-500 tracking-wider">
             <span>PLANT OPERATING SYSTEM</span>
@@ -388,10 +442,37 @@ export function QCBoard() {
         </div>
 
         {/* Action Buttons: Live sync & auto refresh */}
-        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto mt-2 sm:mt-0">
+        <div className="flex items-center gap-2 flex-wrap w-full lg:w-auto shrink-0 mt-2 lg:mt-0">
+          {(user?.role === 'ADMIN_MANAGER' || user?.role === 'OPERATIONAL_MANAGER' || user?.role === 'FINAL_QC_INSPECTOR') && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsColManagerOpen(true)}
+                className="text-xs text-slate-700 bg-white flex-1 sm:flex-initial justify-center whitespace-nowrap h-9 px-3.5 shrink-0"
+              >
+                <RiSettings4Line className="h-3.5 w-3.5 mr-1.5 text-slate-500 shrink-0" />
+                <span>Board Settings</span>
+              </Button>
+
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setEditingColumn(null);
+                  setIsColEditOpen(true);
+                }}
+                className="shadow-brand text-xs flex-1 sm:flex-initial justify-center whitespace-nowrap h-9 px-3.5 shrink-0"
+              >
+                <RiAddLine className="h-4 w-4 mr-1.5 shrink-0" />
+                <span>Add Column</span>
+              </Button>
+            </>
+          )}
+
           <button
             onClick={() => setAutoRefresh(!autoRefresh)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border flex items-center justify-center gap-1.5 transition flex-1 sm:flex-initial ${autoRefresh
+            className={`px-3.5 h-9 rounded-lg text-xs font-semibold border flex items-center justify-center gap-1.5 transition flex-1 sm:flex-initial whitespace-nowrap shrink-0 ${autoRefresh
                 ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                 : 'bg-slate-100 text-slate-600 border-slate-200'
               }`}
@@ -487,6 +568,38 @@ export function QCBoard() {
         isOpen={Boolean(holdModalCard)}
         onClose={() => setHoldModalCard(null)}
         onSubmit={handleSubmitHoldModal}
+      />
+
+      {/* Column Manager & Add/Edit Modals */}
+      <QCColumnManagerModal
+        isOpen={isColManagerOpen}
+        columns={columns}
+        cardCounts={columnCardCounts}
+        onClose={() => setIsColManagerOpen(false)}
+        onReorder={persistColumns}
+        onEditColumn={(col) => {
+          setIsColManagerOpen(false);
+          setEditingColumn(col);
+          setIsColEditOpen(true);
+        }}
+        onDeleteColumn={handleDeleteColumn}
+        onAddNewColumn={() => {
+          setIsColManagerOpen(false);
+          setEditingColumn(null);
+          setIsColEditOpen(true);
+        }}
+        onResetDefaults={() => persistColumns(FINAL_QC_COLUMNS)}
+      />
+
+      <QCColumnEditModal
+        isOpen={isColEditOpen}
+        column={editingColumn}
+        onClose={() => {
+          setIsColEditOpen(false);
+          setEditingColumn(null);
+        }}
+        onSave={handleSaveColumn}
+        onDelete={handleDeleteColumn}
       />
     </div>
   );

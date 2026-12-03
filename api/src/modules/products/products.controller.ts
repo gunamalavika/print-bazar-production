@@ -1,11 +1,15 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { ProductsService } from './products.service';
+import { NavigationService } from './navigation.service';
 
 @ApiTags('products')
 @Controller('products')
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) {}
+  constructor(
+    private readonly productsService: ProductsService,
+    private readonly navigationService: NavigationService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'List all published products in catalog' })
@@ -27,6 +31,12 @@ export class ProductsController {
   @ApiOperation({ summary: 'Get public storefront site settings (hero image & header marquee)' })
   async getSiteSettings() {
     return this.productsService.getSiteSettings();
+  }
+
+  @Get('navigation')
+  @ApiOperation({ summary: 'Get resolved public header navigation & mega menu tree' })
+  async getPublicNavigation() {
+    return this.navigationService.getPublicNavigation();
   }
 
   @Get(':slug')

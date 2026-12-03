@@ -499,7 +499,7 @@ export function StudioTabBasics({
       {/* 1. Core Identification */}
       <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-xs">
         <h3 className="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 sm:mb-4 flex items-center gap-2">
-          <span>Product Core Identification & Categorization</span>
+          <span>Product Core Identification</span>
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
@@ -596,31 +596,6 @@ export function StudioTabBasics({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Category <span className="text-rose-500">*</span>
-            </label>
-            <select
-              value={categoryId}
-              onChange={(e) => {
-                const newCatId = e.target.value;
-                setCategoryId(newCatId);
-                onChange?.();
-                if (!sku) {
-                  const newSku = getNextAvailableProductSku(existingProducts);
-                  setSku(newSku);
-                }
-              }}
-              className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-amber-500 shadow-2xs cursor-pointer"
-            >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Catalogue Status</label>
             <select
               value={status}
@@ -648,9 +623,7 @@ export function StudioTabBasics({
               className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 font-mono focus:outline-none focus:border-amber-500 shadow-2xs"
             />
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mt-4 pt-4 border-t border-slate-100">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Default Standard Size</label>
             <input
@@ -664,8 +637,10 @@ export function StudioTabBasics({
               className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-amber-500 shadow-2xs"
             />
           </div>
+        </div>
 
-          <div className="md:col-span-2">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mt-4 pt-4 border-t border-slate-100">
+          <div className="md:col-span-3">
             <label className="block text-xs font-semibold text-slate-700 mb-1">Product Description</label>
             <textarea
               rows={3}

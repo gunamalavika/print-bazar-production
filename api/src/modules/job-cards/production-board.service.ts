@@ -1084,8 +1084,8 @@ export class ProductionBoardService {
    * Column Management: Create Custom Column
    */
   async createColumn(dto: CreateColumnDto, user: JwtPayload) {
-    if (user.role !== UserRole.ADMIN_MANAGER) {
-      throw new ForbiddenException('Only ADMIN_MANAGER is authorized to configure production columns.');
+    if (user.role !== UserRole.ADMIN_MANAGER && user.role !== UserRole.OPERATIONAL_MANAGER) {
+      throw new ForbiddenException('Only ADMIN_MANAGER or OPERATIONAL_MANAGER is authorized to configure production columns.');
     }
 
     const key = dto.key || dto.name.toUpperCase().replace(/[^A-Z0-9]/g, '_');
@@ -1133,8 +1133,8 @@ export class ProductionBoardService {
    * Column Management: Update Column
    */
   async updateColumn(id: string, dto: UpdateColumnDto, user: JwtPayload) {
-    if (user.role !== UserRole.ADMIN_MANAGER) {
-      throw new ForbiddenException('Only ADMIN_MANAGER is authorized to update production columns.');
+    if (user.role !== UserRole.ADMIN_MANAGER && user.role !== UserRole.OPERATIONAL_MANAGER) {
+      throw new ForbiddenException('Only ADMIN_MANAGER or OPERATIONAL_MANAGER is authorized to update production columns.');
     }
 
     const existing = await this.prisma.productionColumn.findUnique({ where: { id } });
@@ -1174,8 +1174,8 @@ export class ProductionBoardService {
    * Column Management: Reorder Columns
    */
   async reorderColumns(columnOrders: Array<{ id: string; sortOrder: number }>, user: JwtPayload) {
-    if (user.role !== UserRole.ADMIN_MANAGER) {
-      throw new ForbiddenException('Only ADMIN_MANAGER is authorized to reorder production columns.');
+    if (user.role !== UserRole.ADMIN_MANAGER && user.role !== UserRole.OPERATIONAL_MANAGER) {
+      throw new ForbiddenException('Only ADMIN_MANAGER or OPERATIONAL_MANAGER is authorized to reorder production columns.');
     }
 
     await this.prisma.$transaction(
@@ -1204,17 +1204,14 @@ export class ProductionBoardService {
    * Column Management: Safe Archive Column
    */
   async archiveColumn(id: string, user: JwtPayload) {
-    if (user.role !== UserRole.ADMIN_MANAGER) {
-      throw new ForbiddenException('Only ADMIN_MANAGER is authorized to archive production columns.');
+    const canManage = user.role === UserRole.ADMIN_MANAGER || user.role === UserRole.OPERATIONAL_MANAGER;
+    if (!canManage) {
+      throw new ForbiddenException('Only ADMIN_MANAGER or OPERATIONAL_MANAGER is authorized to archive production columns.');
     }
 
     const column = await this.prisma.productionColumn.findUnique({ where: { id } });
     if (!column) {
       throw new NotFoundException(`Column '${id}' not found.`);
-    }
-
-    if (column.type === ProductionColumnType.SYSTEM) {
-      throw new BadRequestException('System default workflow columns cannot be archived.');
     }
 
     // Safety check: verify no active jobs exist in this column

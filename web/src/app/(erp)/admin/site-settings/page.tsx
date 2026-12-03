@@ -34,6 +34,9 @@ import {
   AlignRight,
   Layers,
   Building2,
+  Globe,
+  PanelBottom,
+  Phone,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import {
@@ -50,6 +53,10 @@ import {
 import { renderMarqueeIcon } from '@/components/TopMarqueeBar';
 import { BannerManagementSection } from '@/components/admin/BannerManagementSection';
 import { ClientLogosSettingsSection } from '@/components/admin/ClientLogosSettingsSection';
+import { BrandHeaderSettingsSection } from '@/components/admin/BrandHeaderSettingsSection';
+import { FooterSettingsSection } from '@/components/admin/FooterSettingsSection';
+import { ContactSettingsSection } from '@/components/admin/ContactSettingsSection';
+import { NavigationSettingsSection } from '@/components/admin/NavigationSettingsSection';
 
 function ColorPickerInput({
   label,
@@ -118,7 +125,7 @@ export default function AdminSiteSettingsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'hero' | 'marquee' | 'categories' | 'banners' | 'clients'>('hero');
+  const [activeTab, setActiveTab] = useState<'hero' | 'marquee' | 'categories' | 'banners' | 'clients' | 'brand' | 'navigation' | 'footer' | 'contact'>('hero');
 
   // Device preview toggle ('desktop' | 'mobile')
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
@@ -741,6 +748,30 @@ export default function AdminSiteSettingsPage() {
               icon: Building2,
               count: (settings.clientLogos || []).filter((c) => c.isActive !== false).length,
             },
+            {
+              id: 'brand' as const,
+              label: 'Brand & Header',
+              icon: Globe,
+              count: null,
+            },
+            {
+              id: 'navigation' as const,
+              label: 'Navigation & Mega Menu',
+              icon: Layers,
+              count: null,
+            },
+            {
+              id: 'footer' as const,
+              label: 'Footer',
+              icon: PanelBottom,
+              count: null,
+            },
+            {
+              id: 'contact' as const,
+              label: 'Contact & Social',
+              icon: Phone,
+              count: null,
+            },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -1145,7 +1176,7 @@ export default function AdminSiteSettingsPage() {
 
           {/* DESKTOP PREVIEW CONTAINER */}
           {previewDevice === 'desktop' ? (
-            <div className="relative w-full min-h-[260px] sm:min-h-[340px] rounded-xl overflow-hidden border border-slate-200 bg-neutral-900 flex items-center shadow-xs">
+            <div className="relative w-full h-[240px] sm:h-[500px] rounded-xl overflow-hidden border border-slate-200 bg-neutral-900 flex items-center shadow-xs">
               {/* Horizontal Sliding Track in Preview */}
               <div
                 className="absolute inset-0 flex transition-transform duration-700 ease-in-out"
@@ -1332,15 +1363,15 @@ export default function AdminSiteSettingsPage() {
           ) : (
             /* MOBILE PHONE PREVIEW CONTAINER */
             <div className="w-full py-6 flex justify-center bg-slate-100/80 rounded-xl border border-slate-200 overflow-hidden">
-              <div className="relative w-full max-w-[340px] h-[520px] sm:h-[540px] rounded-[32px] sm:rounded-[36px] border-[6px] sm:border-[7px] border-slate-900 bg-neutral-900 overflow-hidden shadow-2xl flex flex-col mx-auto">
+              <div className="relative w-full max-w-[360px] h-[320px] rounded-[28px] border-[6px] border-slate-900 bg-white overflow-hidden shadow-2xl flex flex-col mx-auto">
                 {/* Smartphone Dynamic Island / Speaker notch */}
-                <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-24 h-4 bg-slate-900 rounded-full z-40 flex items-center justify-center pointer-events-none">
+                <div className="absolute top-2 left-1/2 -translate-x-1/2 w-24 h-4 bg-slate-900 rounded-full z-40 flex items-center justify-center pointer-events-none">
                   <div className="w-2.5 h-2.5 rounded-full bg-slate-800 mr-2" />
                   <div className="w-1.5 h-1.5 rounded-full bg-slate-700" />
                 </div>
 
-                {/* Phone screen banner sliding track */}
-                <div className="relative w-full h-full overflow-hidden flex items-center">
+                {/* Phone screen banner sliding track (200px landscape) */}
+                <div className="relative w-full h-[200px] mt-8 bg-neutral-900 overflow-hidden flex items-center shrink-0">
                   <div
                     className="absolute inset-0 flex transition-transform duration-700 ease-in-out"
                     style={{
@@ -1918,7 +1949,7 @@ export default function AdminSiteSettingsPage() {
                     <Monitor className="h-3.5 w-3.5 text-blue-600" />
                     <span>Desktop Banner Image (Required)</span>
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono">16:9 / Landscape</span>
+                  <span className="text-[10px] text-slate-400 font-mono">Landscape • 500px Height</span>
                 </div>
 
                 <input
@@ -1958,7 +1989,7 @@ export default function AdminSiteSettingsPage() {
                     <Smartphone className="h-3.5 w-3.5 text-amber-600" />
                     <span>Mobile Banner Image (Optional)</span>
                   </span>
-                  <span className="text-[10px] text-amber-600 font-mono font-semibold">9:16 or Square for Phones</span>
+                  <span className="text-[10px] text-amber-600 font-mono font-semibold">Landscape • 200px Height</span>
                 </div>
 
                 <input
@@ -2459,7 +2490,7 @@ export default function AdminSiteSettingsPage() {
                       </div>
 
                       {/* Mobile Thumbnail */}
-                      <div className="relative h-18 w-14 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shadow-2xs shrink-0 group">
+                      <div className="relative h-14 w-24 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shadow-2xs shrink-0 group">
                         {slide.mobileImageUrl?.trim() ? (
                           <>
                             <img
@@ -3056,6 +3087,39 @@ export default function AdminSiteSettingsPage() {
           isSaving={isSaving}
         />
       )}
+
+      {/* TAB 6: Brand & Header */}
+      {activeTab === 'brand' && (
+        <BrandHeaderSettingsSection
+          settings={settings}
+          setSettings={setSettings}
+          onPersist={handlePersist}
+          isSaving={isSaving}
+        />
+      )}
+
+      {/* TAB 7: Footer */}
+      {activeTab === 'footer' && (
+        <FooterSettingsSection
+          settings={settings}
+          setSettings={setSettings}
+          onPersist={handlePersist}
+          isSaving={isSaving}
+        />
+      )}
+
+      {/* TAB 8: Contact & Social */}
+      {activeTab === 'contact' && (
+        <ContactSettingsSection
+          settings={settings}
+          setSettings={setSettings}
+          onPersist={handlePersist}
+          isSaving={isSaving}
+        />
+      )}
+
+      {/* TAB 9: Navigation & Mega Menu */}
+      {activeTab === 'navigation' && <NavigationSettingsSection />}
     </div>
   );
 }

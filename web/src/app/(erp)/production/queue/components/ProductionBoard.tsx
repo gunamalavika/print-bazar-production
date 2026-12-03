@@ -15,6 +15,7 @@ import { AddColumnModal } from './AddColumnModal';
 import { HoldReasonModal } from './HoldReasonModal';
 import { ManagerOverrideModal } from './ManagerOverrideModal';
 import { BoardSettingsModal } from './BoardSettingsModal';
+import { EditProductionColumnModal } from './EditProductionColumnModal';
 import {
   RiRefreshLine,
   RiAddLine,
@@ -49,6 +50,7 @@ export function ProductionBoard() {
   // Modals State
   const [isAddColumnOpen, setIsAddColumnOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [editingColumn, setEditingColumn] = useState<KanbanColumnDto | null>(null);
   const [holdModalCard, setHoldModalCard] = useState<{ card: KanbanCardDto; targetKey: string } | null>(null);
   const [overrideModalCard, setOverrideModalCard] = useState<{ card: KanbanCardDto; targetKey: string } | null>(null);
 
@@ -203,10 +205,20 @@ export function ProductionBoard() {
     await loadBoard(true);
   };
 
-  // Handle Column Archive
+  // Handle Column Update
+  const handleUpdateColumn = async (
+    id: string,
+    data: { name: string; description?: string; color: string },
+  ) => {
+    await api.updateProductionColumn(id, data);
+    showNotification('success', `Updated column "${data.name}".`);
+    await loadBoard(true);
+  };
+
+  // Handle Column Archive / Delete
   const handleArchiveColumn = async (id: string) => {
     await api.archiveProductionColumn(id);
-    showNotification('success', 'Column archived.');
+    showNotification('success', 'Column deleted.');
     await loadBoard(true);
   };
 
@@ -225,12 +237,12 @@ export function ProductionBoard() {
     setSlaStatus('ALL');
   };
 
-  const canManageBoard = user?.role === 'ADMIN_MANAGER';
+  const canManageBoard = user?.role === 'ADMIN_MANAGER' || user?.role === 'OPERATIONAL_MANAGER';
 
   return (
     <div className="mx-auto max-w-[1920px] space-y-5 select-none pb-12">
       {/* 1. Header & Live Telemetry Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/90 pb-4 bg-white p-4 sm:p-5 rounded-xl sm:rounded-2xl border shadow-xs">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/90 pb-4 bg-white p-4 sm:p-5 rounded-xl sm:rounded-2xl border shadow-xs">
         <div>
           <div className="flex items-center gap-2 mb-1 flex-wrap">
             <span className="font-mono text-[10.5px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider">
@@ -255,16 +267,16 @@ export function ProductionBoard() {
         </div>
 
         {/* Top Control Actions */}
-        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+        <div className="flex items-center gap-2 flex-wrap w-full lg:w-auto shrink-0">
           {canManageBoard && (
             <>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setIsSettingsOpen(true)}
-                className="text-xs text-slate-700 bg-white flex-1 xs:flex-initial justify-center"
+                className="text-xs text-slate-700 bg-white flex-1 sm:flex-initial justify-center whitespace-nowrap h-9 px-3.5 shrink-0"
               >
-                <RiSettings4Line className="h-3.5 w-3.5 mr-1 text-slate-500" />
+                <RiSettings4Line className="h-3.5 w-3.5 mr-1.5 text-slate-500 shrink-0" />
                 <span>Board Settings</span>
               </Button>
 
@@ -272,9 +284,9 @@ export function ProductionBoard() {
                 variant="primary"
                 size="sm"
                 onClick={() => setIsAddColumnOpen(true)}
-                className="shadow-brand text-xs flex-1 xs:flex-initial justify-center"
+                className="shadow-brand text-xs flex-1 sm:flex-initial justify-center whitespace-nowrap h-9 px-3.5 shrink-0"
               >
-                <RiAddLine className="h-4 w-4 mr-1" />
+                <RiAddLine className="h-4 w-4 mr-1.5 shrink-0" />
                 <span>Add Column</span>
               </Button>
             </>
@@ -285,10 +297,10 @@ export function ProductionBoard() {
             size="sm"
             onClick={() => loadBoard()}
             disabled={isRefreshing}
-            className="text-xs bg-white text-slate-700 flex-1 xs:flex-initial justify-center"
+            className="text-xs bg-white text-slate-700 flex-1 sm:flex-initial justify-center whitespace-nowrap h-9 px-3.5 shrink-0"
           >
             <RiRefreshLine
-              className={`h-3.5 w-3.5 mr-1 ${isRefreshing ? 'animate-spin text-[#E3A008]' : ''}`}
+              className={`h-3.5 w-3.5 mr-1.5 shrink-0 ${isRefreshing ? 'animate-spin text-[#E3A008]' : ''}`}
             />
             <span>{isRefreshing ? 'Syncing...' : 'Refresh'}</span>
           </Button>
@@ -413,9 +425,18 @@ export function ProductionBoard() {
           columns={boardData.columns.filter((c) => c.key !== 'READY_FOR_PRODUCTION')}
           onClose={() => setIsSettingsOpen(false)}
           onReorder={handleReorderColumns}
+          onEditColumn={(col) => setEditingColumn(col)}
           onArchiveColumn={handleArchiveColumn}
         />
       )}
+
+      <EditProductionColumnModal
+        isOpen={!!editingColumn}
+        column={editingColumn}
+        onClose={() => setEditingColumn(null)}
+        onSubmit={handleUpdateColumn}
+        onDelete={handleArchiveColumn}
+      />
     </div>
   );
 }

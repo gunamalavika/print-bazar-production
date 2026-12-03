@@ -14,10 +14,12 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
+import { useSiteSettings, resolveSiteAssetUrl } from '@/lib/site-settings';
 
 export function MainHeader() {
   const router = useRouter();
   const { user, isAuthenticated, logout, getRoleDestination } = useAuth();
+  const { settings } = useSiteSettings();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -33,15 +35,11 @@ export function MainHeader() {
     <header className="bg-white border-b border-brand-border px-4 sm:px-8 py-2.5 sm:py-3 sticky top-0 z-40">
       <div className="mx-auto max-w-7xl flex items-center justify-between gap-6">
         {/* Brand Logo */}
-        <Link href="/" className="flex items-center group flex-shrink-0" aria-label="Print Bazzar Home">
-          <Image
-            src="/brand-logo.png"
-            alt="Print Bazzar"
-            width={160}
-            height={30}
-            priority
-            style={{ width: 'auto', height: 'auto' }}
-            className="h-[24px] sm:h-[26px] md:h-[28px] lg:h-[30px] w-auto object-contain transition-transform duration-200 group-hover:scale-102"
+        <Link href="/" className="flex items-center group flex-shrink-0" aria-label={`${settings.siteName || 'Print Bazzar'} Home`}>
+          <img
+            src={resolveSiteAssetUrl(settings.siteLogoUrl || '/brand-logo.png')}
+            alt={settings.siteName || 'Print Bazzar'}
+            className="h-[24px] sm:h-[26px] md:h-[28px] lg:h-[30px] w-auto max-w-[160px] object-contain transition-transform duration-200 group-hover:scale-102"
           />
         </Link>
 

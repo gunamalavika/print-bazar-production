@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { useSiteSettings, resolveSiteAssetUrl } from '@/lib/site-settings';
 import { getVisibleAdminNavigation } from './navigation';
 import {
   RiCloseLine,
@@ -133,6 +134,7 @@ export function AdminSidebar({ isOpen = false, onClose }: AdminSidebarProps) {
   const allItemHrefs = useMemo(() => {
     return authorizedSections.flatMap((s) => s.items.map((i) => i.href));
   }, [authorizedSections]);
+  const { settings } = useSiteSettings();
 
   const initials = user?.fullName
     ? user.fullName
@@ -151,15 +153,11 @@ export function AdminSidebar({ isOpen = false, onClose }: AdminSidebarProps) {
       <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
         {/* Brand Identity Header */}
         <div className="p-3.5 sm:p-4 border-b border-[#E5E5E5] bg-[#F8F8F8] flex items-center justify-between flex-shrink-0">
-          <Link href={currentRoleMeta.destination} className="flex flex-col gap-1.5 group min-w-0" aria-label="Print Bazzar Admin">
-            <Image
-              src="/brand-logo.png"
-              alt="Print Bazzar"
-              width={140}
-              height={26}
-              priority
-              style={{ width: 'auto', height: 'auto' }}
-              className="h-[22px] sm:h-[24px] md:h-[26px] w-auto object-contain transition-transform duration-200 group-hover:scale-102"
+          <Link href={currentRoleMeta.destination} className="flex flex-col gap-1.5 group min-w-0" aria-label={`${settings.siteName || 'Print Bazzar'} Admin`}>
+            <img
+              src={resolveSiteAssetUrl(settings.siteLogoUrl || '/brand-logo.png')}
+              alt={settings.siteName || 'Print Bazzar'}
+              className="h-[22px] sm:h-[24px] md:h-[26px] w-auto max-w-[160px] object-contain transition-transform duration-200 group-hover:scale-102"
             />
             <div className="flex items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-[#166534]" />

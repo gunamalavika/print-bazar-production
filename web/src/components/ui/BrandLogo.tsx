@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { useSiteSettings, resolveSiteAssetUrl } from '@/lib/site-settings';
 
 export interface BrandLogoProps {
   /**
@@ -46,30 +46,24 @@ export function BrandLogo({
   href = '/',
   priority = false,
 }: BrandLogoProps) {
+  const { settings } = useSiteSettings();
   const isDark = variant === 'dark';
   const isIconOnly = variant === 'icon-only';
 
   const logoSrc = isIconOnly
     ? '/logo-icon.png'
     : isDark
-      ? '/brand-logo-white.png'
-      : '/brand-logo.png';
-
-  const width = isIconOnly ? 180 : 964;
-  const height = isIconOnly ? 180 : 182;
+      ? resolveSiteAssetUrl(settings.siteLogoDarkUrl || settings.siteLogoUrl || '/brand-logo-white.png')
+      : resolveSiteAssetUrl(settings.siteLogoUrl || '/brand-logo.png');
 
   const sizeClass = SIZE_MAP[size];
 
   const content = (
     <div className={`inline-flex items-center gap-2 group select-none ${className}`}>
       <div className="relative flex-shrink-0 flex items-center">
-        <Image
+        <img
           src={logoSrc}
-          alt="Print Bazzar"
-          width={width}
-          height={height}
-          priority={priority}
-          style={{ width: 'auto', height: 'auto' }}
+          alt={settings.siteName || 'Print Bazzar'}
           className={`${sizeClass} object-contain transition-transform duration-200 group-hover:scale-102`}
         />
       </div>

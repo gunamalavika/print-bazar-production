@@ -1734,6 +1734,27 @@ export const api = {
       personalizationData: any;
       records: OrderItemPersonalizationRecord[];
     }>(`/admin/orders/${orderId}/items/${itemId}/personalization/records`),
+
+  // Dynamic Header Navigation & Mega Menu
+  getPublicNavigation: () =>
+    fetchApi<{ menus: ResolvedNavMenu[]; updatedAt?: string }>('/products/navigation'),
+  adminGetNavigation: () =>
+    fetchApi<AdminNavigationResponse>('/admin/navigation'),
+  adminUpdateNavigation: (menus: NavMainMenuConfig[]) =>
+    fetchApi<{ menus: NavMainMenuConfig[]; updatedAt?: string }>('/admin/navigation', {
+      method: 'PUT',
+      body: JSON.stringify({ menus }),
+    }),
+  adminGetProductNavigation: (productId: string) =>
+    fetchApi<ProductNavigationResponse>(`/admin/navigation/product/${productId}`),
+  adminSaveProductNavigation: (
+    productId: string,
+    data: { enabledInNavigation: boolean; assignments: ProductNavAssignmentDto[] },
+  ) =>
+    fetchApi<ProductNavigationResponse>(`/admin/navigation/product/${productId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
 };
 
 // Types for Personalization System
@@ -1808,5 +1829,123 @@ export interface OrderItemPersonalizationRecord {
   sharedValues?: Record<string, any> | null;
   status: string;
   createdAt: string;
+}
+
+// Dynamic Header Navigation & Mega Menu Types
+export type NavMenuType = 'ALL_PRODUCTS' | 'MEGA_MENU' | 'CATEGORY_LINK' | 'CUSTOM_LINK';
+export type NavBadgePreset =
+  | 'NONE'
+  | 'POPULAR'
+  | 'RECOMMENDED'
+  | 'NEW_ARRIVAL'
+  | 'BEST_SELLER'
+  | 'CUSTOM';
+
+export interface NavMenuItemConfig {
+  id: string;
+  itemType: 'CATEGORY' | 'PRODUCT' | 'CUSTOM';
+  categoryId?: string;
+  productId?: string;
+  customLabel?: string;
+  customHref?: string;
+  badgePreset?: NavBadgePreset;
+  badgeText?: string;
+  badgeBgColor?: string;
+  badgeTextColor?: string;
+  order: number;
+  isActive: boolean;
+}
+
+export interface NavMenuGroupConfig {
+  id: string;
+  title: string;
+  column: number;
+  order: number;
+  isActive: boolean;
+  items: NavMenuItemConfig[];
+}
+
+export interface NavMainMenuConfig {
+  id: string;
+  name: string;
+  type: NavMenuType;
+  categoryId?: string;
+  url?: string;
+  isActive: boolean;
+  order: number;
+  groups: NavMenuGroupConfig[];
+}
+
+export interface ResolvedNavItem {
+  id: string;
+  itemType: 'CATEGORY' | 'PRODUCT' | 'CUSTOM';
+  label: string;
+  href: string;
+  productId?: string;
+  categoryId?: string;
+  badgeText?: string;
+  badgeBgColor?: string;
+  badgeTextColor?: string;
+}
+
+export interface ResolvedNavGroup {
+  id: string;
+  title: string;
+  column: number;
+  order: number;
+  items: ResolvedNavItem[];
+}
+
+export interface ResolvedNavMenu {
+  id: string;
+  name: string;
+  type: NavMenuType;
+  href: string;
+  categoryId?: string;
+  categorySlug?: string;
+  groups: ResolvedNavGroup[];
+}
+
+export interface AdminNavCategoryOption {
+  id: string;
+  name: string;
+  slug: string;
+  parentId?: string | null;
+  isActive: boolean;
+}
+
+export interface AdminNavProductOption {
+  id: string;
+  name: string;
+  slug: string;
+  sku: string;
+  categoryId: string;
+  status: string;
+  isActive: boolean;
+}
+
+export interface AdminNavigationResponse {
+  menus: NavMainMenuConfig[];
+  updatedAt?: string;
+  categories: AdminNavCategoryOption[];
+  products: AdminNavProductOption[];
+}
+
+export interface ProductNavAssignmentDto {
+  menuId: string;
+  groupId: string;
+  order: number;
+  customLabel?: string;
+  badgePreset?: NavBadgePreset;
+  badgeText?: string;
+  badgeBgColor?: string;
+  badgeTextColor?: string;
+  isActive?: boolean;
+}
+
+export interface ProductNavigationResponse {
+  productId: string;
+  enabledInNavigation: boolean;
+  assignments: ProductNavAssignmentDto[];
 }
 

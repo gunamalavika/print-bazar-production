@@ -19,12 +19,15 @@ import {
   ProductImageItem,
   ProductOptionRequirement,
   ProductAdditionalPricingTier,
+  NavMainMenuConfig,
+  ProductNavAssignmentDto,
 } from '@/lib/api';
 import { StudioTabBasics } from './studio/StudioTabBasics';
 import { StudioTabOptions } from './studio/StudioTabOptions';
 import { StudioTabArtworkConditions } from './studio/StudioTabArtworkConditions';
 import { StudioTabRules } from './studio/StudioTabRules';
 import { StudioTabPricing, MatrixRowItem } from './studio/StudioTabPricing';
+import { StudioTabNavigation } from './studio/StudioTabNavigation';
 import { StudioTabReview, StudioTab } from './studio/StudioTabReview';
 import { generateProductSku, getNextAvailableProductSku } from '@/lib/utils';
 
@@ -229,6 +232,30 @@ export function ProductSetupStudio({
     initialProduct?.additionalPricings || []
   );
 
+  // 7. NAVIGATION & MEGA MENU ASSIGNMENT
+  const [navMenus, setNavMenus] = useState<NavMainMenuConfig[]>([]);
+  const [navEnabled, setNavEnabled] = useState<boolean>(true);
+  const [navAssignments, setNavAssignments] = useState<ProductNavAssignmentDto[]>([]);
+
+  useEffect(() => {
+    api
+      .adminGetNavigation()
+      .then((res) => setNavMenus(res.menus || []))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (productId && !isNew) {
+      api
+        .adminGetProductNavigation(productId)
+        .then((res) => {
+          setNavEnabled(res.enabledInNavigation ?? true);
+          setNavAssignments(res.assignments || []);
+        })
+        .catch(() => {});
+    }
+  }, [productId, isNew]);
+
   // Load existing additional pricing if not populated
   useEffect(() => {
     if (productId && !isNew && additionalPricingRows.length === 0) {
@@ -425,6 +452,15 @@ export function ProductSetupStudio({
         });
       }
 
+      // Persist Navigation & Mega Menu Assignment
+      await api.adminSaveProductNavigation(saved.id, {
+        enabledInNavigation: navEnabled,
+        assignments: navAssignments,
+      });
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('pb_navigation_updated'));
+      }
+
       setStatus(intendedStatus);
       setIsDirty(false);
       setSaveSuccess(
@@ -447,7 +483,8 @@ export function ProductSetupStudio({
     { id: 'RULES', shortLabel: '3. Rules', label: '3. Option Dependencies & Rules', number: 3 },
     { id: 'ARTWORK', shortLabel: '4. Artwork', label: '4. Artwork Upload & Design Matrix', number: 4 },
     { id: 'PRICING', shortLabel: '5. Pricing', label: '5. Pricing Matrix', number: 5 },
-    { id: 'REVIEW', shortLabel: '6. Review', label: '6. Review & Publish', number: 6 },
+    { id: 'NAVIGATION', shortLabel: '6. Navigation', label: '6. Navigation & Mega Menu', number: 6 },
+    { id: 'REVIEW', shortLabel: '7. Review', label: '7. Review & Publish', number: 7 },
   ];
 
   return (
@@ -742,6 +779,18 @@ export function ProductSetupStudio({
             bulkTierWeights={bulkTierWeights}
             setBulkTierWeights={setBulkTierWeights}
             onNavigateToTab={setActiveTab}
+            onChange={markDirty}
+          />
+        )}
+
+        {activeTab === 'NAVIGATION' && (
+          <StudioTabNavigation
+            productName={name}
+            menus={navMenus}
+            enabledInNavigation={navEnabled}
+            setEnabledInNavigation={setNavEnabled}
+            assignments={navAssignments}
+            setAssignments={setNavAssignments}
             onChange={markDirty}
           />
         )}

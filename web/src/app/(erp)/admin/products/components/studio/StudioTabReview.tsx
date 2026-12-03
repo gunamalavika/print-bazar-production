@@ -20,7 +20,7 @@ import { MatrixRowItem } from './StudioTabPricing';
 import { formatCurrency } from '@/lib/utils';
 import { validateArtworkConditions } from '@/lib/artwork-rule-resolver';
 
-export type StudioTab = 'BASICS' | 'OPTIONS' | 'RULES' | 'ARTWORK' | 'PRICING' | 'REVIEW';
+export type StudioTab = 'BASICS' | 'OPTIONS' | 'RULES' | 'ARTWORK' | 'PRICING' | 'NAVIGATION' | 'REVIEW';
 
 export interface PrePublishIssue {
   tab: StudioTab;

@@ -21,6 +21,27 @@ export interface SiteClientLogo {
   isActive: boolean;
 }
 
+export interface SiteFooterLink {
+  id: string;
+  label: string;
+  href: string;
+}
+
+export interface SiteFooterColumn {
+  id: string;
+  title: string;
+  links: SiteFooterLink[];
+}
+
+export interface SiteSocialLinks {
+  facebook?: string;
+  instagram?: string;
+  youtube?: string;
+  linkedin?: string;
+  twitter?: string;
+  pinterest?: string;
+}
+
 export interface SiteHeroImage {
   id: string;
   imageUrl: string;
@@ -92,6 +113,29 @@ export interface SiteSettings {
   homeVisibleCategorySlugs?: string[];
   ourClientsEnabled?: boolean;
   clientLogos?: SiteClientLogo[];
+  siteLogoUrl?: string;
+  siteLogoDarkUrl?: string;
+  siteName?: string;
+  showHeaderSearch?: boolean;
+  showHeaderWishlist?: boolean;
+  showHeaderCart?: boolean;
+  showHeaderCategories?: boolean;
+  headerCatalogueText?: string;
+  showHeaderSupport?: boolean;
+  headerSupportPhone?: string;
+  headerSupportLabel?: string;
+  footerTagline?: string;
+  footerTrustTitle?: string;
+  footerTrustDescription?: string;
+  footerCopyright?: string;
+  footerColumns?: SiteFooterColumn[];
+  showFooterPayments?: boolean;
+  contactPhone?: string;
+  contactEmail?: string;
+  contactWhatsapp?: string;
+  contactAddress?: string;
+  contactHours?: string;
+  socialLinks?: SiteSocialLinks;
   updatedAt?: string;
 }
 
@@ -194,6 +238,73 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   ],
   ourClientsEnabled: true,
   clientLogos: [],
+  siteLogoUrl: '/brand-logo.png',
+  siteLogoDarkUrl: '/brand-logo-white.png',
+  siteName: 'Print Bazzar',
+  showHeaderSearch: true,
+  showHeaderWishlist: true,
+  showHeaderCart: true,
+  showHeaderCategories: true,
+  headerCatalogueText: 'Full Catalogue',
+  showHeaderSupport: true,
+  headerSupportPhone: '+91 98765 43210',
+  headerSupportLabel: 'Customer Support',
+  footerTagline: 'Custom Printing Services',
+  footerTrustTitle: 'Trust & Security Focused',
+  footerTrustDescription: 'Your security is encrypted in every transaction. We use advanced protection to keep your payments safe.',
+  footerCopyright: '© 2026 Print Bazzar. All rights reserved.',
+  showFooterPayments: true,
+  footerColumns: [
+    {
+      id: 'col-company',
+      title: 'Our Company',
+      links: [
+        { id: 'l-home', label: 'Home', href: '/' },
+        { id: 'l-about', label: 'About Us', href: '/about' },
+        { id: 'l-contact', label: 'Contact Us', href: '/contact' },
+      ],
+    },
+    {
+      id: 'col-support',
+      title: 'Support',
+      links: [
+        { id: 'l-account', label: 'My Account', href: '/account' },
+        { id: 'l-track', label: 'Track Order', href: '/tracking' },
+        { id: 'l-faq', label: 'FAQs', href: '/faqs' },
+      ],
+    },
+    {
+      id: 'col-important',
+      title: 'Important Links',
+      links: [
+        { id: 'l-privacy', label: 'Privacy Policy', href: '/privacy-policy' },
+        { id: 'l-terms', label: 'Terms & Conditions', href: '/terms' },
+        { id: 'l-shipping', label: 'Shipping & Delivery Policy', href: '/shipping-policy' },
+        { id: 'l-blog', label: 'Blogs', href: '/blog' },
+      ],
+    },
+    {
+      id: 'col-helpful',
+      title: 'Helpful',
+      links: [
+        { id: 'l-return', label: 'Return Policy', href: '/return-policy' },
+        { id: 'l-products', label: 'All Products', href: '/products' },
+      ],
+    },
+  ],
+  contactPhone: '+91 98765 43210',
+  contactEmail: 'support@printbazaar.com',
+  contactWhatsapp: '',
+  contactAddress: '',
+  contactHours: 'Mon–Sat, 9:00 AM – 7:00 PM',
+  socialLinks: {
+    facebook: 'https://facebook.com',
+    instagram: 'https://instagram.com',
+    youtube: 'https://youtube.com',
+    linkedin: 'https://linkedin.com',
+    twitter: '',
+    pinterest: '',
+  },
 };
 
 export function resolveSiteAssetUrl(url?: string | null): string {
@@ -240,6 +351,13 @@ export function getCachedSiteSettings(): SiteSettings {
         clientLogos: Array.isArray(parsed.clientLogos)
           ? parsed.clientLogos
           : DEFAULT_SITE_SETTINGS.clientLogos,
+        footerColumns: Array.isArray(parsed.footerColumns)
+          ? parsed.footerColumns
+          : DEFAULT_SITE_SETTINGS.footerColumns,
+        socialLinks:
+          parsed.socialLinks && typeof parsed.socialLinks === 'object'
+            ? { ...DEFAULT_SITE_SETTINGS.socialLinks, ...parsed.socialLinks }
+            : DEFAULT_SITE_SETTINGS.socialLinks,
       };
     }
   } catch {
@@ -323,6 +441,13 @@ export function useSiteSettings(initialSettings?: SiteSettings) {
               clientLogos: Array.isArray(remote.clientLogos)
                 ? remote.clientLogos
                 : DEFAULT_SITE_SETTINGS.clientLogos,
+              footerColumns: Array.isArray(remote.footerColumns)
+                ? remote.footerColumns
+                : DEFAULT_SITE_SETTINGS.footerColumns,
+              socialLinks:
+                remote.socialLinks && typeof remote.socialLinks === 'object'
+                  ? { ...DEFAULT_SITE_SETTINGS.socialLinks, ...remote.socialLinks }
+                  : DEFAULT_SITE_SETTINGS.socialLinks,
             };
             localStorage.setItem(SITE_SETTINGS_STORAGE_KEY, JSON.stringify(merged));
             setSettings(merged);

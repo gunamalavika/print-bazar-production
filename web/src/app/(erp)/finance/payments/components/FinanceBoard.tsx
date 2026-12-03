@@ -9,6 +9,8 @@ import { FinanceColumn, FinanceColumnDefinitionDto } from './FinanceColumn';
 import { FinanceCardDto } from './FinanceJobCard';
 import { RecordManualPaymentModal } from './RecordManualPaymentModal';
 import { InvoiceDrawer } from './InvoiceDrawer';
+import { FinanceColumnManagerModal } from './FinanceColumnManagerModal';
+import { FinanceColumnEditModal } from './FinanceColumnEditModal';
 import {
   RiRefreshLine,
   RiMoneyDollarCircleLine,
@@ -16,8 +18,12 @@ import {
   RiAlertFill,
   RiDownload2Line,
   RiShareForwardLine,
+  RiSettings4Line,
+  RiAddLine,
 } from 'react-icons/ri';
 import { Button } from '@/components/ui';
+
+const FINANCE_COLUMNS_STORAGE_KEY = 'pb2_finance_kanban_columns';
 
 const FINANCE_COLUMNS: FinanceColumnDefinitionDto[] = [
   {
@@ -91,6 +97,63 @@ export function FinanceBoard() {
   const [payModalCard, setPayModalCard] = useState<FinanceCardDto | null>(null);
   const [invoiceCard, setInvoiceCard] = useState<FinanceCardDto | null>(null);
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
+
+  // Column Manager State
+  const [columns, setColumns] = useState<FinanceColumnDefinitionDto[]>(FINANCE_COLUMNS);
+  const [isColManagerOpen, setIsColManagerOpen] = useState(false);
+  const [isColEditOpen, setIsColEditOpen] = useState(false);
+  const [editingColumn, setEditingColumn] = useState<FinanceColumnDefinitionDto | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(FINANCE_COLUMNS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setColumns(parsed);
+        }
+      }
+    } catch {
+      // ignore storage read error
+    }
+  }, []);
+
+  const persistColumns = (nextCols: FinanceColumnDefinitionDto[]) => {
+    setColumns(nextCols);
+    try {
+      localStorage.setItem(FINANCE_COLUMNS_STORAGE_KEY, JSON.stringify(nextCols));
+    } catch {
+      // ignore storage write error
+    }
+  };
+
+  const handleSaveColumn = (colData: FinanceColumnDefinitionDto) => {
+    const exists = columns.some((c) => c.key === colData.key);
+    const nextCols = exists
+      ? columns.map((c) => (c.key === colData.key ? colData : c))
+      : [...columns, colData];
+    persistColumns(nextCols);
+    setSuccessBanner(`${exists ? 'Updated' : 'Added'} column "${colData.name}".`);
+    setTimeout(() => setSuccessBanner(null), 4000);
+  };
+
+  const handleDeleteColumn = (columnKey: string) => {
+    persistColumns(columns.filter((c) => c.key !== columnKey));
+    setSuccessBanner('Column deleted.');
+    setTimeout(() => setSuccessBanner(null), 4000);
+  };
+
+  const columnCardStats = useMemo(() => {
+    const stats: Record<string, { count: number; totalAmount: number }> = {};
+    for (const col of columns) {
+      const colCards = cards.filter((c) => c.financeStatus === col.key);
+      stats[col.key] = {
+        count: colCards.length,
+        totalAmount: colCards.reduce((sum, c) => sum + Number(c.totalAmount || 0), 0),
+      };
+    }
+    return stats;
+  }, [columns, cards]);
 
   // Auto-polling toggle
   const [autoRefresh, setAutoRefresh] = useState(true);
@@ -218,7 +281,7 @@ export function FinanceBoard() {
   return (
     <div className="space-y-4">
       {/* Top Controls Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
           <div className="flex items-center gap-2 text-[11px] font-mono uppercase font-bold text-slate-500 tracking-wider">
             <span>FINANCE & TREASURY</span>
@@ -234,10 +297,37 @@ export function FinanceBoard() {
         </div>
 
         {/* Live sync & actions */}
-        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto mt-2 sm:mt-0">
+        <div className="flex items-center gap-2 flex-wrap w-full lg:w-auto shrink-0 mt-2 lg:mt-0">
+          {(user?.role === 'ADMIN_MANAGER' || user?.role === 'OPERATIONAL_MANAGER' || user?.role === 'ACCOUNTS') && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsColManagerOpen(true)}
+                className="text-xs text-slate-700 bg-white flex-1 sm:flex-initial justify-center whitespace-nowrap h-9 px-3.5 shrink-0"
+              >
+                <RiSettings4Line className="h-3.5 w-3.5 mr-1.5 text-slate-500 shrink-0" />
+                <span>Board Settings</span>
+              </Button>
+
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setEditingColumn(null);
+                  setIsColEditOpen(true);
+                }}
+                className="shadow-brand text-xs flex-1 sm:flex-initial justify-center whitespace-nowrap h-9 px-3.5 shrink-0"
+              >
+                <RiAddLine className="h-4 w-4 mr-1.5 shrink-0" />
+                <span>Add Column</span>
+              </Button>
+            </>
+          )}
+
           <button
             onClick={() => setAutoRefresh(!autoRefresh)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border flex items-center justify-center gap-1.5 transition flex-1 sm:flex-initial ${autoRefresh
+            className={`px-3.5 h-9 rounded-lg text-xs font-semibold border flex items-center justify-center gap-1.5 transition flex-1 sm:flex-initial whitespace-nowrap shrink-0 ${autoRefresh
                 ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                 : 'bg-slate-100 text-slate-600 border-slate-200'
               }`}
@@ -296,7 +386,7 @@ export function FinanceBoard() {
 
       {/* Kanban Board Columns Container */}
       <div className="flex gap-3 sm:gap-3.5 overflow-x-auto pb-4 pt-1 custom-scrollbar no-scrollbar scroll-smooth snap-x snap-mandatory touch-pan-x min-h-[500px] items-start">
-        {FINANCE_COLUMNS.map((column) => {
+        {columns.map((column) => {
           const columnCards = cards.filter((c) => c.financeStatus === column.key);
           return (
             <FinanceColumn
@@ -331,6 +421,38 @@ export function FinanceBoard() {
           setIsInvoiceOpen(false);
           setInvoiceCard(null);
         }}
+      />
+
+      {/* Column Manager & Add/Edit Modals */}
+      <FinanceColumnManagerModal
+        isOpen={isColManagerOpen}
+        columns={columns}
+        cardStats={columnCardStats}
+        onClose={() => setIsColManagerOpen(false)}
+        onReorder={persistColumns}
+        onEditColumn={(col) => {
+          setIsColManagerOpen(false);
+          setEditingColumn(col);
+          setIsColEditOpen(true);
+        }}
+        onDeleteColumn={handleDeleteColumn}
+        onAddNewColumn={() => {
+          setIsColManagerOpen(false);
+          setEditingColumn(null);
+          setIsColEditOpen(true);
+        }}
+        onResetDefaults={() => persistColumns(FINANCE_COLUMNS)}
+      />
+
+      <FinanceColumnEditModal
+        isOpen={isColEditOpen}
+        column={editingColumn}
+        onClose={() => {
+          setIsColEditOpen(false);
+          setEditingColumn(null);
+        }}
+        onSave={handleSaveColumn}
+        onDelete={handleDeleteColumn}
       />
     </div>
   );

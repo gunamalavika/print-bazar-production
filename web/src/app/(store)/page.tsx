@@ -44,7 +44,7 @@ export default async function HomePage() {
   const initialSettings = await getInitialSettings();
 
   return (
-    <div className="flex flex-col bg-white w-full max-w-full overflow-x-clip">
+    <div className="flex flex-col bg-white w-full max-w-full overflow-x-clip pb-10 sm:pb-14 lg:pb-16">
       {/* 1. Hero Section (Preloaded with server-side settings to prevent layout shift) */}
       <HeroSection initialSettings={initialSettings} />
 

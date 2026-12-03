@@ -78,8 +78,8 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
         }
       `}</style>
 
-      {/* Full-Width & Full-Height Hero Banner Sliding Track Layer */}
-      <div className="relative w-full min-h-[480px] xs:min-h-[520px] sm:min-h-[75vh] lg:min-h-[calc(100vh-108px)] lg:h-[calc(100vh-108px)] flex items-center overflow-hidden">
+      {/* Full-Width Hero Banner Sliding Track Layer */}
+      <div className="relative w-full h-[200px] sm:h-[280px] md:h-[500px] lg:h-[500px] flex items-center overflow-hidden">
         <div
           className="absolute inset-0 flex transition-transform duration-700 ease-in-out"
           style={{
@@ -139,7 +139,7 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
               />
             )}
             <div
-              className={`mx-auto max-w-7xl w-full px-4 sm:px-6 lg:px-8 py-7 pb-12 xs:py-8 xs:pb-14 sm:py-16 lg:py-20 relative z-20 ${
+              className={`mx-auto max-w-7xl w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8 lg:py-10 relative z-20 ${
                 settings.hideHeroTextOnMobile ? 'max-md:hidden' : ''
               }`}
             >
@@ -343,7 +343,7 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
                 )
               }
               aria-label="Previous hero banner"
-              className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-black/45 hover:bg-[#FFED00] text-white hover:text-black backdrop-blur-md border border-white/20 hover:border-black/20 shadow-lg flex items-center justify-center opacity-85 hover:opacity-100 transition-all duration-200 cursor-pointer"
+              className="hidden md:flex absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-black/45 hover:bg-[#FFED00] text-white hover:text-black backdrop-blur-md border border-white/20 hover:border-black/20 shadow-lg items-center justify-center opacity-85 hover:opacity-100 transition-all duration-200 cursor-pointer"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -353,7 +353,7 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
                 setActiveSlideIdx((prev) => (prev + 1) % activeHeroSlides.length)
               }
               aria-label="Next hero banner"
-              className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-black/45 hover:bg-[#FFED00] text-white hover:text-black backdrop-blur-md border border-white/20 hover:border-black/20 shadow-lg flex items-center justify-center opacity-85 hover:opacity-100 transition-all duration-200 cursor-pointer"
+              className="hidden md:flex absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-black/45 hover:bg-[#FFED00] text-white hover:text-black backdrop-blur-md border border-white/20 hover:border-black/20 shadow-lg items-center justify-center opacity-85 hover:opacity-100 transition-all duration-200 cursor-pointer"
             >
               <ChevronRight className="h-5 w-5" />
             </button>

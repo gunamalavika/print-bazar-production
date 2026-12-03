@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
-import { ChevronDown, ArrowRight, HelpCircle, MessageCircle } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 interface FAQItem {
   id: string;
@@ -185,53 +184,25 @@ export function FAQSection() {
   return (
     <section
       aria-label="Frequently Asked Questions"
-      className="bg-[#FAFAFA] py-4 sm:py-5 lg:py-6 border-b border-neutral-200/70 w-full max-w-full overflow-hidden font-sans"
+      className="bg-[#FAFAFA] py-8 sm:py-10 lg:py-12 border-b border-neutral-200/70 w-full max-w-full overflow-hidden font-sans"
     >
       <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
-        {/* Section Header: Left Title & Description, Right Action Buttons */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-3.5 sm:mb-4">
-          <div className="max-w-2xl">
-            {/* Subhead text in brand #F2E100 without yellow background */}
-            <span
-              className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase block mb-0.5 font-sans"
-              style={{ color: '#F2E100' }}
-            >
-              FREQUENTLY ASKED QUESTIONS
-            </span>
+        {/* Centered Section Header */}
+        <div className="text-center mb-6 sm:mb-8">
+          <span
+            className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase block mb-1 font-sans"
+            style={{ color: '#F2E100' }}
+          >
+            FAQ
+          </span>
 
-            <h2 className="text-lg sm:text-xl lg:text-[22px] font-bold text-neutral-900 tracking-tight font-sans">
-              Everything You Need to Know
-            </h2>
-
-            <p className="text-xs sm:text-sm text-neutral-500 mt-0.5 max-w-2xl font-sans leading-relaxed">
-              Find quick answers about ordering, customisation, design approval, and shipping.
-            </p>
-          </div>
-
-          {/* Right Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
-            <Link
-              href="/products"
-              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-[8px] bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-xs sm:text-sm transition-all duration-150 shadow-xs hover:shadow active:scale-98 border border-neutral-300/80 font-sans"
-            >
-              <span>Shop Now</span>
-              <ArrowRight className="w-3.5 h-3.5 stroke-[2.2]" />
-            </Link>
-
-            <a
-              href="https://wa.me/+919629098565?text=Hi%20Print%20Bazzar%2C%20I%20have%20a%20question%20about%20custom%20printing."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-[8px] bg-white hover:bg-neutral-50 text-neutral-900 font-bold text-xs sm:text-sm transition-all duration-150 shadow-2xs hover:shadow-xs active:scale-98 border border-neutral-300 font-sans"
-            >
-              <MessageCircle className="w-3.5 h-3.5 text-emerald-600 stroke-[2.2]" />
-              <span>Ask on WhatsApp</span>
-            </a>
-          </div>
+          <h2 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-neutral-900 tracking-tight font-sans">
+            Frequently Asked Questions
+          </h2>
         </div>
 
-        {/* 2-Column Responsive FAQ Accordion Grid with compact gaps */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-3 items-start">
+        {/* 2-Column Responsive FAQ Accordion Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 items-start">
           <div className="space-y-2.5 sm:space-y-3">
             {FAQS_LEFT.map((faq) => renderFAQCard(faq))}
           </div>
@@ -239,32 +210,6 @@ export function FAQSection() {
           <div className="space-y-2.5 sm:space-y-3">
             {FAQS_RIGHT.map((faq) => renderFAQCard(faq))}
           </div>
-        </div>
-
-        {/* Bottom Helper Bar - Slim and clean */}
-        <div className="mt-4 sm:mt-5 p-3 sm:p-3.5 rounded-xl bg-white border border-neutral-200/80 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-center sm:text-left">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-full bg-[#FFED00]/20 flex items-center justify-center shrink-0">
-              <HelpCircle className="w-4 h-4 text-neutral-800 stroke-[2]" />
-            </div>
-            <div>
-              <p className="text-xs sm:text-sm font-bold text-neutral-900">
-                Still have questions or need custom artwork help?
-              </p>
-              <p className="text-[11px] text-neutral-500">
-                Our print specialists in Trichy are available Mon–Sat (10:00 AM – 8:00 PM).
-              </p>
-            </div>
-          </div>
-
-          <a
-            href="https://wa.me/+919629098565"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs font-bold text-black hover:underline flex items-center gap-1 whitespace-nowrap"
-          >
-            Chat with Design Support ➔
-          </a>
         </div>
       </div>
     </section>
