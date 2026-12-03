@@ -20,7 +20,7 @@ import {
   RiArrowDownLine,
   RiListCheck2,
 } from 'react-icons/ri';
-import { ProductCategoryItem, ProductImageItem, ProductOptionRequirement, api } from '@/lib/api';
+import { ProductCategoryItem, ProductImageItem, ProductOptionRequirement, api, resolveImageUrl } from '@/lib/api';
 import { generateProductSku, getNextAvailableProductSku } from '@/lib/utils';
 import { StudioTab } from './StudioTabReview';
 import { MatrixRowItem } from './StudioTabPricing';
@@ -1269,7 +1269,7 @@ export function StudioTabBasics({
                   }`}
               >
                 <div className="aspect-square w-full overflow-hidden bg-slate-100 flex items-center justify-center">
-                  <img src={img.url} alt={img.altText || name} className="w-full h-full object-cover" />
+                  <img src={resolveImageUrl(img.url)} alt={img.altText || name} className="w-full h-full object-cover" />
                 </div>
 
                 {img.isPrimary && (

@@ -74,12 +74,17 @@ export class SupabaseStorageService {
       localUrl = `/uploads/${folder}/${uniqueFilename}`;
     }
 
-    // In local development, default to local storage unless Supabase is explicitly configured and requested
-    const isProduction = process.env.NODE_ENV === 'production';
+    // Use Supabase Storage whenever configured in production, Railway, or explicitly enabled via STORAGE_DRIVER=supabase / USE_SUPABASE_IN_DEV=true
+    const isProduction =
+      process.env.NODE_ENV === 'production' ||
+      Boolean(process.env.RAILWAY_ENVIRONMENT) ||
+      Boolean(process.env.RAILWAY_PROJECT_ID);
     const isSupabaseEnabled =
       this.isConfigured() &&
       this.supabase &&
-      (isProduction || process.env.USE_SUPABASE_IN_DEV === 'true');
+      (isProduction ||
+        process.env.STORAGE_DRIVER === 'supabase' ||
+        process.env.USE_SUPABASE_IN_DEV === 'true');
 
     if (isSupabaseEnabled && this.supabase) {
       try {

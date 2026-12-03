@@ -316,7 +316,7 @@ export function resolveSiteAssetUrl(url?: string | null): string {
     trimmed.startsWith('http://') ||
     trimmed.startsWith('https://') ||
     trimmed.startsWith('data:') ||
-    trimmed.startsWith('/images/')
+    trimmed.startsWith('blob:')
   ) {
     return trimmed;
   }

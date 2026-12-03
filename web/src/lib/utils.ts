@@ -126,7 +126,8 @@ export function resolveArtworkUrl(rawUrl?: string | null): string | null {
     return `${apiBase}/uploads/artwork/${str}`;
   }
   if (str.startsWith('/')) {
-    return `${apiBase}${str}`;
+    // Non-upload leading-slash paths (e.g. /images/..., /brand-logo.png) are served by Next.js public/
+    return str;
   }
   // Default fallback for storage keys / filenames
   return `${apiBase}/uploads/artwork/${str}`;

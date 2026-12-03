@@ -222,7 +222,7 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
   const galleryImages = useMemo(() => {
     if (product.images && product.images.length > 0) {
       return product.images.map((img) => ({
-        url: img.url,
+        url: resolveImageUrl(img.url),
         alt: img.altText || product.name,
       }));
     }

@@ -559,7 +559,7 @@ export function getApiHost(rawUrl?: string): string {
     process.env.NODE_ENV === 'production'
       ? 'https://api-production-d4ed.up.railway.app'
       : 'http://localhost:4000';
-  const url = (rawUrl || process.env.NEXT_PUBLIC_SOCKET_URL || process.env.NEXT_PUBLIC_API_URL || fallback).trim();
+  const url = (rawUrl || process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_SOCKET_URL || fallback).trim();
   return url.replace(/\/+$/, '').replace(/\/api\/v1\/?$/, '');
 }
 
@@ -593,25 +593,59 @@ export function buildApiUrl(endpoint: string, base?: string): string {
 const API_BASE = normalizeApiBaseUrl();
 
 export function resolveImageUrl(url?: string | null): string {
-  if (!url) return 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=600&auto=format&fit=crop&q=80';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
-    // Strip redundant double timestamp if present in query or path
-    return url.replace(/_(\d{10,14})_\d{10,14}(\.[a-zA-Z0-9]+)(\?.*)?$/, '_$1$2$3');
+  if (!url || !url.trim()) {
+    return 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=600&auto=format&fit=crop&q=80';
   }
-  const apiHost = getApiHost();
-  let cleanUrl = url.trim();
-  if (!cleanUrl.startsWith('/')) {
-    cleanUrl = `/${cleanUrl}`;
-  }
-  if (!cleanUrl.startsWith('/uploads/')) {
-    if (cleanUrl.startsWith('/artwork/') || cleanUrl.startsWith('/references/') || cleanUrl.startsWith('/products/')) {
-      cleanUrl = `/uploads${cleanUrl}`;
-    }
-  }
-  // Normalize redundant double timestamps (e.g. _1793901183099_1793901183126.png -> _1793901183099.png)
-  cleanUrl = cleanUrl.replace(/_(\d{10,14})_\d{10,14}(\.[a-zA-Z0-9]+)$/, '_$1$2');
+  const trimmed = url.trim();
 
-  return `${apiHost}${cleanUrl}`;
+  // Absolute external URLs (Supabase Storage, Unsplash, CDNs), data URIs, and blob previews
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('blob:')
+  ) {
+    return trimmed;
+  }
+
+  const apiHost = getApiHost();
+
+  // Backend-hosted static upload paths
+  if (trimmed.startsWith('/uploads/')) {
+    return `${apiHost}${trimmed}`;
+  }
+  if (trimmed.startsWith('uploads/')) {
+    return `${apiHost}/${trimmed}`;
+  }
+  if (
+    trimmed.startsWith('/artwork/') ||
+    trimmed.startsWith('/references/') ||
+    trimmed.startsWith('/products/')
+  ) {
+    return `${apiHost}/uploads${trimmed}`;
+  }
+  if (
+    trimmed.startsWith('artwork/') ||
+    trimmed.startsWith('references/') ||
+    trimmed.startsWith('products/')
+  ) {
+    return `${apiHost}/uploads/${trimmed}`;
+  }
+  if (trimmed.startsWith('art_')) {
+    return `${apiHost}/uploads/artwork/${trimmed}`;
+  }
+  if (trimmed.startsWith('ref_')) {
+    return `${apiHost}/uploads/references/${trimmed}`;
+  }
+
+  // All other root-relative paths (e.g. /brand-logo.png, /brand-logo-white.png, /logo-icon.png, /images/...)
+  // belong to Next.js web/public/ and must NOT be prefixed with the backend API host.
+  if (trimmed.startsWith('/')) {
+    return trimmed;
+  }
+
+  // Fallback for bare backend upload keys
+  return `${apiHost}/uploads/${trimmed}`;
 }
 
 export async function downloadFile(url?: string | null, suggestedFilename?: string): Promise<void> {
