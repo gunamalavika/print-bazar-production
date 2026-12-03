@@ -49,7 +49,7 @@ export function BrandHeaderSettingsSection({
       let url = '';
       try {
         const res = await api.uploadMedia(file);
-        url = res?.url || res?.fileUrl || '';
+        url = res?.url || '';
       } catch {
         // fallback below
       }

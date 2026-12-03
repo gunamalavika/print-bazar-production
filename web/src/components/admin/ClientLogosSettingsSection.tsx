@@ -79,8 +79,8 @@ export function ClientLogosSettingsSection({
   const uploadSingleAsset = async (file: File): Promise<string> => {
     try {
       const uploaded = await api.uploadMedia(file);
-      if (uploaded?.url || uploaded?.fileUrl) {
-        return uploaded.url || uploaded.fileUrl;
+      if (uploaded?.url) {
+        return uploaded.url;
       }
     } catch {
       // Fallback to base64 data URL if media upload fails
