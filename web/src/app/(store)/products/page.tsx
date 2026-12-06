@@ -26,6 +26,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { api, DynamicProduct, ProductCategoryItem, resolveImageUrl } from '@/lib/api';
+import { resolveProductCardPricing } from '@/lib/product-pricing';
 import { Button, Skeleton, EmptyState, ProductCard } from '@/components/ui';
 
 // 4 columns x 4 rows = 16 items per page
@@ -686,11 +687,7 @@ function ProductsCatalogueContent() {
                     product.images?.find((img) => img.isPrimary)?.url ||
                     product.images?.[0]?.url ||
                     null;
-                  const price = Number(product.basePrice) || 0;
-                  const originalPrice =
-                    (product as any).originalPrice ||
-                    (product as any).compareAtPrice ||
-                    undefined;
+                  const pricing = resolveProductCardPricing(product);
 
                   return (
                     <ProductCard
@@ -703,9 +700,10 @@ function ProductsCatalogueContent() {
                           : product.defaultSize || product.description || product.category?.name
                       }
                       categoryName={product.category?.name}
-                      price={price}
-                      originalPrice={originalPrice}
-                      minQuantity={product.minQuantity || 1}
+                      price={pricing.sellingPrice}
+                      originalPrice={pricing.originalPrice}
+                      discountPercent={pricing.discountPercent}
+                      minQuantity={pricing.minQuantity}
                       quantityStep={product.quantityStep}
                       maxQuantity={product.maxQuantity}
                       href={`/products/${product.slug}`}

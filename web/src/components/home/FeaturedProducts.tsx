@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ProductCard } from '@/components/ui';
 import { api, DynamicProduct, resolveImageUrl } from '@/lib/api';
+import { resolveProductCardPricing } from '@/lib/product-pricing';
 
 const PRODUCT_FALLBACK_IMAGES: Record<string, string> = {
   'luxury-rollup-standee': '/images/home/prod-banners.jpg',
@@ -149,8 +150,7 @@ export function FeaturedProducts() {
             const fallbackImg =
               PRODUCT_FALLBACK_IMAGES[prod.slug] || '/images/home/prod-cards.jpg';
             const resolvedImg = primaryImg?.url ? resolveImageUrl(primaryImg.url) : fallbackImg;
-            const price = Number(prod.basePrice) || 0;
-            const originalPrice = price > 0 ? Math.round(price * 1.35) : undefined;
+            const pricing = resolveProductCardPricing(prod);
 
             return (
               <div
@@ -160,8 +160,10 @@ export function FeaturedProducts() {
                 <ProductCard
                   id={prod.id}
                   name={prod.name}
-                  price={price}
-                  originalPrice={originalPrice}
+                  price={pricing.sellingPrice}
+                  originalPrice={pricing.originalPrice}
+                  discountPercent={pricing.discountPercent}
+                  minQuantity={pricing.minQuantity}
                   href={`/products/${prod.slug}`}
                   image={resolvedImg}
                   fallbackImage={fallbackImg}

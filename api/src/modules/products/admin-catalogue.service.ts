@@ -365,6 +365,124 @@ export class AdminCatalogueService {
     return { sku: candidate };
   }
 
+  private sanitizeHowToOrderConfig(raw: any) {
+    if (!raw || typeof raw !== 'object') return null;
+
+    const enabled = Boolean(raw.enabled);
+    const heading = typeof raw.heading === 'string' ? raw.heading.trim().slice(0, 200) : '';
+
+    // Sanitize description: strip scripts, iframes, event handlers, and javascript: URIs
+    let description = typeof raw.description === 'string' ? raw.description.trim() : '';
+    if (description) {
+      description = description
+        .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+        .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, '')
+        .replace(/\son\w+\s*=\s*(['"]).*?\1/gi, '')
+        .replace(/\son\w+\s*=\s*[^\s>]+/gi, '')
+        .replace(/javascript:/gi, '');
+    }
+
+    // Validate & parse optional video URL
+    let videoPlatform: 'YOUTUBE' | 'INSTAGRAM' | undefined;
+    let videoUrl = typeof raw.videoUrl === 'string' ? raw.videoUrl.trim() : '';
+    let embedUrl: string | undefined;
+    let isVerticalVideo = false;
+    let autoThumbnailUrl: string | null = null;
+
+    if (videoUrl) {
+      if (/[<>]/.test(videoUrl) || /javascript:/i.test(videoUrl) || /data:/i.test(videoUrl)) {
+        throw new BadRequestException('Invalid How to Order video URL.');
+      }
+      let parsed: URL;
+      try {
+        parsed = new URL(videoUrl);
+      } catch {
+        throw new BadRequestException('How to Order video URL must be a valid HTTP/HTTPS link.');
+      }
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        throw new BadRequestException('Only HTTP and HTTPS video URLs are supported.');
+      }
+      const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
+      const parts = parsed.pathname.split('/').filter(Boolean);
+
+      if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be') {
+        videoPlatform = 'YOUTUBE';
+        let vid = '';
+        if (host === 'youtu.be') vid = parts[0] || '';
+        else if (parts[0] === 'shorts' && parts[1]) {
+          vid = parts[1];
+          isVerticalVideo = true;
+        } else if (parts[0] === 'embed' && parts[1]) vid = parts[1];
+        else if (parts[0] === 'live' && parts[1]) vid = parts[1];
+        else vid = parsed.searchParams.get('v') || '';
+
+        vid = vid.replace(/[^a-zA-Z0-9_-]/g, '');
+        if (!vid || vid.length < 6 || vid.length > 20) {
+          throw new BadRequestException('Could not extract a valid YouTube video ID for How to Order.');
+        }
+        videoUrl = isVerticalVideo
+          ? `https://www.youtube.com/shorts/${vid}`
+          : `https://www.youtube.com/watch?v=${vid}`;
+        embedUrl = `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0&playsinline=1`;
+        autoThumbnailUrl = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+      } else if (host === 'instagram.com' || host === 'instagr.am') {
+        videoPlatform = 'INSTAGRAM';
+        const kind = parts[0]?.toLowerCase();
+        const code = parts[1]?.replace(/[^a-zA-Z0-9_-]/g, '') || '';
+        if (!['reel', 'reels', 'p', 'tv'].includes(kind || '') || !code || code.length < 5) {
+          throw new BadRequestException('Please provide a valid Instagram Reel or Video URL.');
+        }
+        const canonicalKind = kind === 'reels' ? 'reel' : kind;
+        isVerticalVideo = true;
+        videoUrl = `https://www.instagram.com/${canonicalKind}/${code}/`;
+        embedUrl = `https://www.instagram.com/${canonicalKind}/${code}/embed/`;
+      } else {
+        throw new BadRequestException('How to Order supports YouTube and Instagram video URLs only.');
+      }
+    }
+
+    let thumbnailUrl: string | null = null;
+    if (typeof raw.thumbnailUrl === 'string' && raw.thumbnailUrl.trim()) {
+      const t = raw.thumbnailUrl.trim();
+      if (/[<>]/.test(t) || /javascript:/i.test(t)) {
+        throw new BadRequestException('Invalid How to Order thumbnail URL.');
+      }
+      thumbnailUrl = t;
+    } else if (raw.thumbnailUrl === undefined && autoThumbnailUrl) {
+      thumbnailUrl = autoThumbnailUrl;
+    } else if (raw.thumbnailUrl === '' && raw.useAutoThumbnail && autoThumbnailUrl) {
+      thumbnailUrl = autoThumbnailUrl;
+    }
+
+    const ctaEnabled = Boolean(raw.ctaEnabled);
+    const ctaText = typeof raw.ctaText === 'string' ? raw.ctaText.trim().slice(0, 80) : '';
+    let ctaUrl = typeof raw.ctaUrl === 'string' ? raw.ctaUrl.trim() : '';
+    if (ctaUrl) {
+      if (/[<>]/.test(ctaUrl) || /javascript:/i.test(ctaUrl) || /data:/i.test(ctaUrl)) {
+        throw new BadRequestException('Invalid How to Order CTA URL.');
+      }
+    }
+    const allowedIcons = ['NONE', 'WHATSAPP', 'PHONE', 'ARROW', 'CHAT', 'CART'];
+    const ctaIcon = allowedIcons.includes(raw.ctaIcon) ? raw.ctaIcon : 'NONE';
+    const ctaTarget = raw.ctaTarget === '_blank' ? '_blank' : '_self';
+
+    return {
+      enabled,
+      videoPlatform: videoPlatform || raw.videoPlatform || 'YOUTUBE',
+      videoUrl,
+      embedUrl: embedUrl || null,
+      isVerticalVideo,
+      thumbnailUrl,
+      heading,
+      description,
+      ctaEnabled,
+      ctaText,
+      ctaUrl,
+      ctaIcon,
+      ctaTarget,
+    };
+  }
+
   async createProduct(dto: CreateProductDto, actorId?: string) {
     // 1. Verify Category exists
     const category = await this.prisma.productCategory.findUnique({
@@ -447,6 +565,7 @@ export class AdminCatalogueService {
           variantDimensions: dto.variantDimensions || [],
           personalizationTemplateId: dto.personalizationTemplateId || null,
           personalizationConfig: (dto.personalizationConfig as any) || null,
+          howToOrderConfig: this.sanitizeHowToOrderConfig(dto.howToOrderConfig) as any,
           shippingChargeType: dto.shippingChargeType || 'DEFAULT',
           unitWeightGrams: dto.unitWeightGrams !== undefined ? dto.unitWeightGrams : 0,
           bulkTierWeights: dto.bulkTierWeights !== undefined ? (dto.bulkTierWeights as any) : [],
@@ -626,6 +745,7 @@ export class AdminCatalogueService {
         variantDimensions: dto.variantDimensions !== undefined ? dto.variantDimensions : current.variantDimensions,
         personalizationTemplateId: dto.personalizationTemplateId !== undefined ? (dto.personalizationTemplateId || null) : current.personalizationTemplateId,
         personalizationConfig: dto.personalizationConfig !== undefined ? (dto.personalizationConfig as any) : current.personalizationConfig,
+        howToOrderConfig: dto.howToOrderConfig !== undefined ? (this.sanitizeHowToOrderConfig(dto.howToOrderConfig) as any) : (current as any).howToOrderConfig,
         referenceImageRequirement: dto.referenceImageRequirement as any,
         designServiceRequirement: dto.designServiceRequirement as any,
         designServicePrice: dto.designServicePrice,

@@ -146,15 +146,15 @@ export function CategoryShowcase() {
                   <Link
                     key={cat.id}
                     href={`/products?category=${encodeURIComponent(cat.slug || cat.id)}`}
-                    className="group flex-none w-[calc((100%-2*10px)/3.2)] min-w-[100px] sm:w-[calc((100%-4*16px)/5)] sm:min-w-[calc((100%-4*16px)/5)] md:w-[calc((100%-5*16px)/6)] md:min-w-[calc((100%-5*16px)/6)] lg:w-[calc((100%-7*16px)/8)] lg:min-w-[calc((100%-7*16px)/8)] lg:max-w-[calc((100%-7*16px)/8)] h-[156px] sm:h-[176px] lg:h-[188px] bg-white rounded-[16px] border border-neutral-200/75 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.08)] hover:border-neutral-300 hover:-translate-y-0.5 transition-all duration-200 p-3 sm:p-3.5 lg:p-4 flex flex-col items-center justify-between touch-manipulation select-none cursor-pointer"
+                    className="group flex-none w-[calc((100%-2*10px)/3.2)] min-w-[100px] sm:w-[calc((100%-4*16px)/5)] sm:min-w-[calc((100%-4*16px)/5)] md:w-[calc((100%-5*16px)/6)] md:min-w-[calc((100%-5*16px)/6)] lg:w-[calc((100%-7*16px)/8)] lg:min-w-[calc((100%-7*16px)/8)] lg:max-w-[calc((100%-7*16px)/8)] bg-white rounded-[16px] border border-neutral-200/75 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.08)] hover:border-neutral-300 hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col touch-manipulation select-none cursor-pointer"
                   >
-                    {/* Transparent Category Image Centered at Top (No rectangular background box) */}
-                    <div className="w-full h-20 sm:h-24 lg:h-[104px] flex items-center justify-center overflow-hidden">
+                    {/* Fixed-Height Full-Bleed Category Image at Top */}
+                    <div className="w-full h-[106px] sm:h-[122px] lg:h-[132px] shrink-0 bg-neutral-50 flex items-center justify-center overflow-hidden border-b border-neutral-100">
                       {!isBroken && resolvedImg ? (
                         <img
                           src={resolvedImg}
                           alt={cat.name}
-                          className="max-w-full max-h-full w-auto h-full object-contain mix-blend-multiply transition-transform duration-300 ease-out group-hover:scale-108 motion-reduce:transform-none"
+                          className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transform-none"
                           loading="lazy"
                           onError={() =>
                             setFailedImages((prev) => ({ ...prev, [cat.id]: true }))
@@ -168,10 +168,12 @@ export function CategoryShowcase() {
                       )}
                     </div>
 
-                    {/* Category Name Centered Below (max 2 lines) */}
-                    <span className="block text-center mt-2 text-xs sm:text-[13px] lg:text-[13.5px] font-bold text-neutral-950 group-hover:text-black leading-snug line-clamp-2 min-h-[2.25rem] flex items-center justify-center font-sans tracking-tight transition-colors">
-                      {cat.name}
-                    </span>
+                    {/* Fixed-Height Category Name Centered Below (max 2 lines) */}
+                    <div className="w-full h-[48px] sm:h-[52px] shrink-0 px-2 bg-white flex items-center justify-center">
+                      <span className="text-center text-xs sm:text-[13px] lg:text-[13.5px] font-bold text-neutral-950 group-hover:text-black leading-tight line-clamp-2 font-sans tracking-tight transition-colors">
+                        {cat.name}
+                      </span>
+                    </div>
                   </Link>
                 );
               })}

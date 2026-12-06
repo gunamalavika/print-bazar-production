@@ -816,6 +816,9 @@ export class CreateProductDto {
 
   @IsOptional()
   personalizationConfig?: any;
+
+  @IsOptional()
+  howToOrderConfig?: any;
 }
 
 export class UpdateProductDto {
@@ -1044,6 +1047,9 @@ export class UpdateProductDto {
 
   @IsOptional()
   personalizationConfig?: any;
+
+  @IsOptional()
+  howToOrderConfig?: any;
 }
 
 // ==========================================

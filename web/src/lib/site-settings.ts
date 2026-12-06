@@ -136,6 +136,8 @@ export interface SiteSettings {
   contactAddress?: string;
   contactHours?: string;
   socialLinks?: SiteSocialLinks;
+  watchAndBuyEnabled?: boolean;
+  watchAndBuyHeading?: string;
   updatedAt?: string;
 }
 
@@ -305,6 +307,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     twitter: '',
     pinterest: '',
   },
+  watchAndBuyEnabled: true,
+  watchAndBuyHeading: 'Loved by 75,000+ Indian brands',
 };
 
 export function resolveSiteAssetUrl(url?: string | null): string {

@@ -37,6 +37,7 @@ import {
   Globe,
   PanelBottom,
   Phone,
+  Video,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import {
@@ -57,6 +58,7 @@ import { BrandHeaderSettingsSection } from '@/components/admin/BrandHeaderSettin
 import { FooterSettingsSection } from '@/components/admin/FooterSettingsSection';
 import { ContactSettingsSection } from '@/components/admin/ContactSettingsSection';
 import { NavigationSettingsSection } from '@/components/admin/NavigationSettingsSection';
+import { WatchAndBuySettingsSection } from '@/components/admin/WatchAndBuySettingsSection';
 
 function ColorPickerInput({
   label,
@@ -125,7 +127,7 @@ export default function AdminSiteSettingsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'hero' | 'marquee' | 'categories' | 'banners' | 'clients' | 'brand' | 'navigation' | 'footer' | 'contact'>('hero');
+  const [activeTab, setActiveTab] = useState<'hero' | 'marquee' | 'categories' | 'banners' | 'clients' | 'watch-and-buy' | 'brand' | 'navigation' | 'footer' | 'contact'>('hero');
 
   // Device preview toggle ('desktop' | 'mobile')
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
@@ -747,6 +749,12 @@ export default function AdminSiteSettingsPage() {
               label: 'Our Clients',
               icon: Building2,
               count: (settings.clientLogos || []).filter((c) => c.isActive !== false).length,
+            },
+            {
+              id: 'watch-and-buy' as const,
+              label: 'Watch & Buy',
+              icon: Video,
+              count: null,
             },
             {
               id: 'brand' as const,
@@ -3120,6 +3128,16 @@ export default function AdminSiteSettingsPage() {
 
       {/* TAB 9: Navigation & Mega Menu */}
       {activeTab === 'navigation' && <NavigationSettingsSection />}
+
+      {/* TAB 10: Watch & Buy Video Showcase */}
+      {activeTab === 'watch-and-buy' && (
+        <WatchAndBuySettingsSection
+          settings={settings}
+          setSettings={setSettings}
+          onPersist={handlePersist}
+          isSaving={isSaving}
+        />
+      )}
     </div>
   );
 }

@@ -134,6 +134,8 @@ export interface SiteSettingsDto {
   contactAddress?: string;
   contactHours?: string;
   socialLinks?: SiteSocialLinksDto;
+  watchAndBuyEnabled?: boolean;
+  watchAndBuyHeading?: string;
   updatedAt?: string;
 }
 
@@ -289,6 +291,8 @@ const DEFAULT_SITE_SETTINGS: SiteSettingsDto = {
     twitter: '',
     pinterest: '',
   },
+  watchAndBuyEnabled: true,
+  watchAndBuyHeading: 'Loved by 75,000+ Indian brands',
 };
 
 @Injectable()
@@ -344,6 +348,9 @@ export class ProductsService {
           configurationRules: {
             where: { isActive: true },
             orderBy: { createdAt: 'asc' },
+          },
+          pricingMatrices: {
+            orderBy: { minQty: 'asc' },
           },
           pricingSource: true,
         },

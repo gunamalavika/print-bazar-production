@@ -62,11 +62,15 @@ export interface CartDrawerArtworkFile {
 }
 
 export interface CartDrawerItem {
+  cartItemId?: string;
   productId: string;
+  productSlug?: string;
+  productImage?: string | null;
   productName: string;
   sku: string;
   quantity: number;
   unitPrice: number;
+  baseProductPrice?: number;
   totalPrice: number;
   subtotal: number;
   taxAmount?: number;
@@ -79,6 +83,7 @@ export interface CartDrawerItem {
     fieldLabel?: string;
     optionLabel?: string;
     value?: string;
+    priceAmount?: number;
   }>;
   artworkConfig?: CartDrawerArtworkConfig;
   artworkFile?: CartDrawerArtworkFile | null;

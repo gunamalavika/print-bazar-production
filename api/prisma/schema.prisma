@@ -431,6 +431,9 @@ model Product {
   personalizationTemplate     PersonalizationTemplate? @relation(fields: [personalizationTemplateId], references: [id], onDelete: SetNull)
   personalizationConfig       Json?                    // Optional product overrides: { isEnabled: boolean, requiredOverrides?: Record<string, boolean> }
 
+  // Product-Specific "How to Order" Tab Configuration
+  howToOrderConfig            Json?
+
   // Enterprise Shipping & Logistics Packaging & Slabs
   packagingProfileId         String?
   packagingProfile           ShippingPackagingProfile? @relation(fields: [packagingProfileId], references: [id], onDelete: SetNull)
@@ -447,6 +450,7 @@ model Product {
   pricingMatrices    PricingMatrix[]
   additionalPricings ProductAdditionalPricing[]
   orderItems         OrderItem[]
+  watchAndBuyVideos  WatchAndBuyVideo[]
 
   @@index([slug])
   @@index([sku])
@@ -1343,6 +1347,30 @@ model OrderItemPersonalization {
 
   @@index([orderItemId])
   @@index([orderItemId, itemIndex])
+}
+
+enum WatchAndBuyPlatform {
+  YOUTUBE
+  INSTAGRAM
+}
+
+model WatchAndBuyVideo {
+  id           String              @id @default(uuid())
+  platform     WatchAndBuyPlatform
+  videoUrl     String
+  embedUrl     String?
+  externalId   String?
+  title        String?
+  thumbnailUrl String?
+  productId    String?
+  product      Product?            @relation(fields: [productId], references: [id], onDelete: SetNull)
+  displayOrder Int                 @default(0)
+  isActive     Boolean             @default(true)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@index([isActive, displayOrder])
+  @@index([productId])
 }
 
 

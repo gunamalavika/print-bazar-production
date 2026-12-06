@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   RiShoppingCart2Line,
   RiUploadCloud2Line,
@@ -58,6 +58,7 @@ import { useWishlist } from '@/lib/wishlist';
 import { resolveArtworkConditions } from '@/lib/artwork-rule-resolver';
 import { evaluateProductConfiguration, ConfigurationEvaluationResult } from '@/lib/product-rules-engine';
 import { ProductDetailsAndRelated } from './ProductDetailsAndRelated';
+import { QuantityTierDropdown, QuantityTierDropdownOption } from './QuantityTierDropdown';
 
 interface PresetDimension {
   id: string;
@@ -197,6 +198,19 @@ interface DynamicProductViewProps {
 
 export function DynamicProductView({ product }: DynamicProductViewProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const editCartItemParam = searchParams.get('editCartItem');
+  const editCartIdxParam = searchParams.get('editCartIdx');
+  const isEditCartMode = Boolean(editCartItemParam || editCartIdxParam !== null);
+  const editingCartItemRef = useRef<{
+    cartItemId?: string;
+    index?: number;
+    artworkFiles?: Record<string, any>;
+    artworkUrl?: string | null;
+    artworkStorageKey?: string | null;
+    designNotes?: string;
+  } | null>(null);
+  const hasHydratedEditRef = useRef(false);
   const { user } = useAuth();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const wishlisted = isWishlisted(product.id, product.slug);
@@ -787,6 +801,81 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
     );
   }, [quantityTiers, selectedQuantity]);
 
+  const quantityTierDropdownOptions = useMemo<QuantityTierDropdownOption[]>(() => {
+    if (!quantityTiers || quantityTiers.length === 0) return [];
+
+    const rawTiers = quantityTiers.map((t) => {
+      const q = Math.max(1, t.quantity);
+      let optionsUnitModifier = 0;
+      let bulkAddonTotal = 0;
+
+      for (const group of effectiveOptionGroups) {
+        const selectedVal = selectedOptions[group.code];
+        if (!selectedVal) continue;
+        const valList = Array.isArray(selectedVal) ? selectedVal : [selectedVal];
+        for (const v of valList) {
+          const addonCharge = getOptionAdditionalTierCharge(
+            product.additionalPricings,
+            group.code,
+            String(v),
+            q,
+          );
+          if (addonCharge && !addonCharge.isExcluded) {
+            if (addonCharge.chargeBasis === 'PERCENTAGE') {
+              optionsUnitModifier += (t.unitPrice || 0) * (addonCharge.unitPrice / 100);
+            } else {
+              bulkAddonTotal += addonCharge.unitPrice;
+            }
+          } else {
+            const opt = group.options?.find((o) => o.value === v);
+            if (opt && opt.priceModifier) {
+              const modNum = Number(opt.priceModifier) || 0;
+              if (opt.priceModifierType === 'PERCENTAGE') {
+                optionsUnitModifier += (t.unitPrice || 0) * (modNum / 100);
+              } else {
+                optionsUnitModifier += modNum;
+              }
+            }
+          }
+        }
+      }
+
+      const effectiveBaseUnit = Math.max(0, (t.unitPrice || 0) + optionsUnitModifier);
+      const tierTotalPrice =
+        !t.isRange && optionsUnitModifier === 0 && bulkAddonTotal === 0
+          ? t.totalPrice
+          : Math.round((effectiveBaseUnit * q + bulkAddonTotal) * 100) / 100;
+      const unroundedUnitPrice = q > 0 ? tierTotalPrice / q : effectiveBaseUnit;
+
+      return {
+        quantity: t.quantity,
+        minQty: t.minQty,
+        maxQty: t.maxQty,
+        isRange: t.isRange,
+        label: t.label,
+        totalPrice: tierTotalPrice,
+        unroundedUnitPrice,
+      };
+    });
+
+    const baseUnitPrice = rawTiers[0]?.unroundedUnitPrice || 0;
+
+    return rawTiers.map((tier, idx) => {
+      const isBase = idx === 0;
+      let savingsPercent = 0;
+      if (!isBase && baseUnitPrice > 0 && tier.unroundedUnitPrice < baseUnitPrice) {
+        const rawSavings = ((baseUnitPrice - tier.unroundedUnitPrice) / baseUnitPrice) * 100;
+        const rounded = Math.round(rawSavings);
+        if (rounded > 0) savingsPercent = rounded;
+      }
+      return {
+        ...tier,
+        isBase,
+        savingsPercent,
+      };
+    });
+  }, [quantityTiers, effectiveOptionGroups, selectedOptions, product.additionalPricings]);
+
   // Resolved weight for matched bulk range bracket
   const configuredBracketWeightGrams = useMemo(() => {
     if (!isRangeBracketMode) return null;
@@ -1368,17 +1457,13 @@ function detectIsDesignServiceSelected(
       specificationsSnapshot.volumeMm3 = volume;
     }
 
-    const selectedOptionsSummary: Array<{ fieldLabel: string; value: string }> = [
-      {
-        fieldLabel: 'Order Quantity',
-        value: `${selectedQuantity.toLocaleString()} units`,
-      },
-    ];
+    const selectedOptionsSummary: Array<{ fieldLabel: string; value: string; priceAmount?: number }> = [];
 
     if (hasDimensionalInputs) {
       selectedOptionsSummary.push({
         fieldLabel: 'Dimensions',
         value: `${length} × ${width} × ${height} mm`,
+        priceAmount: 0,
       });
     }
 
@@ -1395,6 +1480,7 @@ function detectIsDesignServiceSelected(
       selectedOptionsSummary.push({
         fieldLabel: 'Variant Breakdown',
         value: comboSummaries.join(', '),
+        priceAmount: 0,
       });
     }
 
@@ -1412,15 +1498,42 @@ function detectIsDesignServiceSelected(
             selectedOptionsSummary.push({
               fieldLabel: group.name,
               value: allocatedForGroup.join(', '),
+              priceAmount: 0,
             });
           }
         }
       } else {
         const selectedVal = selectedOptions[group.code];
+        const computeOptionCharge = (val: string): number => {
+          const addonCharge = getOptionAdditionalTierCharge(
+            product.additionalPricings,
+            group.code,
+            val,
+            selectedQuantity,
+          );
+          if (addonCharge && !addonCharge.isExcluded) {
+            if (addonCharge.chargeBasis === 'PERCENTAGE') {
+              return Math.round(((matched?.unitPrice || 0) * (addonCharge.unitPrice / 100) * selectedQuantity) * 100) / 100;
+            }
+            return Math.round(addonCharge.unitPrice * 100) / 100;
+          }
+          const optMatch = group.options?.find((o) => o.value === val);
+          if (optMatch && optMatch.priceModifier) {
+            const modNum = Number(optMatch.priceModifier) || 0;
+            if (optMatch.priceModifierType === 'PERCENTAGE') {
+              return Math.round(((matched?.unitPrice || 0) * (modNum / 100) * selectedQuantity) * 100) / 100;
+            }
+            return Math.round(modNum * selectedQuantity * 100) / 100;
+          }
+          return 0;
+        };
+
         if (Array.isArray(selectedVal)) {
+          const totalMod = selectedVal.reduce((sum, v) => sum + computeOptionCharge(String(v)), 0);
           selectedOptionsSummary.push({
             fieldLabel: group.name,
             value: selectedVal.join(', '),
+            priceAmount: Math.round(totalMod * 100) / 100,
           });
         } else {
           const optMatch = group.options?.find((o) => o.value === selectedVal);
@@ -1431,6 +1544,7 @@ function detectIsDesignServiceSelected(
             selectedOptionsSummary.push({
               fieldLabel: group.name,
               value: displayLabel,
+              priceAmount: computeOptionCharge(String(selectedVal)),
             });
           }
         }
@@ -1493,12 +1607,22 @@ function detectIsDesignServiceSelected(
     const computedTax = Math.round(taxableAmount * 0.18 * 100) / 100;
     const computedGrandTotal = Math.round((taxableAmount + computedTax) * 100) / 100;
 
+    const primaryProductImg =
+      product.images?.find((img) => img.isPrimary)?.url || product.images?.[0]?.url || null;
+    const preservedEdit = editingCartItemRef.current;
+
     return {
+      cartItemId:
+        preservedEdit?.cartItemId ||
+        `cart-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       productId: product.id,
+      productSlug: product.slug,
+      productImage: primaryProductImg,
       productName: product.name,
       sku: product.sku,
       quantity: selectedQuantity,
       unitPrice: finalUnitPrice,
+      baseProductPrice: matched?.totalPrice ?? finalSubtotal,
       totalPrice: finalSubtotal,
       subtotal: computedSubtotal,
       taxAmount: computedTax,
@@ -1549,12 +1673,84 @@ function detectIsDesignServiceSelected(
         artworkPrice: rawArtworkPrice,
       },
       artworkFile: uploadedArtwork,
+      artworkFiles: preservedEdit?.artworkFiles,
+      artworkUrl: preservedEdit?.artworkUrl,
+      artworkStorageKey: preservedEdit?.artworkStorageKey,
+      designNotes: preservedEdit?.designNotes,
       personalization: personalizationPayload,
       paymentMode: 'FULL',
     };
   };
 
-  // Add to Cart
+  // Prepopulate existing configuration when opened in Edit Cart Mode
+  useEffect(() => {
+    if (!isEditCartMode || hasHydratedEditRef.current) return;
+    try {
+      const raw = localStorage.getItem('pb2_cart');
+      if (!raw) return;
+      const cart = JSON.parse(raw);
+      if (!Array.isArray(cart)) return;
+
+      let idx = -1;
+      if (editCartItemParam) {
+        idx = cart.findIndex((it: any) => it.cartItemId === editCartItemParam);
+      }
+      if (idx < 0 && editCartIdxParam !== null) {
+        const parsedIdx = parseInt(editCartIdxParam, 10);
+        if (!isNaN(parsedIdx) && parsedIdx >= 0 && parsedIdx < cart.length) {
+          idx = parsedIdx;
+        }
+      }
+      if (idx < 0) return;
+
+      const target = cart[idx];
+      hasHydratedEditRef.current = true;
+      editingCartItemRef.current = {
+        cartItemId: target.cartItemId || `cart-${Date.now().toString(36)}-${idx}`,
+        index: idx,
+        artworkFiles: target.artworkFiles,
+        artworkUrl: target.artworkUrl,
+        artworkStorageKey: target.artworkStorageKey,
+        designNotes: target.designNotes,
+      };
+
+      if (target.quantity && Number(target.quantity) > 0) {
+        setSelectedQuantity(Number(target.quantity));
+      }
+      if (target.specificationsSnapshot) {
+        const snap = target.specificationsSnapshot;
+        const restoredOpts: Record<string, any> = {};
+        for (const group of effectiveOptionGroups) {
+          if (snap[group.code] !== undefined) {
+            restoredOpts[group.code] = snap[group.code];
+          }
+        }
+        if (Object.keys(restoredOpts).length > 0) {
+          setSelectedOptions((prev) => ({ ...prev, ...restoredOpts }));
+        }
+        if (snap.length) setLength(Number(snap.length));
+        if (snap.width) setWidth(Number(snap.width));
+        if (snap.height) setHeight(Number(snap.height));
+      }
+      if (target.artworkFile) {
+        setUploadedArtwork(target.artworkFile);
+      }
+      if (target.personalization) {
+        if (target.personalization.sharedValues) {
+          setPersonalizationSharedValues(target.personalization.sharedValues);
+        }
+        if (Array.isArray(target.personalization.perItemEntries)) {
+          setPersonalizationItemValues(
+            target.personalization.perItemEntries.map((e: any) => e.values || {}),
+          );
+        }
+      }
+    } catch {
+      // ignore hydration errors
+    }
+  }, [isEditCartMode, editCartItemParam, editCartIdxParam, effectiveOptionGroups]);
+
+  // Add to Cart / Update Cart
   const handleAddToCart = () => {
     if (!isVariantAllocationValid) {
       return;
@@ -1570,14 +1766,30 @@ function detectIsDesignServiceSelected(
       let cart = raw ? JSON.parse(raw) : [];
       if (!Array.isArray(cart)) cart = [];
 
-      const existingIndex = cart.findIndex(
-        (it: any) => it.sku === item.sku || it.productId === item.productId
-      );
-      if (existingIndex >= 0) {
-        cart[existingIndex] = item;
-      } else {
-        cart.push(item);
+      if (isEditCartMode) {
+        const targetIdx =
+          editingCartItemRef.current?.cartItemId
+            ? cart.findIndex((it: any) => it.cartItemId === editingCartItemRef.current?.cartItemId)
+            : -1;
+        const fallbackIdx =
+          targetIdx >= 0
+            ? targetIdx
+            : editingCartItemRef.current?.index !== undefined
+            ? editingCartItemRef.current.index
+            : -1;
+        if (fallbackIdx >= 0 && fallbackIdx < cart.length) {
+          cart[fallbackIdx] = item;
+        } else {
+          cart.push(item);
+        }
+        localStorage.setItem('pb2_cart', JSON.stringify(cart));
+        sessionStorage.setItem('pb2_active_cart', JSON.stringify(item));
+        window.dispatchEvent(new Event('cart-updated'));
+        router.push('/cart');
+        return;
       }
+
+      cart.push(item);
       localStorage.setItem('pb2_cart', JSON.stringify(cart));
       sessionStorage.setItem('pb2_active_cart', JSON.stringify(item));
       window.dispatchEvent(new Event('cart-updated'));
@@ -1743,6 +1955,8 @@ function detectIsDesignServiceSelected(
                       ? 'Rule Conflict'
                       : !isVariantAllocationValid
                       ? `Allocate (${totalVariantAllocated}/${selectedQuantity})`
+                      : isEditCartMode
+                      ? 'Update Cart'
                       : 'Add to Cart'}
                   </span>
                 </button>
@@ -3144,46 +3358,14 @@ function detectIsDesignServiceSelected(
                   )}
                 </div>
               ) : (
-                /* ONLY FIXED QUANTITY CARDS GRID */
+                /* QUANTITY TIER DROPDOWN */
                 <div className="space-y-3">
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                    {quantityTiers.map((tier, idx) => {
-                      const isSelected = tier.isRange
-                        ? selectedQuantity >= tier.minQty && selectedQuantity <= tier.maxQty
-                        : selectedQuantity === tier.quantity;
-
-                      return (
-                        <button
-                          key={`qty-tier-${tier.minQty}-${tier.maxQty}-${idx}`}
-                          type="button"
-                          onClick={() => {
-                            setSelectedQuantity(tier.quantity);
-                          }}
-                          className={`relative py-3.5 px-3 rounded-xl border text-center transition-all cursor-pointer ${
-                            isSelected
-                              ? 'border-neutral-900 bg-amber-50/20 shadow-xs'
-                              : 'border-slate-200 bg-white hover:border-slate-300'
-                          }`}
-                        >
-                          {isSelected && (
-                            <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#FFED00] text-black flex items-center justify-center">
-                              <RiCheckLine className="w-3 h-3 stroke-[2.5]" />
-                            </div>
-                          )}
-
-                          {tier.isRange && (
-                            <span className="inline-block px-1.5 py-0.2 mb-1 rounded text-[8px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
-                              Bulk Range
-                            </span>
-                          )}
-
-                          <span className="text-sm font-bold text-slate-900 block font-mono">
-                            {tier.isRange ? `${tier.minQty}–${tier.maxQty} units` : `${tier.quantity} units`}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <QuantityTierDropdown
+                    tiers={quantityTierDropdownOptions}
+                    selectedQuantity={selectedQuantity}
+                    onSelectQuantity={setSelectedQuantity}
+                    excludesGst={true}
+                  />
 
                   {activeMatchedTier?.isRange && (
                     <div className="p-2.5 bg-amber-50/90 border border-amber-300 rounded-xl flex items-center justify-between text-xs text-amber-950">
@@ -3608,6 +3790,8 @@ function detectIsDesignServiceSelected(
                 ? 'Conflict'
                 : !isVariantAllocationValid
                 ? 'Allocate'
+                : isEditCartMode
+                ? 'Update Cart'
                 : 'Add to Cart'}
             </span>
           </button>

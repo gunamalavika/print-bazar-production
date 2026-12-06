@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -70,5 +70,9 @@ export default function ProductDetailPage() {
   }
 
   // Authoritative Dynamic Product Detail View for ALL catalog products
-  return <DynamicProductView product={product} />;
+  return (
+    <Suspense fallback={null}>
+      <DynamicProductView product={product} />
+    </Suspense>
+  );
 }

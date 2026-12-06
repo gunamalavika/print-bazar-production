@@ -21,12 +21,14 @@ import {
   ProductAdditionalPricingTier,
   NavMainMenuConfig,
   ProductNavAssignmentDto,
+  ProductHowToOrderConfig,
 } from '@/lib/api';
 import { StudioTabBasics } from './studio/StudioTabBasics';
 import { StudioTabOptions } from './studio/StudioTabOptions';
 import { StudioTabArtworkConditions } from './studio/StudioTabArtworkConditions';
 import { StudioTabRules } from './studio/StudioTabRules';
 import { StudioTabPricing, MatrixRowItem } from './studio/StudioTabPricing';
+import { StudioTabHowToOrder } from './studio/StudioTabHowToOrder';
 import { StudioTabNavigation } from './studio/StudioTabNavigation';
 import { StudioTabReview, StudioTab } from './studio/StudioTabReview';
 import { generateProductSku, getNextAvailableProductSku } from '@/lib/utils';
@@ -232,6 +234,21 @@ export function ProductSetupStudio({
     initialProduct?.additionalPricings || []
   );
 
+  // 7. HOW TO ORDER TAB CONFIGURATION
+  const [howToOrderConfig, setHowToOrderConfig] = useState<ProductHowToOrderConfig>(() => ({
+    enabled: initialProduct?.howToOrderConfig?.enabled ?? true,
+    videoPlatform: initialProduct?.howToOrderConfig?.videoPlatform || 'YOUTUBE',
+    videoUrl: initialProduct?.howToOrderConfig?.videoUrl || '',
+    thumbnailUrl: initialProduct?.howToOrderConfig?.thumbnailUrl || null,
+    heading: initialProduct?.howToOrderConfig?.heading || '',
+    description: initialProduct?.howToOrderConfig?.description || '',
+    ctaEnabled: initialProduct?.howToOrderConfig?.ctaEnabled ?? true,
+    ctaText: initialProduct?.howToOrderConfig?.ctaText || '',
+    ctaUrl: initialProduct?.howToOrderConfig?.ctaUrl || '',
+    ctaIcon: initialProduct?.howToOrderConfig?.ctaIcon || 'NONE',
+    ctaTarget: initialProduct?.howToOrderConfig?.ctaTarget || '_self',
+  }));
+
   // 7. NAVIGATION & MEGA MENU ASSIGNMENT
   const [navMenus, setNavMenus] = useState<NavMainMenuConfig[]>([]);
   const [navEnabled, setNavEnabled] = useState<boolean>(true);
@@ -411,6 +428,7 @@ export function ProductSetupStudio({
       // Personalization Template
       personalizationTemplateId: personalizationTemplateId || null,
       personalizationConfig: personalizationConfig || null,
+      howToOrderConfig,
     };
 
     try {
@@ -483,8 +501,9 @@ export function ProductSetupStudio({
     { id: 'RULES', shortLabel: '3. Rules', label: '3. Option Dependencies & Rules', number: 3 },
     { id: 'ARTWORK', shortLabel: '4. Artwork', label: '4. Artwork Upload & Design Matrix', number: 4 },
     { id: 'PRICING', shortLabel: '5. Pricing', label: '5. Pricing Matrix', number: 5 },
-    { id: 'NAVIGATION', shortLabel: '6. Navigation', label: '6. Navigation & Mega Menu', number: 6 },
-    { id: 'REVIEW', shortLabel: '7. Review', label: '7. Review & Publish', number: 7 },
+    { id: 'HOW_TO_ORDER', shortLabel: '6. Product Content', label: '6. Product Content', number: 6 },
+    { id: 'NAVIGATION', shortLabel: '7. Navigation', label: '7. Navigation & Mega Menu', number: 7 },
+    { id: 'REVIEW', shortLabel: '8. Review', label: '8. Review & Publish', number: 8 },
   ];
 
   return (
@@ -779,6 +798,18 @@ export function ProductSetupStudio({
             bulkTierWeights={bulkTierWeights}
             setBulkTierWeights={setBulkTierWeights}
             onNavigateToTab={setActiveTab}
+            onChange={markDirty}
+          />
+        )}
+
+        {activeTab === 'HOW_TO_ORDER' && (
+          <StudioTabHowToOrder
+            description={description}
+            setDescription={setDescription}
+            designGuidelines={designGuidelines}
+            setDesignGuidelines={setDesignGuidelines}
+            config={howToOrderConfig}
+            setConfig={setHowToOrderConfig}
             onChange={markDirty}
           />
         )}

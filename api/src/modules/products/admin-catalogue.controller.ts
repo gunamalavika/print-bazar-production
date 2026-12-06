@@ -20,6 +20,7 @@ import * as fs from 'fs';
 import { AdminCatalogueService } from './admin-catalogue.service';
 import { ProductsService, SiteSettingsDto } from './products.service';
 import { NavigationService, NavigationConfigPayload, ProductNavAssignmentDto } from './navigation.service';
+import { WatchAndBuyService, WatchAndBuyUpsertDto } from './watch-and-buy.service';
 import { JwtAuthGuard, RolesGuard } from '../../common/guards/auth.guard';
 import { Roles, CurrentUser } from '../../common/decorators/auth.decorator';
 import { UserRole, JwtPayload } from '../../common/types/roles';
@@ -85,6 +86,7 @@ export class AdminCatalogueController {
     private readonly productsService: ProductsService,
     private readonly storageService: SupabaseStorageService,
     private readonly navigationService: NavigationService,
+    private readonly watchAndBuyService: WatchAndBuyService,
   ) {}
 
   // ==========================================
@@ -132,6 +134,52 @@ export class AdminCatalogueController {
     @Body() dto: { enabledInNavigation: boolean; assignments: ProductNavAssignmentDto[] },
   ) {
     return this.navigationService.saveProductNavigationAssignments(productId, dto);
+  }
+
+  // ==========================================
+  // WATCH & BUY VIDEO SHOWCASE MANAGEMENT
+  // ==========================================
+
+  @Get('watch-and-buy')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async getAdminWatchAndBuy() {
+    return this.watchAndBuyService.getAdminWatchAndBuy();
+  }
+
+  @Get('watch-and-buy/products')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async searchWatchAndBuyProducts(
+    @Query('search') search?: string,
+    @Query('categoryId') categoryId?: string,
+  ) {
+    return this.watchAndBuyService.searchProductsForLinking(search, categoryId);
+  }
+
+  @Post('watch-and-buy')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async createWatchAndBuyVideo(@Body() dto: WatchAndBuyUpsertDto) {
+    return this.watchAndBuyService.createVideo(dto);
+  }
+
+  @Patch('watch-and-buy/reorder')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async reorderWatchAndBuyVideos(@Body() dto: { orderedIds: string[] }) {
+    return this.watchAndBuyService.reorderVideos(dto.orderedIds);
+  }
+
+  @Put('watch-and-buy/:id')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async updateWatchAndBuyVideo(
+    @Param('id') id: string,
+    @Body() dto: WatchAndBuyUpsertDto,
+  ) {
+    return this.watchAndBuyService.updateVideo(id, dto);
+  }
+
+  @Delete('watch-and-buy/:id')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async deleteWatchAndBuyVideo(@Param('id') id: string) {
+    return this.watchAndBuyService.deleteVideo(id);
   }
 
   // ==========================================

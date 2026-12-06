@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { api, DynamicProduct } from '@/lib/api';
+import { resolveProductCardPricing } from '@/lib/product-pricing';
 import { useWishlist } from '@/lib/wishlist';
 import { ProductCard } from '@/components/ui';
 
@@ -178,11 +179,7 @@ export default function WishlistPage() {
           matchedDynamic.images?.find((img) => img.isPrimary)?.url ||
           matchedDynamic.images?.[0]?.url ||
           null;
-        const price = Number(matchedDynamic.basePrice) || 0;
-        const genuineOriginal =
-          (matchedDynamic as any).originalPrice ||
-          (matchedDynamic as any).compareAtPrice ||
-          undefined;
+        const pricing = resolveProductCardPricing(matchedDynamic);
 
         items.push({
           wishlistKey: key,
@@ -191,15 +188,15 @@ export default function WishlistPage() {
           name: matchedDynamic.name,
           description:
             matchedDynamic.description || 'High-definition industrial printing specifications.',
-          price,
-          originalPrice: genuineOriginal,
+          price: pricing.sellingPrice,
+          originalPrice: pricing.originalPrice,
           href: `/products/${matchedDynamic.slug}`,
           image: primaryImage || '',
           fallbackImage: '',
           sku: matchedDynamic.sku || 'PRD-PRINT',
           categoryName: matchedDynamic.category?.name || 'Commercial Print',
           tag: matchedDynamic.tags?.[0] || undefined,
-          minQuantity: matchedDynamic.minQuantity || 1,
+          minQuantity: pricing.minQuantity,
         });
       } else {
         // Resilient Synthetic Fallback ensures saved items are NEVER invisible

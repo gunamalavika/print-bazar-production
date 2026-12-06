@@ -48,6 +48,7 @@ export function ProductCard({
   price,
   originalPrice,
   discountPercent,
+  minQuantity,
   href,
   image,
   categoryName,
@@ -71,11 +72,23 @@ export function ProductCard({
 
   const formatPrice = (val?: string | number) => {
     const num = parseNumeric(val);
-    return num.toLocaleString('en-IN');
+    if (!Number.isFinite(num)) return '0.00';
+    return num.toLocaleString('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
   };
 
   const sellingNum = parseNumeric(price);
   const originalNum = parseNumeric(originalPrice);
+  const effectiveQty =
+    typeof minQuantity === 'number' && Number.isFinite(minQuantity) && minQuantity >= 1
+      ? Math.floor(minQuantity)
+      : 1;
+  const perUnitNum =
+    sellingNum > 0 && effectiveQty > 0 && Number.isFinite(sellingNum / effectiveQty)
+      ? Math.round((sellingNum / effectiveQty) * 100) / 100
+      : 0;
   const hasGenuineDiscount = originalNum > sellingNum && sellingNum > 0;
   const computedDiscountPct = hasGenuineDiscount
     ? Math.round(((originalNum - sellingNum) / originalNum) * 100)
@@ -153,23 +166,32 @@ export function ProductCard({
             {displaySubtitle}
           </p>
 
-          {/* Price & Discount Badge Row */}
-          <div className="mt-1.5 flex items-center justify-between gap-2 min-h-[1.6rem]">
-            <div className="flex items-baseline gap-1.5 min-w-0">
-              <span className="font-bold text-neutral-950 text-[15px] sm:text-[17px] font-sans">
-                ₹{formatPrice(price)}
-              </span>
-              {hasGenuineDiscount && (
-                <span className="text-xs sm:text-[13px] text-neutral-400 line-through font-normal font-sans">
-                  ₹{formatPrice(originalPrice)}
+          {/* Starting Price, Discount Badge & Calculated Per-Unit Price */}
+          <div className="mt-1.5 space-y-0.5">
+            <div className="flex items-center justify-between gap-2 min-h-[1.5rem]">
+              <div className="flex items-baseline gap-1.5 min-w-0 flex-wrap">
+                <span className="font-bold text-neutral-950 text-[14px] sm:text-[16px] font-sans whitespace-nowrap">
+                  From ₹{formatPrice(sellingNum)}
+                </span>
+                {hasGenuineDiscount && (
+                  <span className="text-[11px] sm:text-xs text-neutral-400 line-through font-normal font-sans whitespace-nowrap">
+                    ₹{formatPrice(originalNum)}
+                  </span>
+                )}
+              </div>
+
+              {computedDiscountPct > 0 && (
+                <span className="shrink-0 bg-[#FFED00] text-neutral-950 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full tracking-tight font-sans">
+                  {computedDiscountPct}% OFF
                 </span>
               )}
             </div>
 
-            {computedDiscountPct > 0 && (
-              <span className="shrink-0 bg-[#FFED00] text-neutral-950 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full tracking-tight font-sans">
-                {computedDiscountPct}% OFF
-              </span>
+            {perUnitNum > 0 && (
+              <p className="text-left text-[11px] sm:text-xs text-neutral-500 font-medium leading-tight truncate font-sans">
+                ₹{formatPrice(perUnitNum)} each / {effectiveQty.toLocaleString('en-IN')}{' '}
+                {effectiveQty === 1 ? 'unit' : 'units'}
+              </p>
             )}
           </div>
         </div>

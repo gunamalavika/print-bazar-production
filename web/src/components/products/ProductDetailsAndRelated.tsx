@@ -10,8 +10,21 @@ import {
   RiCheckDoubleLine,
   RiPrinterLine,
 } from 'react-icons/ri';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { DynamicProduct, api } from '@/lib/api';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Play,
+  ExternalLink,
+  MessageCircle,
+  Phone,
+  ArrowRight,
+  ShoppingCart,
+  Youtube,
+  Instagram,
+  PlayCircle,
+} from 'lucide-react';
+import { DynamicProduct, HowToOrderCtaIcon, api, resolveImageUrl } from '@/lib/api';
+import { resolveProductCardPricing } from '@/lib/product-pricing';
 import { ProductCard } from '@/components/ui/ProductCard';
 
 interface ProductDetailsAndRelatedProps {
@@ -65,7 +78,23 @@ const GUIDELINE_POINTS = [
 ];
 
 export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedProps) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'guidelines'>('overview');
+  const howToOrder = product.howToOrderConfig || null;
+  const hasHtoVideo = Boolean(howToOrder?.videoUrl && howToOrder.videoUrl.trim());
+  const hasHtoHeading = Boolean(howToOrder?.heading && howToOrder.heading.trim());
+  const hasHtoDescription = Boolean(howToOrder?.description && howToOrder.description.trim());
+  const hasHtoCta = Boolean(
+    howToOrder?.ctaEnabled &&
+      howToOrder?.ctaText &&
+      howToOrder.ctaText.trim() &&
+      howToOrder?.ctaUrl &&
+      howToOrder.ctaUrl.trim(),
+  );
+  const showHowToOrderTab = Boolean(
+    howToOrder?.enabled && (hasHtoVideo || hasHtoHeading || hasHtoDescription || hasHtoCta),
+  );
+
+  const [activeTab, setActiveTab] = useState<'how-to-order' | 'overview' | 'guidelines'>('overview');
+  const [isHtoVideoPlaying, setIsHtoVideoPlaying] = useState(false);
   const [copied, setCopied] = useState(false);
   const [allProducts, setAllProducts] = useState<DynamicProduct[]>([]);
   const [isLoadingRelated, setIsLoadingRelated] = useState(true);
@@ -150,6 +179,61 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const renderCtaIcon = (icon?: HowToOrderCtaIcon) => {
+    switch (icon) {
+      case 'WHATSAPP':
+      case 'CHAT':
+        return <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      case 'PHONE':
+        return <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      case 'ARROW':
+        return <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      case 'CART':
+        return <ShoppingCart className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      default:
+        return null;
+    }
+  };
+
+  const renderSafeDescription = (raw: string) => {
+    // Strip any raw HTML tags cleanly and split into paragraphs & bullet items
+    const cleaned = raw.replace(/<[^>]*>/g, '').trim();
+    const lines = cleaned.split(/\r?\n/);
+    const blocks: Array<{ type: 'p'; text: string } | { type: 'ul'; items: string[] }> = [];
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      if (/^[-*•]\s+/.test(trimmed)) {
+        const itemText = trimmed.replace(/^[-*•]\s+/, '');
+        const last = blocks[blocks.length - 1];
+        if (last && last.type === 'ul') {
+          last.items.push(itemText);
+        } else {
+          blocks.push({ type: 'ul', items: [itemText] });
+        }
+      } else {
+        blocks.push({ type: 'p', text: trimmed });
+      }
+    }
+
+    return (
+      <div className="space-y-2.5 text-xs sm:text-sm text-neutral-700 leading-relaxed font-sans">
+        {blocks.map((block, bIdx) =>
+          block.type === 'ul' ? (
+            <ul key={bIdx} className="list-disc pl-5 space-y-1">
+              {block.items.map((item, iIdx) => (
+                <li key={iIdx}>{item}</li>
+              ))}
+            </ul>
+          ) : (
+            <p key={bIdx}>{block.text}</p>
+          ),
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="w-full bg-white mt-8 sm:mt-10">
       {/* ======================================================== */}
@@ -157,11 +241,17 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
       {/* ======================================================== */}
       <section className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8 py-6 sm:py-8 border-t border-slate-200">
         {/* Tab Navigation Pill Bar */}
-        <div className="flex items-center gap-1.5 sm:gap-2 border-b border-slate-200 pb-px overflow-x-auto no-scrollbar">
+        <div
+          role="tablist"
+          aria-label="Product Information Tabs"
+          className="flex items-center gap-1.5 sm:gap-2 border-b border-slate-200 pb-px overflow-x-auto no-scrollbar"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'overview'}
             onClick={() => setActiveTab('overview')}
-            className={`flex items-center gap-1.5 sm:gap-2 py-2.5 sm:py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b transition-all whitespace-nowrap cursor-pointer rounded-t-[8px] ${
+            className={`flex items-center gap-1.5 sm:gap-2 py-2.5 sm:py-3 px-3 sm:px-4 min-h-[44px] text-xs sm:text-sm font-bold border-b transition-all whitespace-nowrap cursor-pointer rounded-t-[8px] ${
               activeTab === 'overview'
                 ? 'border-black text-black bg-slate-50'
                 : 'border-transparent text-slate-500 hover:text-slate-900 hover:bg-slate-50/50'
@@ -173,8 +263,10 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'guidelines'}
             onClick={() => setActiveTab('guidelines')}
-            className={`flex items-center gap-1.5 sm:gap-2 py-2.5 sm:py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b transition-all whitespace-nowrap cursor-pointer rounded-t-[8px] ${
+            className={`flex items-center gap-1.5 sm:gap-2 py-2.5 sm:py-3 px-3 sm:px-4 min-h-[44px] text-xs sm:text-sm font-bold border-b transition-all whitespace-nowrap cursor-pointer rounded-t-[8px] ${
               activeTab === 'guidelines'
                 ? 'border-black text-black bg-slate-50'
                 : 'border-transparent text-slate-500 hover:text-slate-900 hover:bg-slate-50/50'
@@ -183,10 +275,166 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
             <RiFileTextLine className="w-4 h-4" />
             <span>Design Guidelines</span>
           </button>
+
+          {showHowToOrderTab && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'how-to-order'}
+              onClick={() => setActiveTab('how-to-order')}
+              className={`flex items-center gap-1.5 sm:gap-2 py-2.5 sm:py-3 px-3 sm:px-4 min-h-[44px] text-xs sm:text-sm font-bold border-b transition-all whitespace-nowrap cursor-pointer rounded-t-[8px] ${
+                activeTab === 'how-to-order'
+                  ? 'border-black text-black bg-slate-50'
+                  : 'border-transparent text-slate-500 hover:text-slate-900 hover:bg-slate-50/50'
+              }`}
+            >
+              <PlayCircle className="w-4 h-4" />
+              <span>How to Order</span>
+            </button>
+          )}
         </div>
 
         {/* Tab Content Panels */}
         <div className="pt-5 sm:pt-6">
+          {/* TAB 3 (Last): HOW TO ORDER (Product-Specific) */}
+          {activeTab === 'how-to-order' && showHowToOrderTab && howToOrder && (
+            <div
+              role="tabpanel"
+              aria-label="How to Order"
+              className={
+                hasHtoVideo
+                  ? 'flex flex-col md:flex-row md:items-center gap-6 lg:gap-10'
+                  : 'max-w-3xl'
+              }
+            >
+              {/* Left Column — Left-Aligned Instructional Video */}
+              {hasHtoVideo && (
+                <div
+                  className={`w-full shrink-0 ${
+                    howToOrder.isVerticalVideo
+                      ? 'md:w-[270px] lg:w-[290px]'
+                      : 'md:w-[440px] lg:w-[500px]'
+                  }`}
+                >
+                  <div
+                    className={`relative w-full bg-neutral-950 rounded-xl overflow-hidden shadow-sm border border-neutral-200/80 ${
+                      howToOrder.isVerticalVideo ? 'aspect-[9/16]' : 'aspect-video'
+                    }`}
+                  >
+                    {isHtoVideoPlaying && howToOrder.embedUrl ? (
+                      <iframe
+                        src={howToOrder.embedUrl}
+                        title={howToOrder.heading || `${product.name} - How to Order`}
+                        className="w-full h-full border-0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowFullScreen
+                      />
+                    ) : (
+                      <>
+                        {howToOrder.thumbnailUrl ? (
+                          <img
+                            src={resolveImageUrl(howToOrder.thumbnailUrl)}
+                            alt={howToOrder.heading || `${product.name} instructional video`}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center bg-neutral-900 text-white/80 p-6 text-center">
+                            {howToOrder.videoPlatform === 'INSTAGRAM' ? (
+                              <Instagram className="w-10 h-10 mb-2 text-[#FFED00]" />
+                            ) : (
+                              <Youtube className="w-10 h-10 mb-2 text-[#FFED00]" />
+                            )}
+                            <span className="text-xs sm:text-sm font-medium">
+                              {howToOrder.heading || 'Watch Instructional Video'}
+                            </span>
+                          </div>
+                        )}
+
+                        <div
+                          className="absolute inset-0 bg-black/20 pointer-events-none"
+                          aria-hidden="true"
+                        />
+
+                        {howToOrder.embedUrl ? (
+                          <button
+                            type="button"
+                            onClick={() => setIsHtoVideoPlaying(true)}
+                            aria-label={`Play instructional video: ${howToOrder.heading || product.name}`}
+                            className="absolute inset-0 w-full h-full flex items-center justify-center cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FFED00]"
+                          >
+                            <span className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/95 text-black flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-[#FFED00] transition-all duration-150">
+                              <Play className="w-6 h-6 fill-current ml-0.5" />
+                            </span>
+                          </button>
+                        ) : (
+                          <a
+                            href={howToOrder.videoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Watch on ${howToOrder.videoPlatform === 'INSTAGRAM' ? 'Instagram' : 'YouTube'}`}
+                            className="absolute inset-0 w-full h-full flex items-center justify-center group"
+                          >
+                            <span className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/95 text-black flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-[#FFED00] transition-all duration-150">
+                              <Play className="w-6 h-6 fill-current ml-0.5" />
+                            </span>
+                          </a>
+                        )}
+                      </>
+                    )}
+                  </div>
+
+                  {/* External Playback Fallback Link */}
+                  {howToOrder.videoUrl && (
+                    <div className="mt-2 flex justify-end">
+                      <a
+                        href={howToOrder.videoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-500 hover:text-black transition-colors"
+                      >
+                        <span>
+                          Watch on {howToOrder.videoPlatform === 'INSTAGRAM' ? 'Instagram' : 'YouTube'}
+                        </span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Right Column — Heading, Description & CTA */}
+              {(hasHtoHeading || hasHtoDescription || hasHtoCta) && (
+                <div className="flex-1 min-w-0 space-y-4 text-left">
+                  {hasHtoHeading && (
+                    <h3 className="text-xl sm:text-2xl lg:text-[26px] font-bold text-neutral-950 tracking-tight leading-snug font-sans">
+                      {howToOrder.heading}
+                    </h3>
+                  )}
+
+                  {hasHtoDescription &&
+                    howToOrder.description &&
+                    renderSafeDescription(howToOrder.description)}
+
+                  {hasHtoCta && howToOrder.ctaUrl && (
+                    <div className="pt-1">
+                      <a
+                        href={howToOrder.ctaUrl}
+                        target={howToOrder.ctaTarget === '_blank' ? '_blank' : undefined}
+                        rel={howToOrder.ctaTarget === '_blank' ? 'noopener noreferrer' : undefined}
+                        className="inline-flex items-center justify-center gap-2 w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-xs sm:text-sm shadow-2xs transition-colors"
+                      >
+                        {renderCtaIcon(howToOrder.ctaIcon)}
+                        <span>{howToOrder.ctaText}</span>
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
@@ -401,6 +649,8 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                     (item as any).image ||
                     null;
 
+                  const pricing = resolveProductCardPricing(item);
+
                   return (
                     <div
                       key={item.id || idx}
@@ -415,9 +665,10 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                             : item.defaultSize || item.description || item.category?.name
                         }
                         categoryName={item.category?.name}
-                        price={Number(item.basePrice) || 0}
-                        originalPrice={(item as any).originalPrice || (item as any).compareAtPrice || undefined}
-                        minQuantity={item.minQuantity || 1}
+                        price={pricing.sellingPrice}
+                        originalPrice={pricing.originalPrice}
+                        discountPercent={pricing.discountPercent}
+                        minQuantity={pricing.minQuantity}
                         quantityStep={item.quantityStep}
                         maxQuantity={item.maxQuantity}
                         href={`/products/${item.slug}`}

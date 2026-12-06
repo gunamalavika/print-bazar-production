@@ -4,6 +4,7 @@ import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { api, DynamicProduct, ProductCategoryItem } from '@/lib/api';
+import { resolveProductCardPricing } from '@/lib/product-pricing';
 import { useSiteSettings } from '@/lib/site-settings';
 import { ProductCard } from '@/components/ui';
 
@@ -15,6 +16,7 @@ export interface DisplayProduct {
   categoryName?: string;
   price: number | string;
   originalPrice?: number | string;
+  discountPercent?: number;
   minQuantity: number;
   quantityStep?: number | null;
   maxQuantity?: number;
@@ -138,6 +140,7 @@ function CategoryCarouselSection({ category }: { category: CategoryRowData }) {
                   categoryName={product.categoryName}
                   price={product.price}
                   originalPrice={product.originalPrice}
+                  discountPercent={product.discountPercent}
                   minQuantity={product.minQuantity}
                   quantityStep={product.quantityStep}
                   maxQuantity={product.maxQuantity}
@@ -252,15 +255,18 @@ export function CategoryProductSections() {
               ? p.keyPoints.slice(0, 2).join(' • ')
               : p.defaultSize || p.description || cat.name;
 
+          const pricing = resolveProductCardPricing(p);
+
           return {
             id: p.id,
             name: p.name,
             slug: p.slug,
             subtitle: specSubtitle,
             categoryName: p.category?.name || cat.name,
-            price: Number(p.basePrice) || 0,
-            originalPrice: (p as any).originalPrice || (p as any).compareAtPrice || undefined,
-            minQuantity: p.minQuantity || 1,
+            price: pricing.sellingPrice,
+            originalPrice: pricing.originalPrice,
+            discountPercent: pricing.discountPercent,
+            minQuantity: pricing.minQuantity,
             quantityStep: p.quantityStep,
             maxQuantity: p.maxQuantity,
             image: primaryImage,

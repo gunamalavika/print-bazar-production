@@ -5,6 +5,7 @@ import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { CategoryProductSections } from '@/components/home/CategoryProductSections';
 import { CustomerReviews } from '@/components/home/CustomerReviews';
 import { OurClientsSection } from '@/components/home/OurClientsSection';
+import { WatchAndBuySection } from '@/components/home/WatchAndBuySection';
 import { FAQSection } from '@/components/home/FAQSection';
 import { api } from '@/lib/api';
 import { DEFAULT_SITE_SETTINGS, SiteSettings } from '@/lib/site-settings';
@@ -49,14 +50,10 @@ export default async function HomePage() {
       <HeroSection initialSettings={initialSettings} />
 
       {/* 2. Service Highlights Bar, Search & Filter Bar, and Shop by Category */}
-      <div className="border-b border-neutral-200/70">
+      <div>
         <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-5 sm:pt-8 pb-2 flex flex-col gap-4 sm:gap-6">
-          <div className="order-2 md:order-1">
-            <TrustFeaturesBar />
-          </div>
-          <div className="order-1 md:order-2">
-            <HomeSearchFilterBar />
-          </div>
+          <TrustFeaturesBar />
+          <HomeSearchFilterBar />
         </div>
 
         {/* 3. Shop by Category (8 cards in 1 row on desktop, 1 row horizontal scroll on mobile) */}
@@ -71,6 +68,9 @@ export default async function HomePage() {
 
       {/* 5b. Our Clients (Dual-Row Continuous Logo Marquee) */}
       <OurClientsSection initialSettings={initialSettings} />
+
+      {/* 5c. Watch & Buy (Vertical Video Showcase Carousel) */}
+      <WatchAndBuySection initialSettings={initialSettings} />
 
       {/* 6. Frequently Asked Questions (FAQ Section) */}
       <FAQSection />

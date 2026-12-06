@@ -509,9 +509,29 @@ export interface DynamicProduct {
   personalizationTemplateId?: string | null;
   personalizationTemplate?: PersonalizationTemplate | null;
   personalizationConfig?: any;
+  howToOrderConfig?: ProductHowToOrderConfig | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export type HowToOrderCtaIcon = 'NONE' | 'WHATSAPP' | 'PHONE' | 'ARROW' | 'CHAT' | 'CART';
+
+export interface ProductHowToOrderConfig {
+  enabled: boolean;
+  videoPlatform?: 'YOUTUBE' | 'INSTAGRAM';
+  videoUrl?: string;
+  embedUrl?: string | null;
+  isVerticalVideo?: boolean;
+  thumbnailUrl?: string | null;
+  useAutoThumbnail?: boolean;
+  heading?: string;
+  description?: string;
+  ctaEnabled?: boolean;
+  ctaText?: string;
+  ctaUrl?: string;
+  ctaIcon?: HowToOrderCtaIcon;
+  ctaTarget?: '_self' | '_blank';
 }
 
 export interface InventoryItemDto {
@@ -1789,6 +1809,44 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
+
+  // Watch & Buy Video Showcase
+  getPublicWatchAndBuy: () =>
+    fetchApi<{ enabled: boolean; heading: string; videos: PublicWatchAndBuyVideo[] }>(
+      '/products/watch-and-buy',
+    ),
+  adminGetWatchAndBuy: () =>
+    fetchApi<{ enabled: boolean; heading: string; videos: AdminWatchAndBuyVideo[] }>(
+      '/admin/watch-and-buy',
+    ),
+  adminSearchWatchAndBuyProducts: (search?: string, categoryId?: string) => {
+    const params = new URLSearchParams();
+    if (search) params.set('search', search);
+    if (categoryId) params.set('categoryId', categoryId);
+    const qs = params.toString();
+    return fetchApi<WatchAndBuyProductSummary[]>(
+      `/admin/watch-and-buy/products${qs ? `?${qs}` : ''}`,
+    );
+  },
+  adminCreateWatchAndBuyVideo: (data: WatchAndBuyUpsertPayload) =>
+    fetchApi<AdminWatchAndBuyVideo>('/admin/watch-and-buy', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  adminUpdateWatchAndBuyVideo: (id: string, data: WatchAndBuyUpsertPayload) =>
+    fetchApi<AdminWatchAndBuyVideo>(`/admin/watch-and-buy/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  adminDeleteWatchAndBuyVideo: (id: string) =>
+    fetchApi<{ success: boolean; id: string }>(`/admin/watch-and-buy/${id}`, {
+      method: 'DELETE',
+    }),
+  adminReorderWatchAndBuyVideos: (orderedIds: string[]) =>
+    fetchApi<{ success: boolean }>('/admin/watch-and-buy/reorder', {
+      method: 'PATCH',
+      body: JSON.stringify({ orderedIds }),
+    }),
 };
 
 // Types for Personalization System
@@ -1981,5 +2039,53 @@ export interface ProductNavigationResponse {
   productId: string;
   enabledInNavigation: boolean;
   assignments: ProductNavAssignmentDto[];
+}
+
+// Watch & Buy Types
+export type WatchAndBuyPlatform = 'YOUTUBE' | 'INSTAGRAM';
+
+export interface WatchAndBuyProductSummary {
+  id: string;
+  name: string;
+  slug: string;
+  sku?: string;
+  status?: string;
+  isActive?: boolean;
+  categoryId?: string;
+  categoryName?: string | null;
+  imageUrl?: string | null;
+  sellingPrice: number;
+  originalPrice?: number | null;
+  discountPercent?: number | null;
+  minQuantity?: number;
+}
+
+export interface PublicWatchAndBuyVideo {
+  id: string;
+  platform: WatchAndBuyPlatform;
+  videoUrl: string;
+  embedUrl?: string | null;
+  externalId?: string | null;
+  title?: string | null;
+  thumbnailUrl?: string | null;
+  displayOrder: number;
+  product?: WatchAndBuyProductSummary | null;
+}
+
+export interface AdminWatchAndBuyVideo extends PublicWatchAndBuyVideo {
+  productId?: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WatchAndBuyUpsertPayload {
+  platform?: WatchAndBuyPlatform;
+  videoUrl: string;
+  title?: string | null;
+  thumbnailUrl?: string | null;
+  productId?: string | null;
+  displayOrder?: number;
+  isActive?: boolean;
 }
 

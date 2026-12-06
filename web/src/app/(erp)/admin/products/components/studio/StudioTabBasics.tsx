@@ -639,56 +639,6 @@ export function StudioTabBasics({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mt-4 pt-4 border-t border-slate-100">
-          <div className="md:col-span-3">
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Product Description</label>
-            <textarea
-              rows={3}
-              value={description}
-              onChange={(e) => {
-                setDescription(e.target.value);
-                onChange?.();
-              }}
-              placeholder="Detailed commercial print specifications, finishes, and paper quality..."
-              className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-amber-500 shadow-2xs"
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-semibold text-slate-700">
-                Design Guidelines
-                <span className="text-slate-400 font-normal ml-1">(Bleed, resolution, safe area, color mode instructions for customer)</span>
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  const defaultTemplate = `1. Size: 3.7 x 2.2 in including bleed; final size 3.5 x 2 in.\n2. Safe Area: Keep key elements 5 mm inside the trim.\n3. Resolution: Use 300-500 DPI.\n4. Color: Design in CMYK.\n5. Fonts: Use 6-8 pt and convert text to outlines/curves.\n6. Review: Check all text, logos, QR codes, details, and alignment. Artwork will be printed exactly as submitted.`;
-                  setDesignGuidelines?.(defaultTemplate);
-                  onChange?.();
-                }}
-                className="text-[11px] font-semibold text-amber-600 hover:text-amber-700 flex items-center gap-1 cursor-pointer"
-              >
-                <RiSparklingFill className="w-3 h-3" />
-                <span>Fill Standard Guidelines</span>
-              </button>
-            </div>
-            <textarea
-              rows={4}
-              value={designGuidelines}
-              onChange={(e) => {
-                setDesignGuidelines?.(e.target.value);
-                onChange?.();
-              }}
-              placeholder={`1. Size: 3.7 x 2.2 in including bleed; final size 3.5 x 2 in.\n2. Safe Area: Keep key elements 5 mm inside the trim.\n3. Resolution: Use 300-500 DPI.\n4. Color: Design in CMYK.\n5. Fonts: Use 6-8 pt and convert text to outlines/curves.\n6. Review: Check all text, logos, QR codes, details, and alignment. Artwork will be printed exactly as submitted.`}
-              className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-amber-500 shadow-2xs leading-relaxed"
-            />
-            <p className="text-[11px] text-slate-400 mt-1">
-              Leave blank to use the standard default design guidelines on the storefront.
-            </p>
-          </div>
-        </div>
-
         {/* Key Points & Product Highlights */}
         <div className="mt-5 pt-5 border-t border-slate-100 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">

@@ -2,6 +2,7 @@ import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { ProductsService } from './products.service';
 import { NavigationService } from './navigation.service';
+import { WatchAndBuyService } from './watch-and-buy.service';
 
 @ApiTags('products')
 @Controller('products')
@@ -9,6 +10,7 @@ export class ProductsController {
   constructor(
     private readonly productsService: ProductsService,
     private readonly navigationService: NavigationService,
+    private readonly watchAndBuyService: WatchAndBuyService,
   ) {}
 
   @Get()
@@ -37,6 +39,12 @@ export class ProductsController {
   @ApiOperation({ summary: 'Get resolved public header navigation & mega menu tree' })
   async getPublicNavigation() {
     return this.navigationService.getPublicNavigation();
+  }
+
+  @Get('watch-and-buy')
+  @ApiOperation({ summary: 'Get active Watch & Buy video showcase items and linked products' })
+  async getPublicWatchAndBuy() {
+    return this.watchAndBuyService.getPublicWatchAndBuy();
   }
 
   @Get(':slug')
