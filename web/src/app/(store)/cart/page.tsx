@@ -17,6 +17,8 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  Pencil,
+  Check,
 } from 'lucide-react';
 import { api, DynamicProduct, resolveImageUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
@@ -331,6 +333,10 @@ export default function CartPage() {
   const [editingDesignIdx, setEditingDesignIdx] = useState<number | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
+  // Job Name inline editing state
+  const [editingJobNameIdx, setEditingJobNameIdx] = useState<number | null>(null);
+  const [jobNameDraft, setJobNameDraft] = useState<string>('');
+
   // Promo code state
   const [promoOpen, setPromoOpen] = useState(false);
   const [promoCode, setPromoCode] = useState('');
@@ -439,6 +445,32 @@ export default function CartPage() {
     next.splice(Math.min(lastRemoved.index, next.length), 0, lastRemoved.item);
     persistCart(next);
     setLastRemoved(null);
+  };
+
+  const handleSaveJobName = (idx: number) => {
+    const cleaned = jobNameDraft
+      .replace(/[<>]/g, '')
+      .trim()
+      .slice(0, 100);
+    const updated = [...cartItems];
+    updated[idx] = {
+      ...updated[idx],
+      jobName: cleaned.length > 0 ? cleaned : null,
+    };
+    persistCart(updated);
+    setEditingJobNameIdx(null);
+    setJobNameDraft('');
+  };
+
+  const handleRemoveJobName = (idx: number) => {
+    const updated = [...cartItems];
+    updated[idx] = {
+      ...updated[idx],
+      jobName: null,
+    };
+    persistCart(updated);
+    setEditingJobNameIdx(null);
+    setJobNameDraft('');
   };
 
   const handleQuantityChange = (idx: number, newQty: number) => {
@@ -614,7 +646,7 @@ export default function CartPage() {
             </div>
             <Link
               href="/products"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-sm transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-sm transition-colors"
             >
               <span>Browse All Products</span>
               <ArrowRight className="w-4 h-4" />
@@ -798,6 +830,90 @@ export default function CartPage() {
                               >
                                 {item.productName}
                               </Link>
+
+                              {/* Optional Customer Job Name (per cart item) */}
+                              <div className="mt-1.5">
+                                {editingJobNameIdx === idx ? (
+                                  <div className="flex flex-wrap items-center gap-1.5 max-w-md">
+                                    <input
+                                      type="text"
+                                      maxLength={100}
+                                      value={jobNameDraft}
+                                      onChange={(e) => setJobNameDraft(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                          e.preventDefault();
+                                          handleSaveJobName(idx);
+                                        } else if (e.key === 'Escape') {
+                                          setEditingJobNameIdx(null);
+                                          setJobNameDraft('');
+                                        }
+                                      }}
+                                      placeholder="e.g. The Vitalcare Medical"
+                                      autoFocus
+                                      className="flex-1 min-w-[170px] h-8 px-2.5 text-xs border border-neutral-300 rounded-lg focus:outline-none focus:border-black bg-white text-neutral-950"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSaveJobName(idx)}
+                                      className="h-8 px-2.5 rounded-lg bg-[#F4C41C] hover:bg-[#e5b716] text-black text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <Check className="w-3.5 h-3.5" />
+                                      Save
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingJobNameIdx(null);
+                                        setJobNameDraft('');
+                                      }}
+                                      className="h-8 px-2 rounded-lg border border-neutral-200 text-neutral-600 hover:text-black text-xs cursor-pointer"
+                                    >
+                                      Cancel
+                                    </button>
+                                    {item.jobName && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRemoveJobName(idx)}
+                                        className="h-8 px-2 text-xs text-red-600 hover:underline cursor-pointer"
+                                      >
+                                        Remove
+                                      </button>
+                                    )}
+                                  </div>
+                                ) : item.jobName ? (
+                                  <div className="flex items-center gap-1.5 flex-wrap text-xs sm:text-[13px] text-neutral-700">
+                                    <span className="text-neutral-500">Job Name:</span>
+                                    <span className="font-semibold text-neutral-950 break-words">
+                                      {item.jobName}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingJobNameIdx(idx);
+                                        setJobNameDraft(item.jobName || '');
+                                      }}
+                                      aria-label="Edit Job Name"
+                                      title="Edit Job Name"
+                                      className="p-1 text-neutral-500 hover:text-black rounded hover:bg-neutral-100 transition-colors cursor-pointer"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingJobNameIdx(idx);
+                                      setJobNameDraft('');
+                                    }}
+                                    className="inline-flex items-center gap-1 text-xs text-neutral-500 hover:text-black underline underline-offset-2 cursor-pointer"
+                                  >
+                                    <Pencil className="w-3 h-3" />
+                                    <span>Add Job Name (Optional)</span>
+                                  </button>
+                                )}
+                              </div>
                               {missingArtwork && (
                                 <button
                                   type="button"
@@ -1087,7 +1203,7 @@ export default function CartPage() {
                   type="button"
                   onClick={handleProceedToCheckout}
                   disabled={cartItems.length === 0 || hasMissingArtwork}
-                  className="w-full h-12 rounded-xl bg-[#FFED00] hover:bg-[#F2E100] disabled:bg-neutral-200 disabled:text-neutral-400 text-black font-bold text-sm sm:text-base transition-colors cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-2xs"
+                  className="w-full h-12 rounded-xl bg-[#F4C41C] hover:bg-[#E0B212] disabled:bg-neutral-200 disabled:text-neutral-400 text-black font-bold text-sm sm:text-base transition-colors cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-2xs"
                 >
                   <span>Checkout</span>
                 </button>
@@ -1159,7 +1275,7 @@ export default function CartPage() {
                           : null,
                       )
                     }
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-neutral-200 shadow flex items-center justify-center hover:bg-[#FFED00] cursor-pointer"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-neutral-200 shadow flex items-center justify-center hover:bg-[#F4C41C] cursor-pointer"
                     aria-label="Previous image"
                   >
                     <ChevronLeft className="w-4 h-4" />
@@ -1171,7 +1287,7 @@ export default function CartPage() {
                         prev ? { ...prev, index: (prev.index + 1) % prev.images.length } : null,
                       )
                     }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-neutral-200 shadow flex items-center justify-center hover:bg-[#FFED00] cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-neutral-200 shadow flex items-center justify-center hover:bg-[#F4C41C] cursor-pointer"
                     aria-label="Next image"
                   >
                     <ChevronRight className="w-4 h-4" />

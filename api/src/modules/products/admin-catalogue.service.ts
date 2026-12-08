@@ -36,7 +36,8 @@ import {
   ProductAdditionalPricingTierDto,
 } from './dto/catalogue.dto';
 import { Prisma } from '@prisma/client';
-import { SupabaseStorageService } from '../storage/supabase-storage.service';
+import { S3StorageService } from '../storage/s3-storage.service';
+import { safeUnlinkTempFile } from '../storage/multer-temp.config';
 
 @Injectable()
 export class AdminCatalogueService {
@@ -45,7 +46,7 @@ export class AdminCatalogueService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
-    private readonly storageService: SupabaseStorageService,
+    private readonly storageService: S3StorageService,
   ) {}
 
   // ==========================================
@@ -150,6 +151,10 @@ export class AdminCatalogueService {
       },
     });
 
+    if (dto.image !== undefined && current.image && dto.image !== current.image) {
+      await this.storageService.deleteIfManagedS3Reference(current.image);
+    }
+
     await this.auditService.log({
       actorId,
       action: 'CATEGORY_UPDATED',
@@ -175,6 +180,10 @@ export class AdminCatalogueService {
     }
 
     await this.prisma.productCategory.delete({ where: { id } });
+
+    if (category.image) {
+      await this.storageService.deleteIfManagedS3Reference(category.image);
+    }
 
     await this.auditService.log({
       actorId,
@@ -334,7 +343,11 @@ export class AdminCatalogueService {
       throw new NotFoundException(`Product with ID '${id}' not found`);
     }
 
-    return product;
+    return {
+      ...product,
+      designGuidelinesPdfUrl: (product as any).howToOrderConfig?.designGuidelinesPdfUrl ?? null,
+      designGuidelinesPdfName: (product as any).howToOrderConfig?.designGuidelinesPdfName ?? null,
+    };
   }
 
   async getNextProductSku(): Promise<{ sku: string }> {
@@ -363,6 +376,25 @@ export class AdminCatalogueService {
       attempts++;
     }
     return { sku: candidate };
+  }
+
+  private sanitizeDesignGuidelinesPdfUrl(rawUrl?: string | null): string | null {
+    if (!rawUrl || !rawUrl.trim()) return null;
+    const trimmed = rawUrl.trim();
+    if (/[<>]/.test(trimmed) || /javascript:/i.test(trimmed) || /data:/i.test(trimmed)) {
+      throw new BadRequestException('Invalid Design Guidelines PDF URL.');
+    }
+    if (
+      trimmed.startsWith('/api/v1/storage/public/') ||
+      trimmed.startsWith('/uploads/') ||
+      trimmed.startsWith('http://') ||
+      trimmed.startsWith('https://')
+    ) {
+      return trimmed;
+    }
+    throw new BadRequestException(
+      'Design Guidelines PDF URL must be an uploaded S3 media path or a valid HTTP/HTTPS URL.',
+    );
   }
 
   private sanitizeHowToOrderConfig(raw: any) {
@@ -565,7 +597,18 @@ export class AdminCatalogueService {
           variantDimensions: dto.variantDimensions || [],
           personalizationTemplateId: dto.personalizationTemplateId || null,
           personalizationConfig: (dto.personalizationConfig as any) || null,
-          howToOrderConfig: this.sanitizeHowToOrderConfig(dto.howToOrderConfig) as any,
+          howToOrderConfig: (() => {
+            const base = this.sanitizeHowToOrderConfig(dto.howToOrderConfig);
+            const pdfUrl = this.sanitizeDesignGuidelinesPdfUrl(dto.designGuidelinesPdfUrl);
+            const pdfName = dto.designGuidelinesPdfName?.trim() || null;
+            if (!base && !pdfUrl) return null;
+            return {
+              ...(base || { enabled: false }),
+              ...(pdfUrl !== null || dto.designGuidelinesPdfUrl !== undefined
+                ? { designGuidelinesPdfUrl: pdfUrl, designGuidelinesPdfName: pdfName }
+                : {}),
+            } as any;
+          })(),
           shippingChargeType: dto.shippingChargeType || 'DEFAULT',
           unitWeightGrams: dto.unitWeightGrams !== undefined ? dto.unitWeightGrams : 0,
           bulkTierWeights: dto.bulkTierWeights !== undefined ? (dto.bulkTierWeights as any) : [],
@@ -745,7 +788,27 @@ export class AdminCatalogueService {
         variantDimensions: dto.variantDimensions !== undefined ? dto.variantDimensions : current.variantDimensions,
         personalizationTemplateId: dto.personalizationTemplateId !== undefined ? (dto.personalizationTemplateId || null) : current.personalizationTemplateId,
         personalizationConfig: dto.personalizationConfig !== undefined ? (dto.personalizationConfig as any) : current.personalizationConfig,
-        howToOrderConfig: dto.howToOrderConfig !== undefined ? (this.sanitizeHowToOrderConfig(dto.howToOrderConfig) as any) : (current as any).howToOrderConfig,
+        howToOrderConfig: (() => {
+          const prevHto = ((current as any).howToOrderConfig || {}) as Record<string, any>;
+          const nextBase =
+            dto.howToOrderConfig !== undefined
+              ? this.sanitizeHowToOrderConfig(dto.howToOrderConfig)
+              : prevHto;
+          const nextPdfUrl =
+            dto.designGuidelinesPdfUrl !== undefined
+              ? this.sanitizeDesignGuidelinesPdfUrl(dto.designGuidelinesPdfUrl)
+              : prevHto.designGuidelinesPdfUrl ?? null;
+          const nextPdfName =
+            dto.designGuidelinesPdfName !== undefined
+              ? dto.designGuidelinesPdfName?.trim() || null
+              : prevHto.designGuidelinesPdfName ?? null;
+          if (!nextBase && !nextPdfUrl) return null;
+          return {
+            ...(nextBase || { enabled: false }),
+            designGuidelinesPdfUrl: nextPdfUrl,
+            designGuidelinesPdfName: nextPdfName,
+          } as any;
+        })(),
         referenceImageRequirement: dto.referenceImageRequirement as any,
         designServiceRequirement: dto.designServiceRequirement as any,
         designServicePrice: dto.designServicePrice,
@@ -2129,43 +2192,59 @@ export class AdminCatalogueService {
     metadata?: { altText?: string; caption?: string; isPrimary?: boolean },
     actorId?: string,
   ) {
-    const product = await this.getProductById(productId);
-    const uploadRes = await this.storageService.uploadFile(file, 'products');
+    let product: any;
+    try {
+      product = await this.getProductById(productId);
+    } catch (err) {
+      await safeUnlinkTempFile(file?.path);
+      throw err;
+    }
+
+    const uploadRes = await this.storageService.uploadFile(file, 'products', {
+      validationProfile: 'media',
+      maxFileSizeBytes: 100 * 1024 * 1024,
+    });
     const relativeUrl = uploadRes.fileUrl;
 
-    return this.prisma.$transaction(async (tx) => {
-      if (metadata?.isPrimary) {
-        await tx.productImage.updateMany({
-          where: { productId },
-          data: { isPrimary: false },
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        if (metadata?.isPrimary) {
+          await tx.productImage.updateMany({
+            where: { productId },
+            data: { isPrimary: false },
+          });
+        }
+
+        const count = await tx.productImage.count({ where: { productId } });
+        const isPrimary = metadata?.isPrimary || count === 0;
+
+        const image = await tx.productImage.create({
+          data: {
+            productId,
+            url: relativeUrl,
+            storageKey: uploadRes.storageKey,
+            altText: metadata?.altText || product.name,
+            caption: metadata?.caption,
+            sortOrder: count,
+            isPrimary,
+          },
         });
-      }
 
-      const count = await tx.productImage.count({ where: { productId } });
-      const isPrimary = metadata?.isPrimary || count === 0;
+        await this.auditService.log({
+          actorId,
+          action: 'PRODUCT_IMAGE_UPLOADED',
+          entity: 'ProductImage',
+          entityId: image.id,
+          newState: image,
+        });
 
-      const image = await tx.productImage.create({
-        data: {
-          productId,
-          url: relativeUrl,
-          storageKey: uploadRes.storageKey,
-          altText: metadata?.altText || product.name,
-          caption: metadata?.caption,
-          sortOrder: count,
-          isPrimary,
-        },
+        return image;
       });
-
-      await this.auditService.log({
-        actorId,
-        action: 'PRODUCT_IMAGE_UPLOADED',
-        entity: 'ProductImage',
-        entityId: image.id,
-        newState: image,
-      });
-
-      return image;
-    });
+    } catch (dbErr) {
+      // Maintain DB-to-S3 consistency: delete orphaned S3 object if DB write fails
+      await this.storageService.deleteIfManagedS3Reference(uploadRes.storageKey);
+      throw dbErr;
+    }
   }
 
   async addProductImage(productId: string, dto: CreateProductImageDto, actorId?: string) {
@@ -2241,6 +2320,20 @@ export class AdminCatalogueService {
     }
 
     await this.prisma.productImage.delete({ where: { id: imageId } });
+
+    // Remove the managed S3 object if no other ProductImage record references the same key
+    const s3Ref = image.storageKey || image.url;
+    const s3Key = this.storageService.extractS3Key(s3Ref);
+    if (s3Key) {
+      const remainingRefs = await this.prisma.productImage.count({
+        where: {
+          OR: [{ storageKey: s3Key }, { url: this.storageService.buildStableMediaUrl(s3Key) }],
+        },
+      });
+      if (remainingRefs === 0) {
+        await this.storageService.deleteIfManagedS3Reference(s3Key);
+      }
+    }
 
     if (image.isPrimary) {
       const nextImg = await this.prisma.productImage.findFirst({

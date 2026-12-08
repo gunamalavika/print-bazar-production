@@ -95,7 +95,7 @@ export function CategoryShowcase() {
             <span>View All</span>
             <span
               className="text-base font-bold leading-none transition-transform group-hover:translate-x-1"
-              style={{ color: '#EAB308' }}
+              style={{ color: '#F4C41C' }}
               aria-hidden="true"
             >
               →

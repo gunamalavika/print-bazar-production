@@ -9,7 +9,7 @@ export function renderMarqueeIcon(iconType: MarqueeIconType) {
     case 'truck':
       return (
         <svg
-          className="w-4 h-4 text-[#FFED00] shrink-0"
+          className="w-4 h-4 text-[#F4C41C] shrink-0"
           viewBox="0 0 24 24"
           fill="currentColor"
           aria-hidden="true"
@@ -27,7 +27,7 @@ export function renderMarqueeIcon(iconType: MarqueeIconType) {
         >
           <path
             d="M12 2L3.5 5.8v6.2c0 5.4 3.6 10.4 8.5 11.6 4.9-1.2 8.5-6.2 8.5-11.6V5.8L12 2z"
-            fill="#FFED00"
+            fill="#F4C41C"
           />
           <path
             d="m9 11.8 2.2 2.2 4.3-4.3"
@@ -41,15 +41,15 @@ export function renderMarqueeIcon(iconType: MarqueeIconType) {
     case 'clock':
       return (
         <svg
-          className="w-4 h-4 text-[#FFED00] shrink-0"
+          className="w-4 h-4 text-[#F4C41C] shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
         >
-          <circle cx="12" cy="12" r="9" stroke="#FFED00" strokeWidth="2.2" />
+          <circle cx="12" cy="12" r="9" stroke="#F4C41C" strokeWidth="2.2" />
           <path
             d="M12 7v5l3 2"
-            stroke="#FFED00"
+            stroke="#F4C41C"
             strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -57,13 +57,13 @@ export function renderMarqueeIcon(iconType: MarqueeIconType) {
         </svg>
       );
     case 'sparkles':
-      return <Sparkles className="w-4 h-4 text-[#FFED00] shrink-0" />;
+      return <Sparkles className="w-4 h-4 text-[#F4C41C] shrink-0" />;
     case 'tag':
-      return <Tag className="w-4 h-4 text-[#FFED00] shrink-0" />;
+      return <Tag className="w-4 h-4 text-[#F4C41C] shrink-0" />;
     case 'award':
-      return <Award className="w-4 h-4 text-[#FFED00] shrink-0" />;
+      return <Award className="w-4 h-4 text-[#F4C41C] shrink-0" />;
     default:
-      return <Sparkles className="w-4 h-4 text-[#FFED00] shrink-0" />;
+      return <Sparkles className="w-4 h-4 text-[#F4C41C] shrink-0" />;
   }
 }
 

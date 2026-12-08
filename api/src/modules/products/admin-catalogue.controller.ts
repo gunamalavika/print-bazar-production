@@ -14,9 +14,6 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import * as path from 'path';
-import * as fs from 'fs';
 import { AdminCatalogueService } from './admin-catalogue.service';
 import { ProductsService, SiteSettingsDto } from './products.service';
 import { NavigationService, NavigationConfigPayload, ProductNavAssignmentDto } from './navigation.service';
@@ -49,23 +46,10 @@ import {
   SaveProductAdditionalPricingDto,
 } from './dto/catalogue.dto';
 
-import { SupabaseStorageService } from '../storage/supabase-storage.service';
+import { S3StorageFolder, S3StorageService } from '../storage/s3-storage.service';
+import { createTempDiskMulterOptions } from '../storage/multer-temp.config';
 
-const productImageStorage = diskStorage({
-  destination: (_req, _file, cb) => {
-    const uploadPath = path.join(process.cwd(), 'uploads', 'products');
-    if (!fs.existsSync(uploadPath)) {
-      fs.mkdirSync(uploadPath, { recursive: true });
-    }
-    cb(null, uploadPath);
-  },
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    const baseName = path.basename(file.originalname, ext).replace(/[^a-zA-Z0-9_-]/g, '_');
-    const uniqueName = `${baseName}_${Date.now()}${ext}`;
-    cb(null, uniqueName);
-  },
-});
+const productMediaTempMulterOptions = createTempDiskMulterOptions('media', 100 * 1024 * 1024);
 
 @Controller('admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -84,7 +68,7 @@ export class AdminCatalogueController {
   constructor(
     private readonly catalogueService: AdminCatalogueService,
     private readonly productsService: ProductsService,
-    private readonly storageService: SupabaseStorageService,
+    private readonly storageService: S3StorageService,
     private readonly navigationService: NavigationService,
     private readonly watchAndBuyService: WatchAndBuyService,
   ) {}
@@ -563,12 +547,7 @@ export class AdminCatalogueController {
 
   @Post('catalogue/products/:productId/upload-image')
   @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
-  @UseInterceptors(
-    FileInterceptor('file', {
-      storage: productImageStorage,
-      limits: { fileSize: 100 * 1024 * 1024 },
-    }),
-  )
+  @UseInterceptors(FileInterceptor('file', productMediaTempMulterOptions))
   async uploadProductImage(
     @Param('productId') productId: string,
     @UploadedFile() file: Express.Multer.File,
@@ -591,22 +570,29 @@ export class AdminCatalogueController {
 
   @Post('catalogue/upload-media')
   @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
-  @UseInterceptors(
-    FileInterceptor('file', {
-      storage: productImageStorage,
-      limits: { fileSize: 100 * 1024 * 1024 },
-    }),
-  )
+  @UseInterceptors(FileInterceptor('file', productMediaTempMulterOptions))
   async uploadMedia(
     @UploadedFile() file: Express.Multer.File,
+    @Query('folder') queryFolder?: string,
+    @Body('folder') bodyFolder?: string,
   ) {
     if (!file) {
       throw new BadRequestException('No file provided');
     }
-    const uploadRes = await this.storageService.uploadFile(file, 'products');
+    const requestedFolder = (bodyFolder || queryFolder || 'products').trim();
+    const allowedMediaFolders: S3StorageFolder[] = ['products', 'categories', 'branding'];
+    const targetFolder: S3StorageFolder = allowedMediaFolders.includes(requestedFolder as S3StorageFolder)
+      ? (requestedFolder as S3StorageFolder)
+      : 'products';
+
+    const uploadRes = await this.storageService.uploadFile(file, targetFolder, {
+      validationProfile: 'media',
+      maxFileSizeBytes: 100 * 1024 * 1024,
+    });
     return {
       url: uploadRes.fileUrl,
-      filename: file.filename,
+      storageKey: uploadRes.storageKey,
+      filename: uploadRes.storageKey,
       originalName: file.originalname,
       size: file.size,
       mimetype: file.mimetype,

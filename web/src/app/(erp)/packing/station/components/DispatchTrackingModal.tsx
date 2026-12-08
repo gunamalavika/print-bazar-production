@@ -76,7 +76,7 @@ export function DispatchTrackingModal({
         {/* Modal Header */}
         <div className="p-3.5 sm:p-5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 bg-[#FFED00]/15 border border-[#FFED00]/30 rounded-xl text-[#FFED00] shrink-0">
+            <div className="p-2 sm:p-2.5 bg-[#F4C41C]/15 border border-[#F4C41C]/30 rounded-xl text-[#F4C41C] shrink-0">
               <RiTruckLine className="h-5 w-5" />
             </div>
             <div>
@@ -188,7 +188,7 @@ export function DispatchTrackingModal({
             <button
               type="submit"
               disabled={isSubmitting || !trackingNumber.trim()}
-              className="w-full sm:w-auto px-5 py-2.5 bg-[#FFED00] hover:bg-[#FDD835] disabled:bg-slate-200 disabled:text-slate-400 text-slate-950 font-black text-xs rounded-xl shadow-xs border border-[#E3A008]/50 transition active:scale-95 cursor-pointer flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-5 py-2.5 bg-[#F4C41C] hover:bg-[#E0B212] disabled:bg-slate-200 disabled:text-slate-400 text-slate-950 font-black text-xs rounded-xl shadow-xs border border-[#E0B212]/50 transition active:scale-95 cursor-pointer flex items-center justify-center gap-2"
             >
               <RiCheckboxCircleLine className="h-4 w-4" />
               <span>{isSubmitting ? 'Moving to Dispatch...' : 'Confirm & Move to Dispatch'}</span>

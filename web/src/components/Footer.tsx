@@ -75,7 +75,7 @@ export function Footer() {
     },
   ].filter((item) => Boolean(item.href));
 
-  // Centered yellow badge uses dark-on-light site logo so it stays crisp on #FFED00
+  // Centered yellow badge uses dark-on-light site logo so it stays crisp on #F4C41C
   const badgeLogoSrc = resolveSiteAssetUrl(
     settings.siteLogoUrl || '/brand-logo.png'
   );
@@ -84,12 +84,12 @@ export function Footer() {
   return (
     <footer className="w-full max-w-full overflow-x-clip font-sans pt-7 bg-transparent">
       {/* Main Footer Body (#181A19) */}
-      <div className="relative w-full bg-[#181A19] text-white border-t-2 border-[#FFED00] pt-10 sm:pt-12 pb-8 sm:pb-10">
+      <div className="relative w-full bg-[#181A19] text-white border-t-2 border-[#F4C41C] pt-10 sm:pt-12 pb-8 sm:pb-10">
         {/* Centered Floating Brand Logo Badge overlapping top border */}
         <div className="absolute -top-6 left-1/2 -translate-x-1/2 z-10">
           <Link
             href="/"
-            className="inline-flex items-center justify-center bg-[#FFED00] px-5 py-2.5 rounded-lg shadow-md border border-black/10 group"
+            className="inline-flex items-center justify-center bg-[#F4C41C] px-5 py-2.5 rounded-lg shadow-md border border-black/10 group"
             aria-label={`${settings.siteName || 'Print Bazzar'} Home`}
           >
             <img
@@ -105,7 +105,7 @@ export function Footer() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-8 pt-2">
             {columns.map((col) => (
               <div key={col.id} className="min-w-0">
-                <h4 className="text-sm font-bold text-[#FFED00] tracking-tight mb-4 flex items-center gap-2.5">
+                <h4 className="text-sm font-bold text-[#F4C41C] tracking-tight mb-4 flex items-center gap-2.5">
                   <span className="whitespace-nowrap">{col.title}</span>
                   <span className="h-[1px] w-6 bg-neutral-700 inline-block shrink-0" />
                 </h4>
@@ -126,7 +126,7 @@ export function Footer() {
 
             {/* Contact Us & Follow Us Column */}
             <div className="col-span-2 sm:col-span-3 lg:col-span-1 space-y-4 min-w-0">
-              <h4 className="text-sm font-bold text-[#FFED00] tracking-tight flex items-center gap-2.5">
+              <h4 className="text-sm font-bold text-[#F4C41C] tracking-tight flex items-center gap-2.5">
                 <span className="whitespace-nowrap">Contact Us</span>
                 <span className="h-[1px] w-6 bg-neutral-700 inline-block shrink-0" />
               </h4>
@@ -137,7 +137,7 @@ export function Footer() {
                     href={`tel:${settings.contactPhone.replace(/\s+/g, '')}`}
                     className="flex items-center gap-2.5 hover:text-white transition-colors"
                   >
-                    <span className="w-7 h-7 rounded-md bg-neutral-800/90 border border-neutral-700 flex items-center justify-center text-[#FFED00] shrink-0">
+                    <span className="w-7 h-7 rounded-md bg-neutral-800/90 border border-neutral-700 flex items-center justify-center text-[#F4C41C] shrink-0">
                       <Phone className="w-3.5 h-3.5" />
                     </span>
                     <span className="truncate">{settings.contactPhone}</span>
@@ -149,7 +149,7 @@ export function Footer() {
                     href={`mailto:${settings.contactEmail}`}
                     className="flex items-center gap-2.5 hover:text-white transition-colors"
                   >
-                    <span className="w-7 h-7 rounded-md bg-neutral-800/90 border border-neutral-700 flex items-center justify-center text-[#FFED00] shrink-0">
+                    <span className="w-7 h-7 rounded-md bg-neutral-800/90 border border-neutral-700 flex items-center justify-center text-[#F4C41C] shrink-0">
                       <Mail className="w-3.5 h-3.5" />
                     </span>
                     <span className="truncate">{settings.contactEmail}</span>
@@ -158,7 +158,7 @@ export function Footer() {
 
                 {settings.contactAddress && (
                   <div className="flex items-start gap-2.5">
-                    <span className="w-7 h-7 rounded-md bg-neutral-800/90 border border-neutral-700 flex items-center justify-center text-[#FFED00] shrink-0 mt-0.5">
+                    <span className="w-7 h-7 rounded-md bg-neutral-800/90 border border-neutral-700 flex items-center justify-center text-[#F4C41C] shrink-0 mt-0.5">
                       <MapPin className="w-3.5 h-3.5" />
                     </span>
                     <span className="leading-relaxed">{settings.contactAddress}</span>
@@ -177,7 +177,7 @@ export function Footer() {
 
               {socialItems.length > 0 && (
                 <div className="pt-1">
-                  <span className="text-xs font-bold text-[#FFED00] block mb-2.5">
+                  <span className="text-xs font-bold text-[#F4C41C] block mb-2.5">
                     Follow us
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
@@ -188,7 +188,7 @@ export function Footer() {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={item.label}
-                        className="w-8 h-8 rounded-md bg-neutral-800/90 border border-neutral-700 text-neutral-200 hover:text-black hover:bg-[#FFED00] hover:border-[#FFED00] flex items-center justify-center transition-colors"
+                        className="w-8 h-8 rounded-md bg-neutral-800/90 border border-neutral-700 text-neutral-200 hover:text-black hover:bg-[#F4C41C] hover:border-[#F4C41C] flex items-center justify-center transition-colors"
                       >
                         {item.icon}
                       </a>
@@ -203,7 +203,7 @@ export function Footer() {
           <div className="pt-6 border-t border-neutral-800 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-1">
               {settings.footerTrustTitle && (
-                <h5 className="text-sm font-bold text-[#FFED00]">
+                <h5 className="text-sm font-bold text-[#F4C41C]">
                   {settings.footerTrustTitle}
                 </h5>
               )}
@@ -221,7 +221,7 @@ export function Footer() {
 
             {settings.showFooterPayments !== false && (
               <div className="flex flex-col md:items-end gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#FFED00]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#F4C41C]">
                   100% Secure Payments
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">

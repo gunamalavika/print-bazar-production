@@ -33,7 +33,7 @@ export function PackingProgress({ currentStep }: PackingProgressProps) {
               key={step.number}
               className={`flex items-center gap-2.5 p-2 rounded-lg border transition ${
                 isCurrent
-                  ? 'bg-amber-50/70 border-amber-300 ring-1 ring-amber-300'
+                  ? 'bg-[#F4C41C]/15 border-[#F4C41C]/60 ring-1 ring-[#F4C41C]/50'
                   : isCompleted
                   ? 'bg-emerald-50/50 border-emerald-200 text-emerald-950'
                   : 'bg-slate-50 border-slate-200 text-slate-400'
@@ -42,7 +42,7 @@ export function PackingProgress({ currentStep }: PackingProgressProps) {
               <div
                 className={`h-7 w-7 rounded-md flex items-center justify-center font-mono font-bold text-xs shrink-0 transition ${
                   isCurrent
-                    ? 'bg-[#FFED00] text-slate-950 shadow-2xs border border-[#E3A008]/50'
+                    ? 'bg-[#F4C41C] text-slate-950 shadow-2xs border border-[#E0B212]/50'
                     : isCompleted
                     ? 'bg-emerald-600 text-white'
                     : 'bg-slate-200 text-slate-500'

@@ -161,12 +161,12 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
               const descriptionColor = currentSlide?.descriptionColor || settings.heroDescriptionColor || '#E5E5E5';
 
               const badgeText = currentSlide?.badgeText || settings.heroBadgeText || 'QUALITY GUARANTEED';
-              const badgeBg = currentSlide?.badgeBgColor || '#FFED00';
+              const badgeBg = currentSlide?.badgeBgColor || '#F4C41C';
               const badgeTextCol = currentSlide?.badgeTextColor || '#000000';
 
               const primaryBtnText = currentSlide?.primaryBtnText || settings.heroPrimaryBtnText || 'Customize & Order';
               const primaryBtnHref = currentSlide?.primaryBtnHref || settings.heroPrimaryBtnHref || '/products/premium-visiting-cards';
-              const primaryBtnBg = currentSlide?.primaryBtnBgColor || settings.heroPrimaryBtnBgColor || '#FFED00';
+              const primaryBtnBg = currentSlide?.primaryBtnBgColor || settings.heroPrimaryBtnBgColor || '#F4C41C';
               const primaryBtnTextCol = currentSlide?.primaryBtnTextColor || settings.heroPrimaryBtnTextColor || '#000000';
 
               const secondaryBtnText = currentSlide?.secondaryBtnText || settings.heroSecondaryBtnText || 'View Products';
@@ -197,7 +197,7 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
                     >
                       {titleText}{' '}
                       {highlightText && (
-                        <span className="underline decoration-[#FFED00] decoration-2 sm:decoration-4 underline-offset-4" style={{ color: titleColor === '#FFFFFF' ? '#FFED00' : 'inherit' }}>
+                        <span className="underline decoration-[#F4C41C] decoration-2 sm:decoration-4 underline-offset-4" style={{ color: titleColor === '#FFFFFF' ? '#F4C41C' : 'inherit' }}>
                           {highlightText}
                         </span>
                       )}{' '}
@@ -253,19 +253,19 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
                       {/* Mobile Compact 1-Row Feature Strip */}
                       <div className="flex sm:hidden items-center justify-between gap-1.5 pt-3 border-t border-white/15 w-full text-white text-[11px]">
                         <div className="flex items-center gap-1.5">
-                          <span className="h-5 w-5 rounded-[4px] bg-[#FFED00] text-black flex items-center justify-center shrink-0">
+                          <span className="h-5 w-5 rounded-[4px] bg-[#F4C41C] text-black flex items-center justify-center shrink-0">
                             <ShieldCheck className="h-3 w-3 stroke-[2.4]" />
                           </span>
                           <span className="font-semibold text-white text-[10.5px] xs:text-[11px] whitespace-nowrap">2400 DPI</span>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <span className="h-5 w-5 rounded-[4px] bg-[#FFED00] text-black flex items-center justify-center shrink-0">
+                          <span className="h-5 w-5 rounded-[4px] bg-[#F4C41C] text-black flex items-center justify-center shrink-0">
                             <Truck className="h-3 w-3 stroke-[2.4]" />
                           </span>
                           <span className="font-semibold text-white text-[10.5px] xs:text-[11px] whitespace-nowrap">Pan-India</span>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <span className="h-5 w-5 rounded-[4px] bg-[#FFED00] text-black flex items-center justify-center shrink-0">
+                          <span className="h-5 w-5 rounded-[4px] bg-[#F4C41C] text-black flex items-center justify-center shrink-0">
                             <Award className="h-3 w-3 stroke-[2.4]" />
                           </span>
                           <span className="font-semibold text-white text-[10.5px] xs:text-[11px] whitespace-nowrap">Zero Drift</span>
@@ -275,7 +275,7 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
                       {/* Desktop Full 3-Column Proof Cards */}
                       <div className="hidden sm:grid sm:grid-cols-3 gap-3 pt-5 border-t border-white/20 w-full text-left">
                         <div className="flex items-start gap-2.5">
-                          <div className="h-8 w-8 rounded-[6px] bg-[#FFED00] text-black flex items-center justify-center flex-shrink-0 mt-0.5 shadow-2xs">
+                          <div className="h-8 w-8 rounded-[6px] bg-[#F4C41C] text-black flex items-center justify-center flex-shrink-0 mt-0.5 shadow-2xs">
                             <ShieldCheck className="h-4 w-4 stroke-[2.2]" />
                           </div>
                           <div>
@@ -289,7 +289,7 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
                         </div>
 
                         <div className="flex items-start gap-2.5">
-                          <div className="h-8 w-8 rounded-[6px] bg-[#FFED00] text-black flex items-center justify-center flex-shrink-0 mt-0.5 shadow-2xs">
+                          <div className="h-8 w-8 rounded-[6px] bg-[#F4C41C] text-black flex items-center justify-center flex-shrink-0 mt-0.5 shadow-2xs">
                             <Truck className="h-4 w-4 stroke-[2.2]" />
                           </div>
                           <div>
@@ -303,7 +303,7 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
                         </div>
 
                         <div className="flex items-start gap-2.5">
-                          <div className="h-8 w-8 rounded-[6px] bg-[#FFED00] text-black flex items-center justify-center flex-shrink-0 mt-0.5 shadow-2xs">
+                          <div className="h-8 w-8 rounded-[6px] bg-[#F4C41C] text-black flex items-center justify-center flex-shrink-0 mt-0.5 shadow-2xs">
                             <Award className="h-4 w-4 stroke-[2.2]" />
                           </div>
                           <div>
@@ -343,7 +343,7 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
                 )
               }
               aria-label="Previous hero banner"
-              className="hidden md:flex absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-black/45 hover:bg-[#FFED00] text-white hover:text-black backdrop-blur-md border border-white/20 hover:border-black/20 shadow-lg items-center justify-center opacity-85 hover:opacity-100 transition-all duration-200 cursor-pointer"
+              className="hidden md:flex absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-black/45 hover:bg-[#F4C41C] text-white hover:text-black backdrop-blur-md border border-white/20 hover:border-black/20 shadow-lg items-center justify-center opacity-85 hover:opacity-100 transition-all duration-200 cursor-pointer"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -353,7 +353,7 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
                 setActiveSlideIdx((prev) => (prev + 1) % activeHeroSlides.length)
               }
               aria-label="Next hero banner"
-              className="hidden md:flex absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-black/45 hover:bg-[#FFED00] text-white hover:text-black backdrop-blur-md border border-white/20 hover:border-black/20 shadow-lg items-center justify-center opacity-85 hover:opacity-100 transition-all duration-200 cursor-pointer"
+              className="hidden md:flex absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-black/45 hover:bg-[#F4C41C] text-white hover:text-black backdrop-blur-md border border-white/20 hover:border-black/20 shadow-lg items-center justify-center opacity-85 hover:opacity-100 transition-all duration-200 cursor-pointer"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -381,7 +381,7 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
                     {isCurrent && (
                       <span
                         key={`${activeSlideIdx}-${intervalSeconds}-${autoSlideEnabled}`}
-                        className="absolute inset-y-0 left-0 rounded-full bg-[#FFED00]"
+                        className="absolute inset-y-0 left-0 rounded-full bg-[#F4C41C]"
                         style={
                           activeHeroSlides.length > 1 && autoSlideEnabled
                             ? {

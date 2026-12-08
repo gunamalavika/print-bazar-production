@@ -40,7 +40,7 @@ export function AdminShell({ children }: AdminShellProps) {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#F8F8F8] flex flex-col items-center justify-center text-black">
-        <div className="h-10 w-10 border-3 border-black border-t-[#FFED00] rounded-full animate-spin mb-4" />
+        <div className="h-10 w-10 border-3 border-black border-t-[#F4C41C] rounded-full animate-spin mb-4" />
         <span className="font-mono text-xs text-[#525252] tracking-widest uppercase font-semibold">
           VERIFYING FACTORY CREDENTIALS & RBAC PERMISSIONS...
         </span>

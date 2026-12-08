@@ -73,9 +73,9 @@ export function BrandLogo({
           {badge && (
             <span
               className={`text-[9px] sm:text-[10px] font-mono font-bold px-1.5 py-0.5 rounded tracking-wider uppercase inline-block w-fit ${badgeVariant === 'yellow'
-                  ? 'bg-[#FFED00] text-black border border-neutral-300'
+                  ? 'bg-[#F4C41C] text-black border border-neutral-300'
                   : badgeVariant === 'dark'
-                    ? 'bg-black text-[#FFED00]'
+                    ? 'bg-black text-[#F4C41C]'
                     : 'border border-neutral-400 text-neutral-600'
                 }`}
             >

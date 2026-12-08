@@ -707,7 +707,7 @@ export function StudioTabArtworkConditions({
             <button
               type="button"
               onClick={handleApplyStandardDefaults}
-              className="flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-3.5 py-2 rounded-lg border border-[#E3A008]/40 shadow-2xs transition active:scale-95 shrink-0"
+              className="flex items-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-[#0F172A] font-bold text-xs px-3.5 py-2 rounded-lg border border-[#E0B212]/40 shadow-2xs transition active:scale-95 shrink-0"
             >
               <RiSparklingFill className="w-3.5 h-3.5 text-amber-700" />
               <span>Apply Standard Print Presets</span>
@@ -913,7 +913,7 @@ export function StudioTabArtworkConditions({
                         <button
                           type="button"
                           onClick={() => handleOpenEditModal(combo)}
-                          className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-[#FFED00] text-amber-950 font-bold text-xs border border-amber-300 transition-colors shadow-2xs flex items-center gap-1 ml-auto"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#F4C41C]/15 hover:bg-[#F4C41C] text-slate-950 font-bold text-xs border border-[#F4C41C]/50 transition-colors shadow-2xs flex items-center gap-1 ml-auto"
                         >
                           <RiSettings4Line className="w-3.5 h-3.5" />
                           <span>{isConfigured ? 'Edit' : 'Configure'}</span>
@@ -963,7 +963,7 @@ export function StudioTabArtworkConditions({
                 onNavigateToTab('PRICING');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-4 py-2.5 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 cursor-pointer"
+              className="flex items-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-[#0F172A] font-bold text-xs px-4 py-2.5 rounded-lg border border-[#E0B212]/40 shadow-xs transition active:scale-95 cursor-pointer"
             >
               <span>Next: 5. Pricing</span>
               <RiArrowRightLine className="w-4 h-4" />
@@ -1229,7 +1229,7 @@ export function StudioTabArtworkConditions({
               <button
                 type="button"
                 onClick={handleSaveRowModal}
-                className="flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-4 py-2 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95"
+                className="flex items-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-[#0F172A] font-bold text-xs px-4 py-2 rounded-lg border border-[#E0B212]/40 shadow-xs transition active:scale-95"
               >
                 <RiCheckLine className="w-4 h-4 text-slate-900" />
                 <span>Save Artwork Behavior</span>

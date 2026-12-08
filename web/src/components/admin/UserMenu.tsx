@@ -40,12 +40,12 @@ export function UserMenu() {
       {/* Trigger Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2.5 p-1.5 rounded-[8px] border border-[#E5E5E5] bg-white hover:bg-[#F5F5F5] transition-colors shadow-xs focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+        className="flex items-center gap-2.5 p-1.5 rounded-[8px] border border-[#E5E5E5] bg-white hover:bg-[#F5F5F5] transition-colors shadow-xs focus:outline-none focus:ring-2 focus:ring-[#F4C41C]"
         aria-expanded={isOpen}
         aria-haspopup="true"
         id="admin-user-menu-button"
       >
-        <div className="h-8 w-8 rounded-[6px] bg-[#FFED00] text-black font-bold text-xs flex items-center justify-center flex-shrink-0 border border-neutral-300 shadow-xs">
+        <div className="h-8 w-8 rounded-[6px] bg-[#F4C41C] text-black font-bold text-xs flex items-center justify-center flex-shrink-0 border border-neutral-300 shadow-xs">
           {initials}
         </div>
         <div className="text-left hidden sm:block pr-1">
@@ -70,14 +70,14 @@ export function UserMenu() {
           {/* Header Identity */}
           <div className="p-3.5 bg-[#F8F8F8]">
             <div className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-[6px] bg-[#FFED00] text-black font-bold text-xs flex items-center justify-center flex-shrink-0 border border-neutral-300 shadow-xs">
+              <div className="h-9 w-9 rounded-[6px] bg-[#F4C41C] text-black font-bold text-xs flex items-center justify-center flex-shrink-0 border border-neutral-300 shadow-xs">
                 {initials}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="text-[13px] font-semibold text-black truncate">{user.fullName}</div>
                 <div className="text-[11px] text-[#737373] font-mono truncate">{user.email}</div>
                 <div className="mt-1 flex items-center gap-1.5 flex-wrap">
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold bg-[#FFED00] text-black border border-neutral-300">
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold bg-[#F4C41C] text-black border border-neutral-300">
                     {formattedRole}
                   </span>
                   {user.department && (

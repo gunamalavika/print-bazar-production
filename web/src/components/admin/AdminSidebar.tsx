@@ -22,13 +22,13 @@ const ROLE_CONFIG: Record<string, { label: string; short: string; destination: s
     label: 'Admin / Manager',
     short: 'Admin',
     destination: '/admin/dashboard',
-    badgeColor: 'bg-amber-100 text-amber-900 border-amber-300',
+    badgeColor: 'bg-[#F4C41C]/20 text-black border-[#F4C41C]/50',
   },
   OPERATIONAL_MANAGER: {
     label: 'Operations Command',
     short: 'Operations',
     destination: '/operations/orders',
-    badgeColor: 'bg-yellow-100 text-yellow-900 border-yellow-300',
+    badgeColor: 'bg-[#F4C41C]/20 text-black border-[#F4C41C]/50',
   },
   PRODUCTION_HEAD: {
     label: 'Production Head',
@@ -195,15 +195,15 @@ export function AdminSidebar({ isOpen = false, onClose }: AdminSidebarProps) {
 
         {/* Multi-Role Workstations Option */}
         {effectiveRoles.length > 1 && (
-          <div className="px-3 py-2 border-b border-[#E5E5E5] bg-[#FEFCE8]">
+          <div className="px-3 py-2 border-b border-[#E5E5E5] bg-[#F4C41C]/10">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[10px] font-mono font-bold tracking-wider text-[#854D0E] uppercase flex items-center gap-1">
+              <span className="text-[10px] font-mono font-bold tracking-wider text-neutral-900 uppercase flex items-center gap-1">
                 <span>ASSIGNED WORKSTATIONS</span>
-                <span className="px-1.5 py-0.2 rounded-full bg-amber-200 text-amber-900 text-[9px] font-semibold">
+                <span className="px-1.5 py-0.2 rounded-full bg-[#F4C41C] text-black text-[9px] font-semibold">
                   {effectiveRoles.length}
                 </span>
               </span>
-              <span className="text-[9.5px] font-mono font-medium text-amber-700">Multi-Role</span>
+              <span className="text-[9.5px] font-mono font-medium text-neutral-700">Multi-Role</span>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -227,14 +227,14 @@ export function AdminSidebar({ isOpen = false, onClose }: AdminSidebarProps) {
                     }}
                     className={`flex items-center justify-between w-full px-2 py-1.5 rounded-[6px] text-left text-xs transition-all ${
                       isCurrentActive
-                        ? 'bg-[#1C1917] text-amber-300 font-semibold shadow-2xs'
-                        : 'bg-white hover:bg-amber-100/80 text-slate-700 hover:text-black border border-amber-200/60'
+                        ? 'bg-[#1C1917] text-[#F4C41C] font-semibold shadow-2xs'
+                        : 'bg-white hover:bg-[#F4C41C]/15 text-slate-700 hover:text-black border border-[#F4C41C]/35'
                     }`}
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span
                         className={`h-2 w-2 rounded-full shrink-0 ${
-                          isCurrentActive ? 'bg-amber-400 animate-pulse' : 'bg-slate-300'
+                          isCurrentActive ? 'bg-[#F4C41C] animate-pulse' : 'bg-slate-300'
                         }`}
                       />
                       <span className="truncate text-[12px]">{conf.label}</span>
@@ -243,8 +243,8 @@ export function AdminSidebar({ isOpen = false, onClose }: AdminSidebarProps) {
                     <span
                       className={`text-[9.5px] font-mono font-bold px-1.5 py-0.2 rounded shrink-0 ${
                         isCurrentActive
-                          ? 'bg-amber-400 text-black'
-                          : 'text-amber-900 bg-amber-100/80'
+                          ? 'bg-[#F4C41C] text-black'
+                          : 'text-neutral-900 bg-[#F4C41C]/20'
                       }`}
                     >
                       {isCurrentActive ? 'ACTIVE' : conf.short}
@@ -288,7 +288,7 @@ export function AdminSidebar({ isOpen = false, onClose }: AdminSidebarProps) {
                       onClick={onClose}
                       className={`group flex items-center justify-between px-2.5 py-2 rounded-[8px] text-[13px] transition-all relative ${
                         isActive
-                          ? 'bg-[#FFED00] text-black font-semibold border border-neutral-300 shadow-xs'
+                          ? 'bg-[#F4C41C] text-black font-semibold border border-neutral-300 shadow-xs'
                           : 'text-[#525252] hover:text-black hover:bg-[#F5F5F5] font-medium'
                       }`}
                       title={item.description}
@@ -306,8 +306,8 @@ export function AdminSidebar({ isOpen = false, onClose }: AdminSidebarProps) {
                         <span
                           className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded uppercase ${
                             isActive
-                              ? 'bg-black text-[#FFED00]'
-                              : 'bg-[#FEFCE8] text-[#854D0E] border border-yellow-200'
+                              ? 'bg-black text-[#F4C41C]'
+                              : 'bg-[#F4C41C]/15 text-neutral-900 border border-[#F4C41C]/40'
                           }`}
                         >
                           {item.badge}
@@ -326,7 +326,7 @@ export function AdminSidebar({ isOpen = false, onClose }: AdminSidebarProps) {
       <div className="p-3 border-t border-[#E5E5E5] bg-[#F8F8F8] flex-shrink-0">
         <div className="p-2.5 rounded-[8px] bg-white border border-[#E5E5E5] shadow-xs flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="h-8 w-8 rounded-[6px] bg-[#FFED00] text-black font-bold text-xs flex items-center justify-center flex-shrink-0 border border-neutral-300 shadow-xs">
+            <div className="h-8 w-8 rounded-[6px] bg-[#F4C41C] text-black font-bold text-xs flex items-center justify-center flex-shrink-0 border border-neutral-300 shadow-xs">
               {initials}
             </div>
             <div className="min-w-0">
@@ -338,7 +338,7 @@ export function AdminSidebar({ isOpen = false, onClose }: AdminSidebarProps) {
                   {currentRoleMeta.short}
                 </span>
                 {effectiveRoles.length > 1 && (
-                  <span className="text-[9px] font-mono font-bold px-1 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-300">
+                  <span className="text-[9px] font-mono font-bold px-1 py-0.2 rounded bg-[#F4C41C]/25 text-black border border-[#F4C41C]/50">
                     {effectiveRoles.length} ROLES
                   </span>
                 )}

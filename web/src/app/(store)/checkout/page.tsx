@@ -38,8 +38,10 @@ import { CustomerAuthModal } from '@/components/auth/CustomerAuthModal';
 import { Button, Input, Badge } from '@/components/ui';
 
 export interface CheckoutCartItem {
+  cartItemId?: string;
   productId?: string;
   productName: string;
+  jobName?: string | null;
   sku: string;
   quantity: number;
   paymentMode?: 'FULL' | 'SPLIT_50';
@@ -578,6 +580,7 @@ export default function CheckoutPage() {
         items: cartItems.map((item) => ({
           productId: item.productId,
           productName: item.productName || 'Premium Commercial Print Job',
+          jobName: item.jobName?.trim() || undefined,
           sku: item.sku || 'PB-COMM-01',
           quantity: item.quantity || 100,
           unitPrice: item.quote?.unitPrice || (item.totalPrice ? item.totalPrice / (item.quantity || 1) : 0),
@@ -666,7 +669,7 @@ export default function CheckoutPage() {
             <div className="bg-white rounded-xl border border-slate-200/90 p-4 sm:p-6 shadow-xs space-y-4 font-sans">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#FFED00] border border-[#E3A008]" />
+                  <span className="h-2 w-2 rounded-full bg-[#F4C41C] border border-[#E0B212]" />
                   1. Contact Details
                 </h2>
                 {!user && (
@@ -725,7 +728,7 @@ export default function CheckoutPage() {
             <div className="bg-white rounded-xl border border-slate-200/90 p-4 sm:p-6 shadow-xs space-y-4 font-sans">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#FFED00] border border-[#E3A008]" />
+                  <span className="h-2 w-2 rounded-full bg-[#F4C41C] border border-[#E0B212]" />
                   2. Delivery Option
                 </h2>
               </div>
@@ -743,7 +746,7 @@ export default function CheckoutPage() {
                       : 'border-slate-200 bg-white hover:border-slate-400'
                   }`}
                 >
-                  <div className="p-2 rounded-lg bg-slate-900 text-[#FFED00] shrink-0 mt-0.5">
+                  <div className="p-2 rounded-lg bg-slate-900 text-[#F4C41C] shrink-0 mt-0.5">
                     <Truck className="h-4 w-4 sm:h-5 sm:w-5" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -875,7 +878,7 @@ export default function CheckoutPage() {
             <div className="bg-white rounded-xl border border-slate-200/90 p-4 sm:p-6 shadow-xs space-y-4 font-sans">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#FFED00] border border-[#E3A008]" />
+                  <span className="h-2 w-2 rounded-full bg-[#F4C41C] border border-[#E0B212]" />
                   3. Payment Method
                 </h2>
                 <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
@@ -895,7 +898,7 @@ export default function CheckoutPage() {
                       : 'border-slate-200 bg-white hover:border-slate-300'
                   }`}
                 >
-                  <div className="p-2 rounded-lg bg-slate-900 text-[#FFED00] shrink-0 mt-0.5">
+                  <div className="p-2 rounded-lg bg-slate-900 text-[#F4C41C] shrink-0 mt-0.5">
                     <CreditCard className="h-4 w-4 sm:h-5 sm:w-5" />
                   </div>
                   <div>
@@ -918,7 +921,7 @@ export default function CheckoutPage() {
                         : 'border-slate-200 bg-white hover:border-slate-300'
                     }`}
                   >
-                    <div className="p-2 rounded-lg bg-[#FFED00] text-slate-950 shrink-0 mt-0.5 border border-[#E3A008]/40">
+                    <div className="p-2 rounded-lg bg-[#F4C41C] text-slate-950 shrink-0 mt-0.5 border border-[#E0B212]/40">
                       <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
                     </div>
                     <div>
@@ -1161,7 +1164,7 @@ export default function CheckoutPage() {
                 className={`w-full min-h-[46px] rounded-[8px] font-bold text-sm ${
                   hasMissingArtwork || isNonServiceablePincode
                     ? 'opacity-60 cursor-not-allowed bg-slate-200 text-slate-500 hover:bg-slate-200'
-                    : 'bg-[#FFED00] hover:bg-[#F2E100] text-black shadow-xs'
+                    : 'bg-[#F4C41C] hover:bg-[#E0B212] text-black shadow-xs'
                 }`}
                 disabled={isProcessing || hasMissingArtwork || isNonServiceablePincode}
                 isLoading={isProcessing}

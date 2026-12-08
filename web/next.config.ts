@@ -40,20 +40,13 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
-    const defaultBackend =
-      process.env.NODE_ENV === 'production'
-        ? 'https://api-production-d4ed.up.railway.app/api/v1'
-        : 'http://localhost:4000/api/v1';
+    const defaultBackend = 'http://localhost:4000/api/v1';
     const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || defaultBackend;
     const apiOrigin = rawApiUrl.trim().replace(/\/+$/, '').replace(/\/api\/v1$/, '');
     return [
       {
         source: '/api/v1/:path*',
         destination: `${apiOrigin}/api/v1/:path*`,
-      },
-      {
-        source: '/uploads/:path*',
-        destination: `${apiOrigin}/uploads/:path*`,
       },
     ];
   },

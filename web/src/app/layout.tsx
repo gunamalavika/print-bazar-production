@@ -39,7 +39,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} overflow-x-clip`} suppressHydrationWarning>
       <body
-        className="min-h-screen w-full max-w-full overflow-x-clip bg-[#F8F8F8] flex flex-col font-sans text-black antialiased selection:bg-[#FFED00] selection:text-black"
+        className="min-h-screen w-full max-w-full overflow-x-clip bg-[#F8F8F8] flex flex-col font-sans text-black antialiased selection:bg-[#F4C41C] selection:text-black"
         suppressHydrationWarning
       >
         <Providers>{children}</Providers>

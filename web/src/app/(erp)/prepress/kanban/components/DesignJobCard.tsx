@@ -23,7 +23,7 @@ import {
   RiUploadCloudLine,
   RiChat3Line,
 } from 'react-icons/ri';
-import { getApiHost } from '@/lib/api';
+import { downloadFile } from '@/lib/api';
 
 export type DesignKanbanStage = 'ARTWORK_CHECK' | 'DESIGNING' | 'WAITING_FOR_APPROVAL' | 'READY_TO_PRINT';
 
@@ -170,43 +170,17 @@ export function DesignJobCard({
     }
 
     setIsDownloading(true);
-    const apiBase = getApiHost();
-
-    let targetPath = rawUrl;
-    if (!targetPath.startsWith('http')) {
-      if (targetPath.startsWith('/uploads')) {
-        targetPath = `${apiBase}${targetPath}`;
-      } else if (targetPath.startsWith('uploads/')) {
-        targetPath = `${apiBase}/${targetPath}`;
-      } else if (targetPath.startsWith('artwork/')) {
-        targetPath = `${apiBase}/uploads/${targetPath}`;
-      } else if (targetPath.startsWith('/')) {
-        targetPath = `${apiBase}${targetPath}`;
-      } else {
-        targetPath = `${apiBase}/uploads/artwork/${targetPath}`;
-      }
-    }
-
     const fileName =
       card.artworkFileName ||
       card.latestArtworkVersion?.originalFileName ||
       `${card.orderNumber}_Prepress_Artwork.pdf`;
 
     try {
-      const response = await fetch(targetPath);
-      if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      const blob = await response.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(blobUrl);
-    } catch (err) {
-      console.warn('Fallback opening in new tab:', err);
-      window.open(targetPath, '_blank');
+      await downloadFile(
+        rawUrl,
+        fileName,
+        card.latestArtworkVersion?.storageKey || card.artworkFile?.storageKey,
+      );
     } finally {
       setIsDownloading(false);
     }
@@ -590,11 +564,11 @@ export function DesignJobCard({
               onMouseDown={(e) => e.stopPropagation()}
               disabled={isDownloading || !card.artworkUrl}
               onClick={handleDownloadArtwork}
-              className="inline-flex items-center gap-1 bg-slate-950 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-[#FFED00] font-black text-[10px] px-2.5 py-1 rounded shadow-2xs transition active:scale-95 flex-shrink-0 cursor-pointer border border-[#E3A008]/40"
+              className="inline-flex items-center gap-1 bg-slate-950 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-[#F4C41C] font-black text-[10px] px-2.5 py-1 rounded shadow-2xs transition active:scale-95 flex-shrink-0 cursor-pointer border border-[#E0B212]/40"
               title="Download original artwork file"
             >
               {isDownloading ? (
-                <RiLoader4Line className="h-3 w-3 animate-spin text-[#FFED00]" />
+                <RiLoader4Line className="h-3 w-3 animate-spin text-[#F4C41C]" />
               ) : (
                 <RiDownload2Line className="h-3 w-3" />
               )}

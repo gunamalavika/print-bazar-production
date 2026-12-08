@@ -22,6 +22,7 @@ import {
   Youtube,
   Instagram,
   PlayCircle,
+  Download,
 } from 'lucide-react';
 import { DynamicProduct, HowToOrderCtaIcon, api, resolveImageUrl } from '@/lib/api';
 import { resolveProductCardPricing } from '@/lib/product-pricing';
@@ -95,7 +96,6 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
 
   const [activeTab, setActiveTab] = useState<'how-to-order' | 'overview' | 'guidelines'>('overview');
   const [isHtoVideoPlaying, setIsHtoVideoPlaying] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [allProducts, setAllProducts] = useState<DynamicProduct[]>([]);
   const [isLoadingRelated, setIsLoadingRelated] = useState(true);
 
@@ -169,14 +169,51 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
     }
   };
 
-  // Active guidelines text
-  const guidelinesText = product.designGuidelines?.trim() || DEFAULT_DESIGN_GUIDELINES;
+  // Guidelines PDF Download Handler
+  const rawGuidelinesPdfUrl = product.designGuidelinesPdfUrl?.trim() || '';
+  const resolvedGuidelinesPdfUrl = rawGuidelinesPdfUrl ? resolveImageUrl(rawGuidelinesPdfUrl) : '';
+  const guidelinesPdfFilename =
+    product.designGuidelinesPdfName?.trim() ||
+    `${(product.slug || product.name || 'design-guidelines').replace(/[^a-zA-Z0-9_-]/g, '-')}.pdf`;
 
-  // Copy guidelines handler
-  const handleCopyGuidelines = () => {
-    navigator.clipboard.writeText(guidelinesText);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleDownloadGuidelines = async () => {
+    if (!resolvedGuidelinesPdfUrl) return;
+    const isExternalCrossOrigin =
+      rawGuidelinesPdfUrl.startsWith('http://') || rawGuidelinesPdfUrl.startsWith('https://');
+    if (isExternalCrossOrigin && typeof window !== 'undefined') {
+      try {
+        const targetOrigin = new URL(resolvedGuidelinesPdfUrl).origin;
+        if (
+          targetOrigin !== window.location.origin &&
+          !rawGuidelinesPdfUrl.includes('/api/v1/storage/public/') &&
+          !rawGuidelinesPdfUrl.includes('/uploads/')
+        ) {
+          window.open(resolvedGuidelinesPdfUrl, '_blank', 'noopener,noreferrer');
+          return;
+        }
+      } catch {
+        window.open(resolvedGuidelinesPdfUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
+    }
+
+    try {
+      const response = await fetch(resolvedGuidelinesPdfUrl);
+      if (!response.ok) throw new Error('Download failed');
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = guidelinesPdfFilename.toLowerCase().endsWith('.pdf')
+        ? guidelinesPdfFilename
+        : `${guidelinesPdfFilename}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(blobUrl);
+    } catch {
+      window.open(resolvedGuidelinesPdfUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   const renderCtaIcon = (icon?: HowToOrderCtaIcon) => {
@@ -342,9 +379,9 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                         ) : (
                           <div className="w-full h-full flex flex-col items-center justify-center bg-neutral-900 text-white/80 p-6 text-center">
                             {howToOrder.videoPlatform === 'INSTAGRAM' ? (
-                              <Instagram className="w-10 h-10 mb-2 text-[#FFED00]" />
+                              <Instagram className="w-10 h-10 mb-2 text-[#F4C41C]" />
                             ) : (
-                              <Youtube className="w-10 h-10 mb-2 text-[#FFED00]" />
+                              <Youtube className="w-10 h-10 mb-2 text-[#F4C41C]" />
                             )}
                             <span className="text-xs sm:text-sm font-medium">
                               {howToOrder.heading || 'Watch Instructional Video'}
@@ -362,9 +399,9 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                             type="button"
                             onClick={() => setIsHtoVideoPlaying(true)}
                             aria-label={`Play instructional video: ${howToOrder.heading || product.name}`}
-                            className="absolute inset-0 w-full h-full flex items-center justify-center cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FFED00]"
+                            className="absolute inset-0 w-full h-full flex items-center justify-center cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F4C41C]"
                           >
-                            <span className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/95 text-black flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-[#FFED00] transition-all duration-150">
+                            <span className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/95 text-black flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-[#F4C41C] transition-all duration-150">
                               <Play className="w-6 h-6 fill-current ml-0.5" />
                             </span>
                           </button>
@@ -376,7 +413,7 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                             aria-label={`Watch on ${howToOrder.videoPlatform === 'INSTAGRAM' ? 'Instagram' : 'YouTube'}`}
                             className="absolute inset-0 w-full h-full flex items-center justify-center group"
                           >
-                            <span className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/95 text-black flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-[#FFED00] transition-all duration-150">
+                            <span className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/95 text-black flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-[#F4C41C] transition-all duration-150">
                               <Play className="w-6 h-6 fill-current ml-0.5" />
                             </span>
                           </a>
@@ -423,7 +460,7 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                         href={howToOrder.ctaUrl}
                         target={howToOrder.ctaTarget === '_blank' ? '_blank' : undefined}
                         rel={howToOrder.ctaTarget === '_blank' ? 'noopener noreferrer' : undefined}
-                        className="inline-flex items-center justify-center gap-2 w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-xs sm:text-sm shadow-2xs transition-colors"
+                        className="inline-flex items-center justify-center gap-2 w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-xs sm:text-sm shadow-2xs transition-colors"
                       >
                         {renderCtaIcon(howToOrder.ctaIcon)}
                         <span>{howToOrder.ctaText}</span>
@@ -511,23 +548,16 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleCopyGuidelines}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-[8px] border border-slate-300 transition-colors self-start sm:self-auto cursor-pointer"
-                >
-                  {copied ? (
-                    <>
-                      <RiCheckDoubleLine className="w-3.5 h-3.5 text-emerald-600" />
-                      <span className="text-emerald-700">Copied to Clipboard!</span>
-                    </>
-                  ) : (
-                    <>
-                      <RiFileCopyLine className="w-3.5 h-3.5 text-slate-600" />
-                      <span>Copy Guidelines</span>
-                    </>
-                  )}
-                </button>
+                {resolvedGuidelinesPdfUrl && (
+                  <button
+                    type="button"
+                    onClick={handleDownloadGuidelines}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-[8px] border border-slate-300 transition-colors self-start sm:self-auto cursor-pointer shrink-0"
+                  >
+                    <Download className="w-3.5 h-3.5 text-slate-700 shrink-0" />
+                    <span>Download Guidelines</span>
+                  </button>
+                )}
               </div>
 
               {/* If owner added custom guidelines in backend, render them cleanly */}
@@ -550,7 +580,7 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                     >
                       <div>
                         <div className="flex items-center gap-2 mb-2">
-                          <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-900 text-[#FFED00] text-[11px] sm:text-xs font-bold flex items-center justify-center shrink-0">
+                          <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-900 text-[#F4C41C] text-[11px] sm:text-xs font-bold flex items-center justify-center shrink-0">
                             {item.step}
                           </span>
                           <span className="font-bold text-xs sm:text-sm text-slate-900 font-sans">
@@ -596,7 +626,7 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
             <div className="flex items-center justify-between gap-3 mb-4 sm:mb-5">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
-                  className="w-1.5 h-6 rounded-full bg-[#FFED00] shrink-0"
+                  className="w-1.5 h-6 rounded-full bg-[#F4C41C] shrink-0"
                   aria-hidden="true"
                 />
                 <h2 className="text-lg sm:text-2xl font-bold text-neutral-950 tracking-tight font-sans truncate">
@@ -611,7 +641,7 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                 <span>View All</span>
                 <span
                   className="text-base font-bold leading-none transition-transform group-hover:translate-x-1"
-                  style={{ color: '#EAB308' }}
+                  style={{ color: '#F4C41C' }}
                   aria-hidden="true"
                 >
                   →

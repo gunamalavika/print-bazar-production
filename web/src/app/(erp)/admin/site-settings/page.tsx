@@ -137,7 +137,7 @@ export default function AdminSiteSettingsPage() {
   const [newHeroMobileUrl, setNewHeroMobileUrl] = useState('');
   const [newHeroAlt, setNewHeroAlt] = useState('Print Bazzar Commercial Products');
   const [newHeroBadge, setNewHeroBadge] = useState('CALIBRATED TO ISO 12647');
-  const [newHeroBadgeBg, setNewHeroBadgeBg] = useState('#FFED00');
+  const [newHeroBadgeBg, setNewHeroBadgeBg] = useState('#F4C41C');
   const [newHeroBadgeTextColor, setNewHeroBadgeTextColor] = useState('#000000');
   const [newHeroTitle, setNewHeroTitle] = useState('');
   const [newHeroTitleHighlight, setNewHeroTitleHighlight] = useState('');
@@ -147,7 +147,7 @@ export default function AdminSiteSettingsPage() {
   const [newHeroDescriptionColor, setNewHeroDescriptionColor] = useState('#E2E8F0');
   const [newHeroPrimaryBtnText, setNewHeroPrimaryBtnText] = useState('START CUSTOM CONFIGURATION');
   const [newHeroPrimaryBtnHref, setNewHeroPrimaryBtnHref] = useState('/products/premium-visiting-cards');
-  const [newHeroPrimaryBtnBg, setNewHeroPrimaryBtnBg] = useState('#FFED00');
+  const [newHeroPrimaryBtnBg, setNewHeroPrimaryBtnBg] = useState('#F4C41C');
   const [newHeroPrimaryBtnTextColor, setNewHeroPrimaryBtnTextColor] = useState('#000000');
   const [newHeroSecondaryBtnText, setNewHeroSecondaryBtnText] = useState('EXPLORE 2026 CATALOGUE');
   const [newHeroSecondaryBtnHref, setNewHeroSecondaryBtnHref] = useState('/products');
@@ -213,7 +213,7 @@ export default function AdminSiteSettingsPage() {
         mobileImageUrl: newHeroMobileUrl.trim() || undefined,
         altText: newHeroAlt.trim() || file.name,
         badgeText: newHeroBadge.trim() || 'CALIBRATED TO ISO 12647',
-        badgeBgColor: newHeroBadgeBg || '#FFED00',
+        badgeBgColor: newHeroBadgeBg || '#F4C41C',
         badgeTextColor: newHeroBadgeTextColor || '#000000',
         isActive: true,
         title: newHeroTitle.trim() || undefined,
@@ -224,7 +224,7 @@ export default function AdminSiteSettingsPage() {
         descriptionColor: newHeroDescriptionColor || '#E2E8F0',
         primaryBtnText: newHeroPrimaryBtnText.trim() || undefined,
         primaryBtnHref: newHeroPrimaryBtnHref.trim() || undefined,
-        primaryBtnBgColor: newHeroPrimaryBtnBg || '#FFED00',
+        primaryBtnBgColor: newHeroPrimaryBtnBg || '#F4C41C',
         primaryBtnTextColor: newHeroPrimaryBtnTextColor || '#000000',
         secondaryBtnText: newHeroSecondaryBtnText.trim() || undefined,
         secondaryBtnHref: newHeroSecondaryBtnHref.trim() || undefined,
@@ -691,7 +691,7 @@ export default function AdminSiteSettingsPage() {
             type="button"
             onClick={() => handlePersist(settings)}
             disabled={isSaving}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#FFED00] hover:bg-[#F2DE00] text-black font-bold text-xs px-4 py-2.5 rounded-lg border border-black/20 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-xs px-4 py-2.5 rounded-lg border border-black/20 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50"
           >
             <Save className="h-4 w-4 shrink-0" />
             <span>{isSaving ? 'PUBLISHING...' : 'SAVE & PUBLISH'}</span>
@@ -790,17 +790,17 @@ export default function AdminSiteSettingsPage() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                   isActive
-                    ? 'bg-slate-900 text-[#FFED00] shadow-xs'
+                    ? 'bg-slate-900 text-[#F4C41C] shadow-xs'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
-                <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#FFED00]' : 'text-slate-500'}`} />
+                <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#F4C41C]' : 'text-slate-500'}`} />
                 <span>{tab.label}</span>
                 {tab.count !== null && (
                   <span
                     className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
                       isActive
-                        ? 'bg-[#FFED00]/20 text-[#FFED00]'
+                        ? 'bg-[#F4C41C]/20 text-[#F4C41C]'
                         : 'bg-slate-200/80 text-slate-700'
                     }`}
                   >
@@ -820,7 +820,7 @@ export default function AdminSiteSettingsPage() {
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-lg bg-[#FFED00] border border-black/15 flex items-center justify-center text-black shrink-0">
+            <div className="h-9 w-9 rounded-lg bg-[#F4C41C] border border-black/15 flex items-center justify-center text-black shrink-0">
               <Megaphone className="h-4 w-4" />
             </div>
             <div>
@@ -868,7 +868,7 @@ export default function AdminSiteSettingsPage() {
             <select
               value={newMarqueeIcon}
               onChange={(e) => setNewMarqueeIcon(e.target.value as MarqueeIconType)}
-              className="h-10 px-3 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#FFED00] shrink-0"
+              className="h-10 px-3 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#F4C41C] shrink-0"
             >
               {ICON_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -888,7 +888,7 @@ export default function AdminSiteSettingsPage() {
                 }
               }}
               placeholder="e.g. Free Shipping on Orders Over ₹999 • Same-Day Dispatch Available"
-              className="flex-1 min-w-0 h-10 px-3.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+              className="flex-1 min-w-0 h-10 px-3.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#F4C41C]"
             />
 
             <button
@@ -915,7 +915,7 @@ export default function AdminSiteSettingsPage() {
               }`}
             >
               <div className="flex items-center gap-2 sm:gap-2.5 flex-1 min-w-0 w-full">
-                <span className="w-7 h-7 rounded-full bg-slate-900 text-[#FFED00] flex items-center justify-center shrink-0">
+                <span className="w-7 h-7 rounded-full bg-slate-900 text-[#F4C41C] flex items-center justify-center shrink-0">
                   {renderMarqueeIcon(item.icon)}
                 </span>
 
@@ -926,7 +926,7 @@ export default function AdminSiteSettingsPage() {
                       icon: e.target.value as MarqueeIconType,
                     })
                   }
-                  className="h-9 px-2 sm:px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#FFED00] shrink-0 max-w-[120px] sm:max-w-none"
+                  className="h-9 px-2 sm:px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#F4C41C] shrink-0 max-w-[120px] sm:max-w-none"
                 >
                   {ICON_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -941,7 +941,7 @@ export default function AdminSiteSettingsPage() {
                   onChange={(e) =>
                     handleUpdateMarqueeItem(item.id, { text: e.target.value })
                   }
-                  className="flex-1 min-w-0 h-9 px-2.5 sm:px-3 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+                  className="flex-1 min-w-0 h-9 px-2.5 sm:px-3 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#F4C41C]"
                 />
               </div>
 
@@ -1005,7 +1005,7 @@ export default function AdminSiteSettingsPage() {
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-lg bg-[#FFED00] border border-black/15 flex items-center justify-center text-black shrink-0">
+            <div className="h-9 w-9 rounded-lg bg-[#F4C41C] border border-black/15 flex items-center justify-center text-black shrink-0">
               <ImageIcon className="h-4 w-4" />
             </div>
             <div>
@@ -1027,7 +1027,7 @@ export default function AdminSiteSettingsPage() {
               }
               className={`px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer text-center ${
                 settings.showHeroTextOverlay === false
-                  ? 'bg-slate-900 text-[#FFED00] shadow-xs'
+                  ? 'bg-slate-900 text-[#F4C41C] shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -1043,7 +1043,7 @@ export default function AdminSiteSettingsPage() {
               }
               className={`px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer text-center ${
                 settings.showHeroTextOverlay !== false
-                  ? 'bg-[#FFED00] text-black border border-black/15 shadow-xs'
+                  ? 'bg-[#F4C41C] text-black border border-black/15 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -1077,7 +1077,7 @@ export default function AdminSiteSettingsPage() {
                 onClick={() => setSettings({ ...settings, mobileBannerMode: 'single' })}
                 className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer text-center ${
                   settings.mobileBannerMode === 'single'
-                    ? 'bg-slate-900 text-[#FFED00] shadow-xs'
+                    ? 'bg-slate-900 text-[#F4C41C] shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -1088,7 +1088,7 @@ export default function AdminSiteSettingsPage() {
                 onClick={() => setSettings({ ...settings, mobileBannerMode: 'separate' })}
                 className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer text-center ${
                   settings.mobileBannerMode !== 'single'
-                    ? 'bg-[#FFED00] text-black border border-black/15 shadow-xs'
+                    ? 'bg-[#F4C41C] text-black border border-black/15 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -1107,7 +1107,7 @@ export default function AdminSiteSettingsPage() {
               }
               className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                 settings.hideHeroTextOnMobile
-                  ? 'bg-slate-900 text-[#FFED00] border-slate-900 shadow-xs'
+                  ? 'bg-slate-900 text-[#F4C41C] border-slate-900 shadow-xs'
                   : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
               }`}
             >
@@ -1139,7 +1139,7 @@ export default function AdminSiteSettingsPage() {
                   onClick={() => setPreviewDevice('desktop')}
                   className={`px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                     previewDevice === 'desktop'
-                      ? 'bg-slate-900 text-[#FFED00] shadow-xs'
+                      ? 'bg-slate-900 text-[#F4C41C] shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -1151,7 +1151,7 @@ export default function AdminSiteSettingsPage() {
                   onClick={() => setPreviewDevice('mobile')}
                   className={`px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                     previewDevice === 'mobile'
-                      ? 'bg-slate-900 text-[#FFED00] shadow-xs'
+                      ? 'bg-slate-900 text-[#F4C41C] shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -1163,7 +1163,7 @@ export default function AdminSiteSettingsPage() {
 
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               {previewSlides.length > 1 && (
-                <span className="text-[10px] font-mono font-bold text-slate-700 bg-[#FEFCE8] border border-yellow-300 px-2 py-0.5 rounded inline-flex items-center gap-1">
+                <span className="text-[10px] font-mono font-bold text-slate-900 bg-[#F4C41C]/15 border border-[#F4C41C]/50 px-2 py-0.5 rounded inline-flex items-center gap-1">
                   <Clock className="h-3 w-3 text-amber-600" />
                   <span>
                     {isAutoSlideOn
@@ -1223,7 +1223,7 @@ export default function AdminSiteSettingsPage() {
                       <div
                         className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase border border-black/20"
                         style={{
-                          backgroundColor: activePreviewHero?.badgeBgColor || '#FFED00',
+                          backgroundColor: activePreviewHero?.badgeBgColor || '#F4C41C',
                           color: activePreviewHero?.badgeTextColor || '#000000',
                         }}
                       >
@@ -1249,7 +1249,7 @@ export default function AdminSiteSettingsPage() {
                           <span
                             className="underline decoration-4 underline-offset-4"
                             style={{
-                              color: (activePreviewHero?.titleColor || settings.heroTitleColor || '#FFFFFF') === '#FFFFFF' ? '#FFED00' : 'inherit',
+                              color: (activePreviewHero?.titleColor || settings.heroTitleColor || '#FFFFFF') === '#FFFFFF' ? '#F4C41C' : 'inherit',
                             }}
                           >
                             {activePreviewHero?.titleHighlight !== undefined ? activePreviewHero.titleHighlight : settings.heroHighlightText}
@@ -1277,7 +1277,7 @@ export default function AdminSiteSettingsPage() {
                           <span
                             className="px-4 py-2 rounded-lg font-bold text-xs shadow-xs"
                             style={{
-                              backgroundColor: activePreviewHero?.primaryBtnBgColor || settings.heroPrimaryBtnBgColor || '#FFED00',
+                              backgroundColor: activePreviewHero?.primaryBtnBgColor || settings.heroPrimaryBtnBgColor || '#F4C41C',
                               color: activePreviewHero?.primaryBtnTextColor || settings.heroPrimaryBtnTextColor || '#000000',
                             }}
                           >
@@ -1311,7 +1311,7 @@ export default function AdminSiteSettingsPage() {
                         prev === 0 ? previewSlides.length - 1 : prev - 1
                       )
                     }
-                    className="absolute left-3 top-1/2 -translate-y-1/2 z-30 h-9 w-9 rounded-full bg-black/45 hover:bg-[#FFED00] text-white hover:text-black backdrop-blur-md border border-white/20 shadow flex items-center justify-center transition-all cursor-pointer"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-30 h-9 w-9 rounded-full bg-black/45 hover:bg-[#F4C41C] text-white hover:text-black backdrop-blur-md border border-white/20 shadow flex items-center justify-center transition-all cursor-pointer"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -1320,7 +1320,7 @@ export default function AdminSiteSettingsPage() {
                     onClick={() =>
                       setPreviewSlideIdx((prev) => (prev + 1) % previewSlides.length)
                     }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 z-30 h-9 w-9 rounded-full bg-black/45 hover:bg-[#FFED00] text-white hover:text-black backdrop-blur-md border border-white/20 shadow flex items-center justify-center transition-all cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-30 h-9 w-9 rounded-full bg-black/45 hover:bg-[#F4C41C] text-white hover:text-black backdrop-blur-md border border-white/20 shadow flex items-center justify-center transition-all cursor-pointer"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -1346,7 +1346,7 @@ export default function AdminSiteSettingsPage() {
                         {isCurrent && (
                           <span
                             key={`${previewSlideIdx}-${slideIntervalSeconds}-${isAutoSlideOn}`}
-                            className="absolute inset-y-0 left-0 rounded-full bg-[#FFED00]"
+                            className="absolute inset-y-0 left-0 rounded-full bg-[#F4C41C]"
                             style={
                               previewSlides.length > 1 && isAutoSlideOn
                                 ? {
@@ -1408,7 +1408,7 @@ export default function AdminSiteSettingsPage() {
                               className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase shadow-sm ${
                                 hasDedicatedMobile
                                   ? 'bg-emerald-500 text-white'
-                                  : 'bg-black/75 text-[#FFED00]'
+                                  : 'bg-black/75 text-[#F4C41C]'
                               }`}
                             >
                               {hasDedicatedMobile ? '📱 Dedicated Mobile' : '💻 Scaled Desktop'}
@@ -1436,7 +1436,7 @@ export default function AdminSiteSettingsPage() {
                           <div
                             className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase border border-black/20"
                             style={{
-                              backgroundColor: activePreviewHero?.badgeBgColor || '#FFED00',
+                              backgroundColor: activePreviewHero?.badgeBgColor || '#F4C41C',
                               color: activePreviewHero?.badgeTextColor || '#000000',
                             }}
                           >
@@ -1460,7 +1460,7 @@ export default function AdminSiteSettingsPage() {
                               <span
                                 className="underline"
                                 style={{
-                                  color: (activePreviewHero?.titleColor || settings.heroTitleColor || '#FFFFFF') === '#FFFFFF' ? '#FFED00' : 'inherit',
+                                  color: (activePreviewHero?.titleColor || settings.heroTitleColor || '#FFFFFF') === '#FFFFFF' ? '#F4C41C' : 'inherit',
                                 }}
                               >
                                 {activePreviewHero?.titleHighlight !== undefined ? activePreviewHero.titleHighlight : settings.heroHighlightText}
@@ -1486,7 +1486,7 @@ export default function AdminSiteSettingsPage() {
                               <span
                                 className="block text-center px-3 py-1.5 rounded-lg font-bold text-[11px] shadow-xs"
                                 style={{
-                                  backgroundColor: activePreviewHero?.primaryBtnBgColor || settings.heroPrimaryBtnBgColor || '#FFED00',
+                                  backgroundColor: activePreviewHero?.primaryBtnBgColor || settings.heroPrimaryBtnBgColor || '#F4C41C',
                                   color: activePreviewHero?.primaryBtnTextColor || settings.heroPrimaryBtnTextColor || '#000000',
                                 }}
                               >
@@ -1543,7 +1543,7 @@ export default function AdminSiteSettingsPage() {
                         <span
                           key={slide?.id || idx}
                           className={`h-1.5 rounded-full transition-all ${
-                            idx === previewSlideIdx ? 'w-5 bg-[#FFED00]' : 'w-1.5 bg-white/50'
+                            idx === previewSlideIdx ? 'w-5 bg-[#F4C41C]' : 'w-1.5 bg-white/50'
                           }`}
                         />
                       ))}
@@ -1588,7 +1588,7 @@ export default function AdminSiteSettingsPage() {
                   setSettings({ ...settings, heroBannerLinkHref: e.target.value })
                 }
                 placeholder="/products"
-                className="w-full sm:w-48 h-9 px-3 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+                className="w-full sm:w-48 h-9 px-3 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#F4C41C]"
               />
             </div>
           </div>
@@ -1657,7 +1657,7 @@ export default function AdminSiteSettingsPage() {
                       });
                     }}
                     placeholder="COMMERCIAL PRINTING & PACKAGING OS"
-                    className="w-full h-9 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+                    className="w-full h-9 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F4C41C]"
                   />
                 )}
               </div>
@@ -1794,7 +1794,7 @@ export default function AdminSiteSettingsPage() {
                       setSettings({ ...settings, heroDescription: e.target.value })
                     }
                     placeholder="Direct-to-press precision for visiting cards..."
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F4C41C]"
                   />
                 )}
               </div>
@@ -1971,7 +1971,7 @@ export default function AdminSiteSettingsPage() {
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploading}
-                  className="w-full py-2.5 px-3 rounded-lg border border-dashed border-slate-300 hover:border-black bg-slate-50 hover:bg-[#FEFCE8]/40 text-slate-800 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                  className="w-full py-2.5 px-3 rounded-lg border border-dashed border-slate-300 hover:border-black bg-slate-50 hover:bg-[#F4C41C]/15 text-slate-800 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   <Upload className="h-3.5 w-3.5 text-slate-600" />
                   <span>
@@ -2011,7 +2011,7 @@ export default function AdminSiteSettingsPage() {
                   type="button"
                   onClick={() => mobileFileInputRef.current?.click()}
                   disabled={isUploading}
-                  className="w-full py-2.5 px-3 rounded-lg border border-dashed border-amber-300 hover:border-black bg-amber-50/50 hover:bg-[#FEFCE8]/50 text-slate-800 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                  className="w-full py-2.5 px-3 rounded-lg border border-dashed border-[#F4C41C]/60 hover:border-black bg-[#F4C41C]/10 hover:bg-[#F4C41C]/20 text-slate-800 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   <Smartphone className="h-3.5 w-3.5 text-amber-600" />
                   <span>
@@ -2064,7 +2064,7 @@ export default function AdminSiteSettingsPage() {
                   value={newHeroTitle}
                   onChange={(e) => setNewHeroTitle(e.target.value)}
                   placeholder="e.g. Custom Visiting Cards & Packaging"
-                  className="w-full h-9 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+                  className="w-full h-9 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F4C41C]"
                 />
               </div>
 
@@ -2077,7 +2077,7 @@ export default function AdminSiteSettingsPage() {
                   value={newHeroTitleHighlight}
                   onChange={(e) => setNewHeroTitleHighlight(e.target.value)}
                   placeholder="e.g. Engineered / Direct-to-Press"
-                  className="w-full h-9 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+                  className="w-full h-9 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F4C41C]"
                 />
               </div>
             </div>
@@ -2101,7 +2101,7 @@ export default function AdminSiteSettingsPage() {
                 <select
                   value={newHeroTitleFont}
                   onChange={(e) => setNewHeroTitleFont(e.target.value)}
-                  className="w-full h-9 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FFED00] cursor-pointer"
+                  className="w-full h-9 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F4C41C] cursor-pointer"
                 >
                   {HERO_FONT_OPTIONS.map((f) => (
                     <option key={f.value} value={f.value}>
@@ -2141,7 +2141,7 @@ export default function AdminSiteSettingsPage() {
                   value={newHeroDescription}
                   onChange={(e) => setNewHeroDescription(e.target.value)}
                   placeholder="Direct-to-press precision for visiting cards, luxury rigid boxes, roll-up displays..."
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F4C41C]"
                 />
               </div>
 
@@ -2300,7 +2300,7 @@ export default function AdminSiteSettingsPage() {
                     onClick={() => setNewHeroTextPosition('left')}
                     className={`rounded text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition ${
                       newHeroTextPosition === 'left'
-                        ? 'bg-slate-900 text-[#FFED00]'
+                        ? 'bg-slate-900 text-[#F4C41C]'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
@@ -2312,7 +2312,7 @@ export default function AdminSiteSettingsPage() {
                     onClick={() => setNewHeroTextPosition('center')}
                     className={`rounded text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition ${
                       newHeroTextPosition === 'center'
-                        ? 'bg-slate-900 text-[#FFED00]'
+                        ? 'bg-slate-900 text-[#F4C41C]'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
@@ -2324,7 +2324,7 @@ export default function AdminSiteSettingsPage() {
                     onClick={() => setNewHeroTextPosition('right')}
                     className={`rounded text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition ${
                       newHeroTextPosition === 'right'
-                        ? 'bg-slate-900 text-[#FFED00]'
+                        ? 'bg-slate-900 text-[#F4C41C]'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
@@ -2347,7 +2347,7 @@ export default function AdminSiteSettingsPage() {
               type="button"
               onClick={handleAddHeroByUrl}
               disabled={!newHeroUrl.trim()}
-              className="w-full sm:w-auto h-10 px-5 rounded-lg bg-slate-900 hover:bg-slate-800 text-[#FFED00] font-bold text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-sm disabled:opacity-40"
+              className="w-full sm:w-auto h-10 px-5 rounded-lg bg-slate-900 hover:bg-slate-800 text-[#F4C41C] font-bold text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-sm disabled:opacity-40"
             >
               <Plus className="h-4 w-4" />
               <span>Add Configured Banner to Slide Track</span>
@@ -2363,7 +2363,7 @@ export default function AdminSiteSettingsPage() {
                 <span className="text-xs font-bold uppercase font-mono text-slate-900">
                   Configured Full-Width Hero Banners ({(settings.heroImages || []).length})
                 </span>
-                <span className="px-2 py-0.5 rounded bg-[#FFED00] text-black font-mono text-[10px] font-bold border border-black/15">
+                <span className="px-2 py-0.5 rounded bg-[#F4C41C] text-black font-mono text-[10px] font-bold border border-black/15">
                   {activeHeroSlides.length} ACTIVE SLIDE{activeHeroSlides.length === 1 ? '' : 'S'}
                 </span>
               </div>
@@ -2442,7 +2442,7 @@ export default function AdminSiteSettingsPage() {
                     }
                     className={`px-2 py-1 rounded-md text-[11px] font-mono font-bold transition cursor-pointer shrink-0 ${
                       slideIntervalSeconds === sec && isAutoSlideOn
-                        ? 'bg-[#FFED00] text-black border border-black/20 shadow-2xs'
+                        ? 'bg-[#F4C41C] text-black border border-black/20 shadow-2xs'
                         : 'text-slate-600 hover:bg-slate-100'
                     }`}
                   >
@@ -2488,7 +2488,7 @@ export default function AdminSiteSettingsPage() {
                               'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=800&auto=format&fit=crop&q=80';
                           }}
                         />
-                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/75 text-[#FFED00] font-mono text-[9px] font-bold">
+                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/75 text-[#F4C41C] font-mono text-[9px] font-bold">
                           #{idx + 1}
                         </span>
                         <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/70 text-white font-mono text-[8px] font-bold flex items-center gap-0.5">
@@ -2569,7 +2569,7 @@ export default function AdminSiteSettingsPage() {
                         )}
                         {slide.primaryBtnText && (
                           <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[9px] font-bold flex items-center gap-1 max-w-[160px] sm:max-w-[200px] truncate">
-                            <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: slide.primaryBtnBgColor || '#FFED00' }} />
+                            <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: slide.primaryBtnBgColor || '#F4C41C' }} />
                             <span className="truncate">Btn: {slide.primaryBtnText}</span>
                           </span>
                         )}
@@ -2645,7 +2645,7 @@ export default function AdminSiteSettingsPage() {
                         onClick={() => setExpandedSlideId(expandedSlideId === slide.id ? null : slide.id)}
                         className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer inline-flex items-center gap-1.5 ${
                           expandedSlideId === slide.id
-                            ? 'bg-slate-900 text-[#FFED00] border-slate-900 shadow-xs'
+                            ? 'bg-slate-900 text-[#F4C41C] border-slate-900 shadow-xs'
                             : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
                         }`}
                         title="Edit H1 title, fonts, description, and button colors for this slide"
@@ -2663,7 +2663,7 @@ export default function AdminSiteSettingsPage() {
                         <button
                           type="button"
                           onClick={() => handleSetPrimaryHero(slide)}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#FEFCE8] hover:bg-[#FFED00] text-black border border-yellow-300 text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#F4C41C]/15 hover:bg-[#F4C41C] text-black border border-[#F4C41C]/50 text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1"
                         >
                           <Check className="h-3 w-3" />
                           <span>Set #1</span>
@@ -2833,7 +2833,7 @@ export default function AdminSiteSettingsPage() {
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                             <ColorPickerInput
                               label="Background Color"
-                              value={slide.primaryBtnBgColor || '#FFED00'}
+                              value={slide.primaryBtnBgColor || '#F4C41C'}
                               onChange={(val) => handleUpdateHeroSlide(slide.id, { primaryBtnBgColor: val })}
                             />
                             <ColorPickerInput
@@ -2884,7 +2884,7 @@ export default function AdminSiteSettingsPage() {
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-3 rounded-lg border border-slate-200">
                         <ColorPickerInput
                           label="Badge Background"
-                          value={slide.badgeBgColor || '#FFED00'}
+                          value={slide.badgeBgColor || '#F4C41C'}
                           onChange={(val) => handleUpdateHeroSlide(slide.id, { badgeBgColor: val })}
                         />
                         <ColorPickerInput
@@ -2902,7 +2902,7 @@ export default function AdminSiteSettingsPage() {
                               onClick={() => handleUpdateHeroSlide(slide.id, { textPosition: 'left' })}
                               className={`rounded text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition ${
                                 (slide.textPosition || 'left') === 'left'
-                                  ? 'bg-slate-900 text-[#FFED00]'
+                                  ? 'bg-slate-900 text-[#F4C41C]'
                                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                               }`}
                             >
@@ -2914,7 +2914,7 @@ export default function AdminSiteSettingsPage() {
                               onClick={() => handleUpdateHeroSlide(slide.id, { textPosition: 'center' })}
                               className={`rounded text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition ${
                                 slide.textPosition === 'center'
-                                  ? 'bg-slate-900 text-[#FFED00]'
+                                  ? 'bg-slate-900 text-[#F4C41C]'
                                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                               }`}
                             >
@@ -2926,7 +2926,7 @@ export default function AdminSiteSettingsPage() {
                               onClick={() => handleUpdateHeroSlide(slide.id, { textPosition: 'right' })}
                               className={`rounded text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition ${
                                 slide.textPosition === 'right'
-                                  ? 'bg-slate-900 text-[#FFED00]'
+                                  ? 'bg-slate-900 text-[#F4C41C]'
                                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                               }`}
                             >
@@ -2953,7 +2953,7 @@ export default function AdminSiteSettingsPage() {
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-lg bg-[#F2E100] border border-black/15 flex items-center justify-center text-black shrink-0 font-bold">
+            <div className="h-9 w-9 rounded-lg bg-[#F4C41C] border border-black/15 flex items-center justify-center text-black shrink-0 font-bold">
               <Layers className="h-4 w-4" />
             </div>
             <div>
@@ -3024,7 +3024,7 @@ export default function AdminSiteSettingsPage() {
               >
                 <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-[#F2E100] text-black font-extrabold text-[10px] tracking-wider uppercase border border-black/10">
+                    <span className="px-2 py-0.5 rounded bg-[#F4C41C] text-black font-extrabold text-[10px] tracking-wider uppercase border border-black/10">
                       CATEGORY
                     </span>
                     <h3 className="font-bold text-slate-900 text-sm truncate">
@@ -3074,7 +3074,7 @@ export default function AdminSiteSettingsPage() {
             type="button"
             onClick={() => handlePersist(settings)}
             disabled={isSaving}
-            className="inline-flex items-center gap-2 bg-[#FFED00] hover:bg-[#F2DE00] text-black font-bold text-xs px-4 py-2 rounded-lg border border-black/20 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-xs px-4 py-2 rounded-lg border border-black/20 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
             <span>{isSaving ? 'PUBLISHING...' : 'SAVE & PUBLISH'}</span>

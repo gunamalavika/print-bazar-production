@@ -131,6 +131,7 @@ export class JobCardEngineService {
           operationSequence,
           technicalSpecs: {
             productName: item.productName,
+            jobName: (item.specifications as any)?.jobName || null,
             sku: item.sku,
             quantity: item.quantity,
             specifications: item.specifications,

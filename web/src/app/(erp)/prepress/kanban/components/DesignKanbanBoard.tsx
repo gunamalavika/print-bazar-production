@@ -419,7 +419,12 @@ export function DesignKanbanBoard() {
 
       // Upload & register each file sequentially so version numbers increment cleanly
       for (const file of fileList) {
-        const uploadRes = await api.uploadArtwork(file);
+        const uploadRes = await api.uploadArtwork(
+          file,
+          undefined,
+          undefined,
+          isFinalArtwork ? 'production-files' : 'design-files',
+        );
 
         if (targetOrderItemId) {
           await api.registerArtwork({
@@ -667,7 +672,7 @@ export function DesignKanbanBoard() {
             className="text-xs bg-white text-slate-700 flex-1 sm:flex-initial justify-center whitespace-nowrap h-9 px-3.5 shrink-0"
           >
             <RiRefreshLine
-              className={`h-3.5 w-3.5 mr-1.5 shrink-0 ${isRefreshing ? 'animate-spin text-[#E3A008]' : ''}`}
+              className={`h-3.5 w-3.5 mr-1.5 shrink-0 ${isRefreshing ? 'animate-spin text-[#E0B212]' : ''}`}
             />
             <span>{isRefreshing ? 'Syncing...' : 'Refresh'}</span>
           </Button>
@@ -715,7 +720,7 @@ export function DesignKanbanBoard() {
       {/* 4. Horizontal Kanban Board Canvas (Exact Match with /production/queue) */}
       {isLoading ? (
         <div className="h-96 flex flex-col items-center justify-center bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs font-mono text-slate-500">
-          <div className="h-8 w-8 border-2 border-[#FFED00] border-t-slate-900 rounded-full animate-spin mb-3" />
+          <div className="h-8 w-8 border-2 border-[#F4C41C] border-t-slate-900 rounded-full animate-spin mb-3" />
           <span>INITIALIZING DESIGN DEPARTMENT KANBAN PIPELINE...</span>
         </div>
       ) : (

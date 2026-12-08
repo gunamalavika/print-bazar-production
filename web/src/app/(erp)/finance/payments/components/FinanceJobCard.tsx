@@ -220,7 +220,7 @@ export function FinanceJobCard({
               <button
                 type="button"
                 onClick={() => onRecordPayment(card)}
-                className="inline-flex items-center gap-1 bg-[#FFED00] hover:bg-[#FDD835] text-slate-950 font-bold text-[11px] px-2.5 py-1 rounded-md border border-[#E3A008]/50 shadow-2xs transition active:scale-95"
+                className="inline-flex items-center gap-1 bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 font-bold text-[11px] px-2.5 py-1 rounded-md border border-[#E0B212]/50 shadow-2xs transition active:scale-95"
                 title={card.finalQcPassed ? 'Settling full payment automatically releases order to Packing Station' : 'Record payment'}
               >
                 <RiMoneyDollarCircleLine className="h-3.5 w-3.5" />

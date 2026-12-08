@@ -163,7 +163,7 @@ export function WatchAndBuySection({ initialSettings }: WatchAndBuySectionProps)
               type="button"
               onClick={() => scrollByPage('left')}
               aria-label="Previous videos"
-              className="hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-white border border-neutral-200 text-black shadow-md hover:bg-[#FFED00] hover:border-black transition-all absolute -left-3 lg:-left-5 top-[42%] -translate-y-1/2 z-20 cursor-pointer"
+              className="hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-white border border-neutral-200 text-black shadow-md hover:bg-[#F4C41C] hover:border-black transition-all absolute -left-3 lg:-left-5 top-[42%] -translate-y-1/2 z-20 cursor-pointer"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -175,7 +175,7 @@ export function WatchAndBuySection({ initialSettings }: WatchAndBuySectionProps)
               type="button"
               onClick={() => scrollByPage('right')}
               aria-label="Next videos"
-              className="hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-white border border-neutral-200 text-black shadow-md hover:bg-[#FFED00] hover:border-black transition-all absolute -right-3 lg:-right-5 top-[42%] -translate-y-1/2 z-20 cursor-pointer"
+              className="hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-white border border-neutral-200 text-black shadow-md hover:bg-[#F4C41C] hover:border-black transition-all absolute -right-3 lg:-right-5 top-[42%] -translate-y-1/2 z-20 cursor-pointer"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -238,9 +238,9 @@ export function WatchAndBuySection({ initialSettings }: WatchAndBuySectionProps)
                         setActiveVideo(video);
                       }}
                       aria-label={`Play video: ${video.title || prod?.name || 'Product Showcase'}`}
-                      className="absolute inset-0 w-full h-full flex items-center justify-center cursor-pointer group/play focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FFED00]"
+                      className="absolute inset-0 w-full h-full flex items-center justify-center cursor-pointer group/play focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F4C41C]"
                     >
-                      <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 text-black flex items-center justify-center shadow-lg group-hover/play:scale-110 group-hover/play:bg-[#FFED00] transition-all duration-150">
+                      <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 text-black flex items-center justify-center shadow-lg group-hover/play:scale-110 group-hover/play:bg-[#F4C41C] transition-all duration-150">
                         <Play className="w-5 h-5 fill-current ml-0.5" />
                       </span>
                     </button>
@@ -316,9 +316,9 @@ export function WatchAndBuySection({ initialSettings }: WatchAndBuySectionProps)
             <div className="flex items-center justify-between gap-3 px-4 py-3 bg-neutral-950 text-white border-b border-white/10">
               <div className="flex items-center gap-2 min-w-0">
                 {activeVideo.platform === 'INSTAGRAM' ? (
-                  <Instagram className="w-4 h-4 text-[#FFED00] shrink-0" />
+                  <Instagram className="w-4 h-4 text-[#F4C41C] shrink-0" />
                 ) : (
-                  <Youtube className="w-4 h-4 text-[#FFED00] shrink-0" />
+                  <Youtube className="w-4 h-4 text-[#F4C41C] shrink-0" />
                 )}
                 <span className="text-xs sm:text-sm font-semibold truncate">
                   {activeVideo.title || activeVideo.product?.name || 'Watch & Buy'}
@@ -330,7 +330,7 @@ export function WatchAndBuySection({ initialSettings }: WatchAndBuySectionProps)
                 type="button"
                 onClick={() => setActiveVideo(null)}
                 aria-label="Close video modal"
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-[#FFED00] hover:text-black text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-[#F4C41C] hover:text-black text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -361,7 +361,7 @@ export function WatchAndBuySection({ initialSettings }: WatchAndBuySectionProps)
                     href={activeVideo.videoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#FFED00] text-black text-xs font-bold"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#F4C41C] text-black text-xs font-bold"
                   >
                     Watch on {activeVideo.platform === 'INSTAGRAM' ? 'Instagram' : 'YouTube'}
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -388,10 +388,10 @@ export function WatchAndBuySection({ initialSettings }: WatchAndBuySectionProps)
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-white group-hover/prod:text-[#FFED00] truncate">
+                    <div className="text-xs font-semibold text-white group-hover/prod:text-[#F4C41C] truncate">
                       {activeVideo.product.name}
                     </div>
-                    <div className="text-xs font-bold text-[#FFED00]">
+                    <div className="text-xs font-bold text-[#F4C41C]">
                       ₹{Number(activeVideo.product.sellingPrice || 0).toLocaleString('en-IN')}
                     </div>
                   </div>

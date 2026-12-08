@@ -958,7 +958,7 @@ export function StudioTabRules({
           <button
             type="button"
             onClick={() => handleOpenBuilder()}
-            className="flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-slate-950 font-black text-xs px-4 py-2.5 rounded-xl border border-amber-400 shadow-xs transition active:scale-95 cursor-pointer"
+            className="flex items-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 font-black text-xs px-4 py-2.5 rounded-xl border border-[#E0B212]/60 shadow-xs transition active:scale-95 cursor-pointer"
           >
             <RiAddLine className="w-4 h-4" />
             <span>Create New Rule</span>
@@ -1208,7 +1208,7 @@ export function StudioTabRules({
               <button
                 type="button"
                 onClick={() => handleOpenBuilder()}
-                className="mt-2 inline-flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-slate-950 font-black text-xs px-4 py-2 rounded-xl border border-amber-400 shadow-xs cursor-pointer"
+                className="mt-2 inline-flex items-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 font-black text-xs px-4 py-2 rounded-xl border border-[#E0B212]/60 shadow-xs cursor-pointer"
               >
                 <RiAddLine className="w-4 h-4" />
                 <span>Create Your First Rule</span>
@@ -1368,7 +1368,7 @@ export function StudioTabRules({
                 onNavigateToTab('ARTWORK');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-4 py-2.5 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 cursor-pointer"
+              className="flex items-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-[#0F172A] font-bold text-xs px-4 py-2.5 rounded-lg border border-[#E0B212]/40 shadow-xs transition active:scale-95 cursor-pointer"
             >
               <span>Next: 4. Artwork Upload & Design Matrix</span>
               <RiArrowRightLine className="w-4 h-4" />
@@ -2232,7 +2232,7 @@ export function StudioTabRules({
                   <button
                     type="button"
                     onClick={handleSaveRule}
-                    className="flex items-center gap-1.5 px-5 py-2 text-xs font-black text-slate-950 bg-[#FFED00] hover:bg-[#F2E100] border border-amber-400 rounded-xl shadow-xs cursor-pointer active:scale-95 transition"
+                    className="flex items-center gap-1.5 px-5 py-2 text-xs font-black text-slate-950 bg-[#F4C41C] hover:bg-[#E0B212] border border-[#E0B212]/60 rounded-xl shadow-xs cursor-pointer active:scale-95 transition"
                   >
                     <RiCheckLine className="w-4 h-4" />
                     <span>{editingIndex !== null ? 'Save Changes' : 'Save Rule'}</span>

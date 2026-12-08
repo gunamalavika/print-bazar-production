@@ -45,7 +45,7 @@ export function TrustFeaturesBar() {
               key={item.id}
               className="h-full bg-white rounded-xl border border-neutral-200/90 shadow-[0_1px_4px_rgba(0,0,0,0.03)] px-2.5 py-2.5 sm:px-4 sm:py-3.5 flex items-center gap-2 sm:gap-3.5 min-w-0"
             >
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#FFED00]/25 border border-[#FFED00]/60 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#F4C41C]/20 border border-[#F4C41C]/50 flex items-center justify-center shrink-0">
                 <Icon
                   className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-neutral-950 stroke-[1.9]"
                   aria-hidden="true"

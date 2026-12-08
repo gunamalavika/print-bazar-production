@@ -683,7 +683,7 @@ function AuthContainer() {
             <div>
               <div className="flex items-center gap-2">
                 <div className="p-1 rounded bg-[#FEFCE8] text-[#854D0E]">
-                  <Zap className="h-4 w-4 fill-[#FFED00] text-black" />
+                  <Zap className="h-4 w-4 fill-[#F4C41C] text-black" />
                 </div>
                 <h3 className="text-[16px] font-semibold tracking-tight text-black font-sans">
                   Quick Login Role Switcher
@@ -789,7 +789,7 @@ export default function LoginPage() {
             className="h-[28px] sm:h-[32px] md:h-[34px] w-auto max-w-[190px] object-contain transition-transform duration-200 group-hover:scale-102"
           />
           <div className="flex items-center gap-2">
-            <span className="bg-black text-[#FFED00] text-[10px] font-mono font-bold px-1.5 py-0.5 rounded">
+            <span className="bg-black text-[#F4C41C] text-[10px] font-mono font-bold px-1.5 py-0.5 rounded">
               2.0
             </span>
             <span className="text-[10px] font-mono font-semibold text-[#737373] uppercase tracking-widest">

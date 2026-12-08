@@ -930,7 +930,7 @@ export function StudioTabOptions({
           <button
             type="button"
             onClick={handleCreateCustomGroup}
-            className="flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-3.5 py-2 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 cursor-pointer"
+            className="flex items-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-[#0F172A] font-bold text-xs px-3.5 py-2 rounded-lg border border-[#E0B212]/40 shadow-xs transition active:scale-95 cursor-pointer"
           >
             <RiAddLine className="w-4 h-4" />
             <span>Create Custom Group</span>
@@ -950,7 +950,7 @@ export function StudioTabOptions({
             <button
               type="button"
               onClick={handleOpenLibraryModal}
-              className="inline-flex items-center gap-1.5 bg-[#FFED00] text-black font-bold text-xs px-4 py-2 rounded-lg shadow-xs"
+              className="inline-flex items-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-xs px-4 py-2 rounded-lg shadow-xs"
             >
               <RiBookOpenLine className="w-4 h-4" /> Browse Reusable Library
             </button>
@@ -1407,7 +1407,7 @@ export function StudioTabOptions({
                     <button
                       type="button"
                       onClick={handleAddOption}
-                      className="px-3 py-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-xs rounded-lg flex items-center gap-1 shadow-2xs transition cursor-pointer"
+                      className="px-3 py-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-xs rounded-lg flex items-center gap-1 shadow-2xs transition cursor-pointer"
                     >
                       <RiAddLine className="w-4 h-4" /> Add Choice
                     </button>
@@ -1626,7 +1626,7 @@ export function StudioTabOptions({
           <button
             type="button"
             onClick={handleProceedToNextStage}
-            className="w-full sm:w-auto justify-center flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-4 py-2.5 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 cursor-pointer"
+            className="w-full sm:w-auto justify-center flex items-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-[#0F172A] font-bold text-xs px-4 py-2.5 rounded-lg border border-[#E0B212]/40 shadow-xs transition active:scale-95 cursor-pointer"
           >
             <span>Next: 3. Option Rules</span>
             <RiArrowRightLine className="w-4 h-4" />
@@ -1816,7 +1816,7 @@ export function StudioTabOptions({
                   type="button"
                   onClick={handleAttachSelectedLibraryGroups}
                   disabled={selectedLibraryIds.length === 0}
-                  className="px-4 py-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-xs rounded-lg shadow-xs disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-xs rounded-lg shadow-xs disabled:opacity-50 cursor-pointer"
                 >
                   Attach to Product
                 </button>
@@ -1859,7 +1859,7 @@ export function StudioTabOptions({
                 type="button"
                 onClick={handleBulkAddValues}
                 disabled={!bulkInputText.trim()}
-                className="px-4 py-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-xs rounded-lg shadow-xs disabled:opacity-50"
+                className="px-4 py-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-xs rounded-lg shadow-xs disabled:opacity-50"
               >
                 Ingest Values
               </button>

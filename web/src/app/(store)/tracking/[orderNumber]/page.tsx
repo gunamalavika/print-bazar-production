@@ -306,7 +306,7 @@ export default function OrderTrackingPage() {
               <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg bg-[#FFED00] text-black">
+                    <div className="p-2 rounded-lg bg-[#F4C41C] text-black">
                       {order.deliveryMethod === 'STORE_PICKUP' ? (
                         <Store className="h-5 w-5" />
                       ) : (
@@ -366,7 +366,7 @@ export default function OrderTrackingPage() {
                         href={shipment.trackingUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs sm:text-sm font-bold transition shadow-2xs print:hidden"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[#F4C41C] hover:bg-[#E0B212] text-black text-xs sm:text-sm font-bold transition shadow-2xs print:hidden"
                       >
                         <span>Track Online</span>
                         <ExternalLink className="h-3.5 w-3.5" />
@@ -436,7 +436,7 @@ export default function OrderTrackingPage() {
                 <Button
                   variant="primary"
                   size="md"
-                  className="w-full h-11 bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-sm rounded-[8px]"
+                  className="w-full h-11 bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-sm rounded-[8px]"
                   disabled={!declarationChecked || isApproving}
                   isLoading={isApproving}
                   onClick={handleApproveProof}
@@ -481,7 +481,7 @@ export default function OrderTrackingPage() {
                           isDone
                             ? 'bg-emerald-500 text-white shadow-2xs'
                             : isCurrent
-                            ? 'bg-[#FFED00] text-black border border-[#E3A008]/40 shadow-xs'
+                            ? 'bg-[#F4C41C] text-black border border-[#E0B212]/40 shadow-xs'
                             : 'bg-slate-100 text-slate-500 border border-slate-200'
                         }`}
                       >
@@ -499,7 +499,7 @@ export default function OrderTrackingPage() {
                             {ms.label}
                           </h4>
                           {isCurrent && (
-                            <span className="text-xs font-bold uppercase bg-[#FFED00] text-black px-2.5 py-0.5 rounded-full border border-[#E3A008]/40">
+                            <span className="text-xs font-bold uppercase bg-[#F4C41C] text-black px-2.5 py-0.5 rounded-full border border-[#E0B212]/40">
                               In Progress
                             </span>
                           )}
@@ -572,6 +572,11 @@ export default function OrderTrackingPage() {
                   <p className="font-bold text-slate-950 text-sm sm:text-base leading-snug">
                     {order.items?.[0]?.productName || 'Custom Print Product'}
                   </p>
+                  {(order.items?.[0]?.jobName || order.items?.[0]?.specifications?.jobName) && (
+                    <p className="text-xs sm:text-sm text-slate-700 font-medium">
+                      Job Name: <span className="font-semibold text-slate-950">{order.items?.[0]?.jobName || order.items?.[0]?.specifications?.jobName}</span>
+                    </p>
+                  )}
                   <p className="text-xs sm:text-sm text-slate-600">
                     Quantity: <span className="font-semibold text-slate-900">{order.items?.[0]?.quantity || 500} units</span>
                   </p>

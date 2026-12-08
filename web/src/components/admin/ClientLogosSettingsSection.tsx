@@ -78,7 +78,7 @@ export function ClientLogosSettingsSection({
 
   const uploadSingleAsset = async (file: File): Promise<string> => {
     try {
-      const uploaded = await api.uploadMedia(file);
+      const uploaded = await api.uploadMedia(file, 'branding');
       if (uploaded?.url) {
         return uploaded.url;
       }
@@ -314,7 +314,7 @@ export function ClientLogosSettingsSection({
     <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-slate-900 text-[#FFED00] shrink-0">
+          <div className="p-2 rounded-xl bg-slate-900 text-[#F4C41C] shrink-0">
             <Building2 className="h-4 w-4" />
           </div>
           <h2 className="text-sm sm:text-base font-bold text-slate-900">
@@ -391,7 +391,7 @@ export function ClientLogosSettingsSection({
           type="button"
           onClick={() => onPersist(settings)}
           disabled={isSaving || isUploading}
-          className="inline-flex items-center gap-2 bg-[#FFED00] hover:bg-[#F2DE00] text-black font-bold text-xs px-4 py-2 rounded-lg border border-black/20 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-2 bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-xs px-4 py-2 rounded-lg border border-black/20 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50"
         >
           <Save className="h-4 w-4" />
           <span>{isSaving ? 'PUBLISHING...' : 'SAVE & PUBLISH'}</span>

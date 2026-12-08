@@ -165,7 +165,7 @@ function ConfirmationContent() {
               <Button
                 variant="primary"
                 size="md"
-                className="w-full h-11 bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-xs sm:text-sm rounded-[8px] border border-neutral-300 shadow-xs flex items-center justify-center gap-1.5"
+                className="w-full h-11 bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-xs sm:text-sm rounded-[8px] border border-neutral-300 shadow-xs flex items-center justify-center gap-1.5"
               >
                 <Truck className="w-4 h-4 mr-1" />
                 <span>Track Order</span>

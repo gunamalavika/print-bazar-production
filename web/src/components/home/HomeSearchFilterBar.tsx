@@ -182,7 +182,7 @@ export function HomeSearchFilterBar() {
           }}
           aria-label="Filter products by category"
           aria-expanded={isFilterOpen}
-          className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#FFED00] hover:bg-[#F2E100] text-neutral-950 flex items-center justify-center shrink-0 border border-black/10 shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-transform active:scale-95 cursor-pointer"
+          className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#F4C41C] hover:bg-[#E0B212] text-neutral-950 flex items-center justify-center shrink-0 border border-black/10 shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-transform active:scale-95 cursor-pointer"
           title="Filter products"
         >
           <SlidersHorizontal className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.2]" />
@@ -237,7 +237,7 @@ export function HomeSearchFilterBar() {
               <button
                 type="button"
                 onClick={handleSearchSubmit}
-                className="w-full px-4 py-2.5 text-xs font-bold text-neutral-900 bg-neutral-50 hover:bg-[#FFED00]/20 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full px-4 py-2.5 text-xs font-bold text-neutral-900 bg-neutral-50 hover:bg-[#F4C41C]/20 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <span>View all results for &ldquo;{query.trim()}&rdquo;</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -292,7 +292,7 @@ export function HomeSearchFilterBar() {
                     onClick={() => setSelectedSort(opt.id)}
                     className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border text-left flex items-center justify-between transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#FFED00]/25 border-neutral-900 text-neutral-950'
+                        ? 'bg-[#F4C41C]/25 border-neutral-900 text-neutral-950'
                         : 'bg-neutral-50 border-neutral-200 text-neutral-700 hover:bg-neutral-100'
                     }`}
                   >
@@ -319,7 +319,7 @@ export function HomeSearchFilterBar() {
                 <button
                   type="button"
                   onClick={() => handleCategorySelect('ALL')}
-                  className="w-full px-3 py-2 rounded-lg text-xs font-semibold text-left text-neutral-900 hover:bg-[#FFED00]/20 flex items-center justify-between transition-colors cursor-pointer"
+                  className="w-full px-3 py-2 rounded-lg text-xs font-semibold text-left text-neutral-900 hover:bg-[#F4C41C]/20 flex items-center justify-between transition-colors cursor-pointer"
                 >
                   <span>All Products</span>
                   <ArrowRight className="w-3.5 h-3.5 text-neutral-400" />

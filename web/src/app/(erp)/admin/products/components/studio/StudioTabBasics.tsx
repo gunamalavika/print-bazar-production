@@ -1124,7 +1124,7 @@ export function StudioTabBasics({
                   <button
                     type="button"
                     onClick={handleAddRangeBracket}
-                    className="px-3 py-1.5 text-xs font-bold text-slate-900 bg-[#FFED00] hover:bg-[#F2E100] border border-amber-400 rounded-lg shadow-2xs transition cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-bold text-slate-900 bg-[#F4C41C] hover:bg-[#E0B212] border border-[#E0B212]/60 rounded-lg shadow-2xs transition cursor-pointer"
                   >
                     + Add Range
                   </button>
@@ -1156,7 +1156,7 @@ export function StudioTabBasics({
                   <button
                     type="button"
                     onClick={handleAddFixedTier}
-                    className="px-3 py-1.5 text-xs font-bold text-slate-900 bg-[#FFED00] hover:bg-[#F2E100] border border-amber-400 rounded-lg shadow-2xs transition cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-bold text-slate-900 bg-[#F4C41C] hover:bg-[#E0B212] border border-[#E0B212]/60 rounded-lg shadow-2xs transition cursor-pointer"
                   >
                     + Add Tier
                   </button>
@@ -1198,7 +1198,7 @@ export function StudioTabBasics({
               type="button"
               disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
-              className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-3.5 py-2 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-[#0F172A] font-bold text-xs px-3.5 py-2 rounded-lg border border-[#E0B212]/40 shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50"
             >
               <RiUploadCloud2Line className="w-4 h-4" />
               <span>{isUploading ? 'Uploading...' : 'Upload Media'}</span>
@@ -1254,9 +1254,9 @@ export function StudioTabBasics({
       </div>
 
       {/* Prominent Next Step Action Card immediately after Image Uploader */}
-      <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-300/80 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-5">
+      <div className="bg-gradient-to-r from-[#F4C41C]/15 via-[#F4C41C]/5 to-transparent border border-[#F4C41C]/50 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-5">
         <div className="flex items-start gap-3 sm:gap-3.5">
-          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#FFED00] border-2 border-amber-400 flex items-center justify-center font-black text-base sm:text-lg text-slate-900 shrink-0 shadow-2xs">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#F4C41C] border-2 border-[#E0B212] flex items-center justify-center font-black text-base sm:text-lg text-slate-900 shrink-0 shadow-2xs">
             1
           </div>
           <div>
@@ -1287,7 +1287,7 @@ export function StudioTabBasics({
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }
           }}
-          className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-black text-xs sm:text-sm px-5 sm:px-6 py-3 sm:py-3.5 rounded-xl border border-[#E3A008]/50 shadow-md transition active:scale-95 cursor-pointer shrink-0"
+          className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#F4C41C] hover:bg-[#E0B212] text-[#0F172A] font-black text-xs sm:text-sm px-5 sm:px-6 py-3 sm:py-3.5 rounded-xl border border-[#E0B212]/50 shadow-md transition active:scale-95 cursor-pointer shrink-0"
         >
           <span>Next: 2. Groups & Choices</span>
           <RiArrowRightLine className="w-4 h-4 sm:w-5 sm:h-5" />

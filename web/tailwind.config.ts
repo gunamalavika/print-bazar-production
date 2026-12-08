@@ -12,7 +12,10 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          yellow: '#FFED00',
+          primary: 'rgb(var(--brand-primary-rgb) / <alpha-value>)',
+          primaryHover: 'var(--brand-primary-hover)',
+          yellow: 'rgb(var(--brand-primary-rgb) / <alpha-value>)',
+          yellowHover: 'var(--brand-primary-hover)',
           black: '#000000',
           white: '#FFFFFF',
           canvas: '#F8F8F8',
@@ -29,8 +32,8 @@ const config: Config = {
           errorBg: '#FEF2F2',
           info: '#075985',
           infoBg: '#F0F9FF',
-          secondary: '#E3A008',
-          accent: '#FFED00',
+          secondary: '#E0B212',
+          accent: 'rgb(var(--brand-primary-rgb) / <alpha-value>)',
           dark: '#000000',
           darkSurface: '#171717',
           darkBorder: '#262626',
@@ -44,7 +47,7 @@ const config: Config = {
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         primary: {
-          DEFAULT: '#FFED00',
+          DEFAULT: 'rgb(var(--brand-primary-rgb) / <alpha-value>)',
           foreground: '#000000',
         },
         secondary: {
@@ -52,7 +55,7 @@ const config: Config = {
           foreground: '#000000',
         },
         accent: {
-          DEFAULT: '#FFED00',
+          DEFAULT: 'rgb(var(--brand-primary-rgb) / <alpha-value>)',
           foreground: '#000000',
         },
         muted: {
@@ -77,8 +80,8 @@ const config: Config = {
         subtle: '0 1px 2px 0 rgba(0, 0, 0, 0.04)',
         card: '0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04)',
         elevated: '0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04)',
-        brand: '0 4px 14px 0 rgba(255, 237, 0, 0.30)',
-        yellow: '0 4px 14px 0 rgba(255, 237, 0, 0.30)',
+        brand: '0 4px 14px 0 rgba(244, 196, 28, 0.30)',
+        yellow: '0 4px 14px 0 rgba(244, 196, 28, 0.30)',
       },
       fontFamily: {
         sans: [

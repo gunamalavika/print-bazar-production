@@ -41,7 +41,7 @@ export default function TrackingLandingPage() {
         {/* Main Tracking Card */}
         <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-xs text-center space-y-5">
           {/* Circular Icon */}
-          <div className="mx-auto w-16 h-16 rounded-full bg-[#FFED00] flex items-center justify-center shadow-2xs border border-[#E3A008]/40">
+          <div className="mx-auto w-16 h-16 rounded-full bg-[#F4C41C] flex items-center justify-center shadow-2xs border border-[#E0B212]/40">
             <Truck className="w-8 h-8 text-black stroke-[2.2]" />
           </div>
           
@@ -71,7 +71,7 @@ export default function TrackingLandingPage() {
               type="submit"
               variant="primary"
               size="lg"
-              className="w-full h-12 bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-sm sm:text-base rounded-[8px] border border-neutral-300 shadow-xs flex items-center justify-center gap-2"
+              className="w-full h-12 bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-sm sm:text-base rounded-[8px] border border-neutral-300 shadow-xs flex items-center justify-center gap-2"
             >
               <span>Track Order Status</span>
               <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />

@@ -888,7 +888,7 @@ export default function WalkInOrdersPage() {
                   >
                     <div
                       className={`h-6 w-6 sm:h-7 sm:w-7 rounded-md sm:rounded-lg flex items-center justify-center flex-shrink-0 text-[11px] sm:text-xs font-mono font-bold ${isActive
-                        ? 'bg-[#FFED00] text-slate-950 font-black'
+                        ? 'bg-[#F4C41C] text-slate-950 font-black'
                         : isPassed
                           ? 'bg-emerald-600 text-white'
                           : 'bg-slate-100 text-slate-500'
@@ -1368,7 +1368,7 @@ export default function WalkInOrdersPage() {
                         type="button"
                         onClick={() => setQuantity(preset)}
                         className={`p-2 sm:p-3 rounded-lg sm:rounded-xl text-center border transition-all cursor-pointer ${isSel
-                          ? 'border-slate-900 bg-slate-900 text-[#FFED00] font-black shadow-xs'
+                          ? 'border-slate-900 bg-slate-900 text-[#F4C41C] font-black shadow-xs'
                           : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-bold'
                           }`}
                       >
@@ -1421,7 +1421,7 @@ export default function WalkInOrdersPage() {
                       : 'border-slate-200 bg-white hover:bg-slate-50'
                       }`}
                   >
-                    <RiPaletteLine className="h-6 w-6 text-[#E3A008] mb-1.5" />
+                    <RiPaletteLine className="h-6 w-6 text-[#E0B212] mb-1.5" />
                     <div className="text-xs font-bold text-slate-900">Request Design Studio</div>
                     <div className="text-[11px] text-slate-500 font-normal">
                       Design team assistance (+{formatCurrency(designPrice)})
@@ -1541,7 +1541,7 @@ export default function WalkInOrdersPage() {
                   <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
                     Live Configured Estimate ({quantity.toLocaleString()} Units)
                   </span>
-                  <div className="text-lg font-black text-[#FFED00] font-display flex flex-wrap items-baseline gap-x-2">
+                  <div className="text-lg font-black text-[#F4C41C] font-display flex flex-wrap items-baseline gap-x-2">
                     <span>{isCalculating ? 'Calculating...' : formatCurrency(grandTotalAmount)}</span>
                     <span className="text-xs font-normal text-slate-300">
                       (Subtotal: {formatCurrency(subtotalAmount)} + GST: {formatCurrency(taxAmount)})
@@ -1689,7 +1689,7 @@ export default function WalkInOrdersPage() {
                 <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-elevated space-y-4 sm:space-y-5">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div className="flex items-center gap-2">
-                      <RiFlashlightLine className="h-4 w-4 text-[#E3A008]" />
+                      <RiFlashlightLine className="h-4 w-4 text-[#E0B212]" />
                       <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 font-display">
                         Authoritative Bill
                       </h3>
@@ -1880,15 +1880,15 @@ export default function WalkInOrdersPage() {
 
           <div className="bg-slate-50 rounded-xl p-4 border border-slate-200/90 space-y-2.5">
             <div className="flex items-center gap-2.5 text-slate-800 font-semibold">
-              <span className="h-2 w-2 rounded-full bg-[#E3A008] flex-shrink-0" />
+              <span className="h-2 w-2 rounded-full bg-[#F4C41C] flex-shrink-0" />
               <span>Text (spelling, grammar, and alignment)</span>
             </div>
             <div className="flex items-center gap-2.5 text-slate-800 font-semibold">
-              <span className="h-2 w-2 rounded-full bg-[#E3A008] flex-shrink-0" />
+              <span className="h-2 w-2 rounded-full bg-[#F4C41C] flex-shrink-0" />
               <span>Colors, images, and design layout</span>
             </div>
             <div className="flex items-center gap-2.5 text-slate-800 font-semibold">
-              <span className="h-2 w-2 rounded-full bg-[#E3A008] flex-shrink-0" />
+              <span className="h-2 w-2 rounded-full bg-[#F4C41C] flex-shrink-0" />
               <span>Dimensions and bleed/crop marks (if applicable)</span>
             </div>
           </div>

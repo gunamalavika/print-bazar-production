@@ -4,8 +4,10 @@ import {
   ForbiddenException,
   NotFoundException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { S3StorageService } from '../storage/s3-storage.service';
 import { PricingService, OptionSelectionDto } from '../pricing/pricing.service';
 import { ShippingGstService } from '../shipping-gst/shipping-gst.service';
 import { ShippingCalculatorService } from '../shipping/shipping-calculator.service';
@@ -33,6 +35,7 @@ import { PersonalizationPayload } from '../products/personalization/personalizat
 export interface CreateOrderItemDto {
   productId: string;
   productName?: string;
+  jobName?: string;
   sku?: string;
   quantity: number;
   unitPrice?: number;
@@ -171,7 +174,18 @@ export class OrdersService {
     private readonly auditService: AuditService,
     private readonly eventEmitter: EventEmitter2,
     private readonly personalizationService: PersonalizationTemplateService,
+    @Optional() private readonly s3Storage?: S3StorageService,
   ) { }
+
+  private sanitizeJobName(raw?: any): string | null {
+    if (typeof raw !== 'string') return null;
+    const cleaned = raw
+      .replace(/[<>]/g, '')
+      .replace(/[\u0000-\u001F\u007F]/g, '')
+      .trim()
+      .slice(0, 100);
+    return cleaned.length > 0 ? cleaned : null;
+  }
 
   /**
    * Omnichannel Order Creation:
@@ -506,6 +520,10 @@ export class OrdersService {
         validatedPersonalization = valRes.sanitized;
       }
 
+      const cleanJobName = this.sanitizeJobName(
+        itemDto.jobName ?? (itemDto.specifications as any)?.jobName,
+      );
+
       evaluatedItems.push({
         productId: product.id,
         sku: product.sku,
@@ -516,6 +534,7 @@ export class OrdersService {
         personalizationData: validatedPersonalization || null,
         personalizationRecordsData: validatedPersonalization?.perItemEntries || null,
         specifications: {
+          jobName: cleanJobName,
           options: quote.selectedOptionsSummary,
           specificationsSnapshot: quote.specificationsSnapshot,
           personalization: validatedPersonalization || null,
@@ -800,11 +819,16 @@ export class OrdersService {
             ? `${slotPrefix}: ${artItem.originalFileName || 'Artwork'}`
             : (artItem.originalFileName || 'Customer_Artwork');
 
+          const rawArtKey = artItem.storageKey || artItem.fileUrl;
+          const normalizedArtKey =
+            (this.s3Storage ? this.s3Storage.extractS3Key(rawArtKey) : null) || rawArtKey;
+
           const createdArtwork = await tx.artworkVersion.create({
             data: {
               orderItemId: createdItem.id,
               versionNumber: vIdx + 1,
-              storageKey: artItem.storageKey || artItem.fileUrl,
+              storageKey: normalizedArtKey,
+              proofUrl: `/api/v1/artwork/proof/${createdItem.id}/v${vIdx + 1}`,
               originalFileName: originalName,
               mimeType: artItem.mimeType || 'image/jpeg',
               fileSize: artItem.fileSize || 1024 * 1024,
@@ -1195,7 +1219,7 @@ export class OrdersService {
     if (filters.sourceChannel) andConditions.push({ sourceChannel: filters.sourceChannel });
     if (filters.deliveryMethod) andConditions.push({ deliveryMethod: filters.deliveryMethod });
 
-    // Search query: order number, customer name, email, phone
+    // Search query: order number, customer name, email, phone, product name, or job name
     if (filters.search) {
       andConditions.push({
         OR: [
@@ -1203,6 +1227,18 @@ export class OrdersService {
           { customer: { fullName: { contains: filters.search, mode: 'insensitive' } } },
           { customer: { phone: { contains: filters.search, mode: 'insensitive' } } },
           { customer: { email: { contains: filters.search, mode: 'insensitive' } } },
+          { items: { some: { productName: { contains: filters.search, mode: 'insensitive' } } } },
+          {
+            items: {
+              some: {
+                specifications: {
+                  path: ['jobName'],
+                  string_contains: filters.search,
+                  mode: 'insensitive',
+                },
+              },
+            },
+          },
         ],
       });
     }
@@ -1248,11 +1284,38 @@ export class OrdersService {
       this.prisma.order.count({ where }),
     ]);
 
-    const enrichedOrders = orders.map((ord) => ({
-      ...ord,
-      hasMovedToProduction: this.hasOrderMovedToProduction(ord),
-      canCancel: this.isOrderCancellable(ord),
-    }));
+    const enrichedOrders = await Promise.all(
+      orders.map(async (ord) => ({
+        ...ord,
+        items: await Promise.all(
+          (ord.items || []).map(async (it: any) => {
+            let signedVersions = it.artworkVersions || [];
+            if (this.s3Storage && Array.isArray(it.artworkVersions)) {
+              signedVersions = await Promise.all(
+                it.artworkVersions.map(async (v: any) => {
+                  const signed = await this.s3Storage!.resolveAuthorizedFileUrl(v.storageKey, {
+                    downloadFileName: v.originalFileName || undefined,
+                    inline: true,
+                  });
+                  return {
+                    ...v,
+                    fileUrl: signed || v.proofUrl || v.storageKey,
+                    proofUrl: signed || v.proofUrl,
+                  };
+                }),
+              );
+            }
+            return {
+              ...it,
+              artworkVersions: signedVersions,
+              jobName: (it.specifications as any)?.jobName || null,
+            };
+          }),
+        ),
+        hasMovedToProduction: this.hasOrderMovedToProduction(ord),
+        canCancel: this.isOrderCancellable(ord),
+      })),
+    );
 
     return {
       data: enrichedOrders,
@@ -1269,7 +1332,7 @@ export class OrdersService {
    * One Order = One Connected View
    * Returns complete master record with all related entities
    */
-  async getOrderDetails(orderId: string) {
+  async getOrderDetails(orderId: string, currentUser?: JwtPayload) {
     const order = await this.prisma.order.findFirst({
       where: {
         OR: [{ id: orderId }, { orderNumber: orderId }],
@@ -1316,8 +1379,82 @@ export class OrdersService {
       throw new NotFoundException(`Order '${orderId}' not found`);
     }
 
+    // Only sign private S3 artwork URLs when requester is authenticated staff or verified order owner
+    const canSignPrivateFiles = Boolean(
+      this.s3Storage &&
+        currentUser &&
+        (currentUser.role !== UserRole.CUSTOMER ||
+          (currentUser.customerId && order.customerId === currentUser.customerId) ||
+          (order.customer?.userId && order.customer.userId === currentUser.sub)),
+    );
+
+    const signedItems = await Promise.all(
+      (order.items || []).map(async (it: any) => {
+        const specs = (it.specifications as any) || {};
+        let signedVersions = it.artworkVersions || [];
+        if (canSignPrivateFiles && this.s3Storage && Array.isArray(it.artworkVersions)) {
+          signedVersions = await Promise.all(
+            it.artworkVersions.map(async (v: any) => {
+              const signed = await this.s3Storage!.resolveAuthorizedFileUrl(v.storageKey, {
+                downloadFileName: v.originalFileName || undefined,
+                inline: true,
+              });
+              return {
+                ...v,
+                fileUrl: signed || v.proofUrl || v.storageKey,
+                proofUrl: signed || v.proofUrl,
+              };
+            }),
+          );
+        }
+
+        let signedSpecs = it.specifications;
+        if (canSignPrivateFiles && this.s3Storage && specs && typeof specs === 'object') {
+          const nextSpecs = { ...specs };
+          if (specs.artworkStorageKey || specs.artworkUrl) {
+            const signedArt = await this.s3Storage.resolveAuthorizedFileUrl(
+              specs.artworkStorageKey || specs.artworkUrl,
+              { inline: true },
+            );
+            if (signedArt) nextSpecs.artworkUrl = signedArt;
+          }
+          if (specs.artworkFile && typeof specs.artworkFile === 'object') {
+            const signedArtFile = await this.s3Storage.resolveAuthorizedFileUrl(
+              specs.artworkFile.storageKey || specs.artworkFile.fileUrl,
+              { inline: true },
+            );
+            nextSpecs.artworkFile = {
+              ...specs.artworkFile,
+              ...(signedArtFile ? { fileUrl: signedArtFile } : {}),
+            };
+          }
+          if (specs.referenceImageUrl || specs.referenceImage?.storageKey) {
+            const signedRef = await this.s3Storage.resolveAuthorizedFileUrl(
+              specs.referenceImage?.storageKey || specs.referenceImageUrl,
+              { inline: true },
+            );
+            if (signedRef) {
+              nextSpecs.referenceImageUrl = signedRef;
+              if (specs.referenceImage && typeof specs.referenceImage === 'object') {
+                nextSpecs.referenceImage = { ...specs.referenceImage, fileUrl: signedRef };
+              }
+            }
+          }
+          signedSpecs = nextSpecs;
+        }
+
+        return {
+          ...it,
+          specifications: signedSpecs,
+          artworkVersions: signedVersions,
+          jobName: specs?.jobName || null,
+        };
+      }),
+    );
+
     return {
       ...order,
+      items: signedItems,
       hasMovedToProduction: this.hasOrderMovedToProduction(order),
       canCancel: this.isOrderCancellable(order),
     };

@@ -313,7 +313,7 @@ export default function WishlistPage() {
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-[#FFED00] flex items-center justify-center border border-black/10 shadow-xs shrink-0">
+              <div className="w-11 h-11 rounded-xl bg-[#F4C41C] flex items-center justify-center border border-black/10 shadow-xs shrink-0">
                 <Heart className="h-5 w-5 text-black fill-black" />
               </div>
               <div>
@@ -353,7 +353,7 @@ export default function WishlistPage() {
               </Link>
               <Link
                 href="/cart"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-black bg-[#FFED00] hover:bg-[#F2E100] border border-black/10 rounded-lg shadow-xs transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-black bg-[#F4C41C] hover:bg-[#E0B212] border border-black/10 rounded-lg shadow-xs transition-colors"
               >
                 <ShoppingCart className="h-3.5 w-3.5" />
                 <span>View Cart</span>
@@ -399,7 +399,7 @@ export default function WishlistPage() {
             <div>
               <Link
                 href="/products"
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs transition-transform active:scale-95 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs transition-transform active:scale-95 cursor-pointer"
               >
                 <ShoppingBag className="h-4 w-4" />
                 <span>Explore Products Catalogue</span>

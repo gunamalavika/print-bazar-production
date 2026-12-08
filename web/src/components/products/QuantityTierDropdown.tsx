@@ -100,7 +100,7 @@ export function QuantityTierDropdown({
     }
     if (tier.savingsPercent > 0) {
       return (
-        <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-[#FFED00]/35 text-neutral-950 border border-[#FFED00] whitespace-nowrap">
+        <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-[#F4C41C]/30 text-neutral-950 border border-[#F4C41C] whitespace-nowrap">
           Save {tier.savingsPercent}%
         </span>
       );
@@ -121,7 +121,7 @@ export function QuantityTierDropdown({
           setIsOpen((prev) => !prev);
           setFocusedIndex(selectedIndex >= 0 ? selectedIndex : 0);
         }}
-        className={`w-full min-h-[48px] px-3 sm:px-4 py-2.5 bg-white border rounded-xl shadow-2xs flex items-center justify-between gap-2 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFED00] ${
+        className={`w-full min-h-[48px] px-3 sm:px-4 py-2.5 bg-white border rounded-xl shadow-2xs flex items-center justify-between gap-2 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C41C] ${
           isOpen ? 'border-black' : 'border-neutral-300 hover:border-neutral-400'
         }`}
       >
@@ -178,7 +178,7 @@ export function QuantityTierDropdown({
                     onMouseEnter={() => setFocusedIndex(idx)}
                     className={`w-full min-h-[44px] px-3 sm:px-4 py-2.5 grid grid-cols-[1fr_auto_auto] sm:grid-cols-3 items-center gap-2 sm:gap-3 text-left transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-[#FFED00]/20'
+                        ? 'bg-[#F4C41C]/20'
                         : isFocused
                         ? 'bg-neutral-50'
                         : 'bg-white hover:bg-neutral-50'

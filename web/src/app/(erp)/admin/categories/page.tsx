@@ -164,8 +164,8 @@ export default function AdminCategoriesPage() {
     if (!file) return;
     setIsUploadingImg(true);
     try {
-      const res = await api.uploadReferenceImage(file);
-      setImage(res.fileUrl);
+      const res = await api.uploadMedia(file, 'categories');
+      setImage(res.url);
     } catch (err: any) {
       alert(err?.message || 'Failed to upload category image');
     } finally {
@@ -262,7 +262,7 @@ export default function AdminCategoriesPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="w-full sm:w-auto justify-center flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs sm:text-[13px] px-4 py-2.5 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 cursor-pointer"
+            className="w-full sm:w-auto justify-center flex items-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-[#0F172A] font-bold text-xs sm:text-[13px] px-4 py-2.5 rounded-lg border border-[#E0B212]/40 shadow-xs transition active:scale-95 cursor-pointer"
           >
             <RiAddLine className="h-4 w-4" />
             <span>+ Add Category</span>

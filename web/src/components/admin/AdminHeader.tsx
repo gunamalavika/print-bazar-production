@@ -49,7 +49,7 @@ export function AdminHeader({ onToggleSidebar }: AdminHeaderProps) {
           title="Factory Alerts (0)"
         >
           <RiNotification3Line className="h-4 w-4" />
-          <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#FFED00] ring-2 ring-white border border-neutral-300" />
+          <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#F4C41C] ring-2 ring-white border border-neutral-300" />
         </button>
 
         {/* Dynamic Authenticated User Menu */}

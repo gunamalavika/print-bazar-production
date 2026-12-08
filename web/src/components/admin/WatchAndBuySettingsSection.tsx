@@ -242,7 +242,7 @@ export function WatchAndBuySettingsSection({
     }
     try {
       setUploadingThumb(true);
-      const res = await api.uploadMedia(file);
+      const res = await api.uploadMedia(file, 'branding');
       if (res?.url) {
         setThumbnailUrl(res.url);
         showToast('success', 'Thumbnail uploaded successfully.');

@@ -1,5 +1,6 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, UseGuards, Req, Optional } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtService } from '@nestjs/jwt';
 import { OrdersService, CreateOrderDto, OrderQueryFilters } from './orders.service';
 import { JwtAuthGuard, RolesGuard } from '../../common/guards/auth.guard';
 import { CurrentUser } from '../../common/decorators/auth.decorator';
@@ -8,7 +9,24 @@ import { JwtPayload } from '../../common/types/roles';
 @ApiTags('orders')
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly ordersService: OrdersService) {}
+  constructor(
+    private readonly ordersService: OrdersService,
+    @Optional() private readonly jwtService?: JwtService,
+  ) {}
+
+  private extractVerifiedUser(req: any): JwtPayload | undefined {
+    const authHeader = req?.headers?.authorization || req?.headers?.Authorization;
+    if (!authHeader || typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
+      return undefined;
+    }
+    const token = authHeader.slice(7).trim();
+    if (!token || !this.jwtService) return undefined;
+    try {
+      return this.jwtService.verify<JwtPayload>(token);
+    } catch {
+      return undefined;
+    }
+  }
 
   @Post()
   @ApiOperation({ summary: 'Create omnichannel order (recalculates server pricing)' })
@@ -43,8 +61,9 @@ export class OrdersController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Get unified Order Master Record with all downstream relations' })
-  async getOrderDetails(@Param('id') id: string) {
-    return this.ordersService.getOrderDetails(id);
+  async getOrderDetails(@Param('id') id: string, @Req() req: any) {
+    const verifiedUser = this.extractVerifiedUser(req);
+    return this.ordersService.getOrderDetails(id, verifiedUser);
   }
 
   @Post(':id/cancel')

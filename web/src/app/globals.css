@@ -10,19 +10,25 @@
     --card-foreground: 0 0% 0%; /* #000000 */
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 0%;
-    --primary: 56 100% 50%; /* #FFED00 */
+    --brand-primary: #F4C41C;
+    --brand-primary-hover: #E0B212;
+    --brand-primary-rgb: 244 196 28;
+    --brand-yellow: var(--brand-primary);
+    --brand-yellow-hover: var(--brand-primary-hover);
+    --brand-yellow-rgb: var(--brand-primary-rgb);
+    --primary: 47 91% 53%; /* #F4C41C */
     --primary-foreground: 0 0% 0%; /* #000000 */
     --secondary: 0 0% 100%; /* #FFFFFF */
     --secondary-foreground: 0 0% 0%;
     --muted: 0 0% 96.1%; /* #F5F5F5 */
     --muted-foreground: 0 0% 45.1%; /* #737373 */
-    --accent: 56 100% 50%;
+    --accent: 47 91% 53%;
     --accent-foreground: 0 0% 0%;
     --destructive: 0 72.2% 50.6%; /* #B91C1C */
     --destructive-foreground: 0 0% 100%;
     --border: 0 0% 89.8%; /* #E5E5E5 */
     --input: 0 0% 89.8%; /* #E5E5E5 */
-    --ring: 56 100% 50%;
+    --ring: 47 91% 53%;
     --radius: 8px;
     --font-mono: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
@@ -178,7 +184,7 @@
 
 /* Brand Utility Styles */
 .bg-brand-yellow {
-  background-color: #FFED00;
+  background-color: var(--brand-yellow);
 }
 .bg-brand-black {
   background-color: #000000;

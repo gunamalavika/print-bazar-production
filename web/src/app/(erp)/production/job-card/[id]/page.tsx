@@ -709,6 +709,11 @@ export default function ShopFloorJobCardPage({
               )}
               <div className="min-w-0 flex-1">
                 <div className="font-black text-xs text-black truncate">{orderItem?.productName || 'Print Product'}</div>
+                {(orderItem?.jobName || orderItem?.specifications?.jobName || jobData?.technicalSpecs?.jobName) && (
+                  <div className="text-[10px] text-black font-bold truncate">
+                    Job: {orderItem?.jobName || orderItem?.specifications?.jobName || jobData?.technicalSpecs?.jobName}
+                  </div>
+                )}
                 <div className="text-[10px] text-slate-700 font-bold">{paperGSM}</div>
                 <div className="text-[9px] text-slate-600">Size: {finishedSize} • {printSides}</div>
               </div>
@@ -911,6 +916,11 @@ export default function ShopFloorJobCardPage({
                 <strong className="text-black text-xs font-bold block mt-0.5 truncate">
                   {orderItem?.productName || 'Print Product'}
                 </strong>
+                {(orderItem?.jobName || orderItem?.specifications?.jobName || jobData?.technicalSpecs?.jobName) && (
+                  <span className="text-[11px] text-slate-800 font-semibold block truncate mt-0.5">
+                    Job Name: {orderItem?.jobName || orderItem?.specifications?.jobName || jobData?.technicalSpecs?.jobName}
+                  </span>
+                )}
                 <span className="text-[10px] text-slate-500 font-bold block">SKU: {orderItem?.sku || 'PB-PRINT-01'}</span>
               </div>
 

@@ -337,7 +337,7 @@ export function Navbar() {
                 <div className="relative flex items-center justify-center">
                   <Heart className="h-[18px] w-[18px] sm:h-[20px] sm:w-[20px] text-black group-hover:scale-110 transition-transform" />
                   {wishlistCount > 0 && (
-                    <span className="absolute -top-1 -right-1 sm:-top-1.5 sm:-right-1.5 min-w-[15px] sm:min-w-[17px] h-[15px] sm:h-[17px] px-0.5 rounded-full bg-[#FFED00] text-black font-bold text-[8.5px] sm:text-[9px] flex items-center justify-center border border-black shadow-xs">
+                    <span className="absolute -top-1 -right-1 sm:-top-1.5 sm:-right-1.5 min-w-[15px] sm:min-w-[17px] h-[15px] sm:h-[17px] px-0.5 rounded-full bg-[#F4C41C] text-black font-bold text-[8.5px] sm:text-[9px] flex items-center justify-center border border-black shadow-xs">
                       {wishlistCount > 99 ? '99+' : wishlistCount}
                     </span>
                   )}
@@ -356,7 +356,7 @@ export function Navbar() {
                 <div className="relative flex items-center justify-center">
                   <ShoppingCart className="h-[20px] w-[20px] text-black group-hover:scale-110 transition-transform" />
                   {cartCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-0.5 rounded-full bg-[#FFED00] text-black font-bold text-[9px] flex items-center justify-center border border-black shadow-xs">
+                    <span className="absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-0.5 rounded-full bg-[#F4C41C] text-black font-bold text-[9px] flex items-center justify-center border border-black shadow-xs">
                       {cartCount > 99 ? '99+' : cartCount}
                     </span>
                   )}
@@ -404,7 +404,7 @@ export function Navbar() {
                     aria-label="User Account Menu"
                     className="flex items-center gap-2 px-3 py-1.5 rounded-[8px] border border-[#E5E7EB] hover:border-black text-[13px] font-semibold text-black bg-white transition cursor-pointer shadow-2xs"
                   >
-                    <div className="h-5 w-5 rounded-full bg-[#FFED00] text-black font-bold text-[10px] flex items-center justify-center border border-black/10">
+                    <div className="h-5 w-5 rounded-full bg-[#F4C41C] text-black font-bold text-[10px] flex items-center justify-center border border-black/10">
                       {user.fullName.charAt(0).toUpperCase()}
                     </div>
                     <span className="max-w-[120px] truncate">
@@ -470,7 +470,7 @@ export function Navbar() {
               ) : (
                 <Link
                   href="/login"
-                  className="hidden sm:inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#FFED00] text-black text-[13px] font-bold border border-black/10 shadow-xs hover:bg-[#F2E100] transition-colors cursor-pointer shrink-0"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#F4C41C] text-black text-[13px] font-bold border border-black/10 shadow-xs hover:bg-[#E0B212] transition-colors cursor-pointer shrink-0"
                 >
                   <User className="h-4 w-4" />
                   <span>Login</span>
@@ -549,7 +549,7 @@ export function Navbar() {
                       }}
                       className={`px-3.5 py-1.5 rounded-[6px] whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                         active || isOpen
-                          ? 'bg-[#FFED00] text-black font-semibold shadow-2xs'
+                          ? 'bg-[#F4C41C] text-black font-semibold shadow-2xs'
                           : 'text-[#52525B] hover:text-black hover:bg-[#F5F5F5]'
                       }`}
                     >
@@ -584,7 +584,7 @@ export function Navbar() {
                     aria-expanded={moreOpen}
                     className={`px-3 py-1.5 rounded-[6px] whitespace-nowrap transition-colors flex items-center gap-1 cursor-pointer ${
                       isOverflowActive
-                        ? 'bg-[#FFED00] text-black font-semibold shadow-2xs'
+                        ? 'bg-[#F4C41C] text-black font-semibold shadow-2xs'
                         : 'text-[#52525B] hover:text-black hover:bg-[#F5F5F5]'
                     }`}
                   >
@@ -606,7 +606,7 @@ export function Navbar() {
                               onClick={() => setMoreOpen(false)}
                               className={`flex items-center justify-between px-3.5 py-2 text-[13px] font-medium transition-colors ${
                                 isMenuActive(menu)
-                                  ? 'bg-[#FFED00]/30 text-black font-semibold'
+                                  ? 'bg-[#F4C41C]/30 text-black font-semibold'
                                   : 'text-black hover:bg-neutral-50'
                               }`}
                             >
@@ -685,7 +685,7 @@ export function Navbar() {
                                     <span
                                       className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide shrink-0"
                                       style={{
-                                        backgroundColor: item.badgeBgColor || '#FFED00',
+                                        backgroundColor: item.badgeBgColor || '#F4C41C',
                                         color: item.badgeTextColor || '#000000',
                                       }}
                                     >
@@ -779,7 +779,7 @@ export function Navbar() {
                         onClick={() => setMobileMenuOpen(false)}
                         className={`flex-1 min-h-[44px] flex items-center px-3 py-2 text-[13px] font-medium rounded-[6px] ${
                           active
-                            ? 'bg-[#FFED00] text-black font-semibold'
+                            ? 'bg-[#F4C41C] text-black font-semibold'
                             : 'text-black hover:bg-[#F5F5F5]'
                         }`}
                       >
@@ -848,7 +848,7 @@ export function Navbar() {
                                         <span
                                           className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0"
                                           style={{
-                                            backgroundColor: item.badgeBgColor || '#FFED00',
+                                            backgroundColor: item.badgeBgColor || '#F4C41C',
                                             color: item.badgeTextColor || '#000000',
                                           }}
                                         >
@@ -896,7 +896,7 @@ export function Navbar() {
                 <Link
                   href="/products"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="bg-[#FFED00] text-black font-semibold text-[13px] px-3 py-1.5 rounded-[6px] border border-black/10"
+                  className="bg-[#F4C41C] text-black font-semibold text-[13px] px-3 py-1.5 rounded-[6px] border border-black/10"
                 >
                   Explore All ➔
                 </Link>

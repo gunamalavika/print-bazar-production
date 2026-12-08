@@ -93,7 +93,7 @@ export function StorefrontMobileBottomNav() {
             >
               {/* Active Indicator Bar on Top */}
               {isActive && (
-                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2.5px] bg-[#FFED00] rounded-b-full shadow-xs" />
+                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2.5px] bg-[#F4C41C] rounded-b-full shadow-xs" />
               )}
 
               <div className="relative flex items-center justify-center">
@@ -103,7 +103,7 @@ export function StorefrontMobileBottomNav() {
                   }`}
                 />
                 {item.isCart && cartCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 h-4 min-w-[16px] px-1 rounded-full bg-[#FFED00] text-black font-bold text-[9px] font-mono flex items-center justify-center border border-black shadow-xs">
+                  <span className="absolute -top-1.5 -right-2.5 h-4 min-w-[16px] px-1 rounded-full bg-[#F4C41C] text-black font-bold text-[9px] font-mono flex items-center justify-center border border-black shadow-xs">
                     {cartCount > 99 ? '99+' : cartCount}
                   </span>
                 )}

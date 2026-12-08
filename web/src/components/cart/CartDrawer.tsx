@@ -67,6 +67,7 @@ export interface CartDrawerItem {
   productSlug?: string;
   productImage?: string | null;
   productName: string;
+  jobName?: string | null;
   sku: string;
   quantity: number;
   unitPrice: number;
@@ -1445,7 +1446,7 @@ export function CartDrawer({
             className={`w-full h-12 font-bold text-sm rounded-xl border shadow-xs flex items-center justify-center gap-2 transition-all ${
               !item || isArtworkMissing
                 ? 'bg-slate-200 text-slate-400 cursor-not-allowed border-slate-300 opacity-60'
-                : 'bg-[#FFED00] hover:bg-[#F2E100] text-black cursor-pointer border-black/10 active:scale-[0.99]'
+                : 'bg-[#F4C41C] hover:bg-[#E0B212] text-black cursor-pointer border-black/10 active:scale-[0.99]'
             }`}
           >
             {isArtworkMissing ? (

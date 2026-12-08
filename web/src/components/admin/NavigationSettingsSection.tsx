@@ -41,9 +41,9 @@ const BADGE_PRESETS: Array<{
   bg: string;
   text: string;
 }> = [
-  { value: 'NONE', label: 'No Badge', defaultText: '', bg: '#FFED00', text: '#000000' },
-  { value: 'POPULAR', label: 'Popular', defaultText: 'Popular', bg: '#FFED00', text: '#000000' },
-  { value: 'RECOMMENDED', label: 'Recommended', defaultText: 'Recommended', bg: '#000000', text: '#FFED00' },
+  { value: 'NONE', label: 'No Badge', defaultText: '', bg: '#F4C41C', text: '#000000' },
+  { value: 'POPULAR', label: 'Popular', defaultText: 'Popular', bg: '#F4C41C', text: '#000000' },
+  { value: 'RECOMMENDED', label: 'Recommended', defaultText: 'Recommended', bg: '#000000', text: '#F4C41C' },
   { value: 'NEW_ARRIVAL', label: 'New Arrival', defaultText: 'New Arrival', bg: '#16A34A', text: '#FFFFFF' },
   { value: 'BEST_SELLER', label: 'Best Seller', defaultText: 'Best Seller', bg: '#EA580C', text: '#FFFFFF' },
   { value: 'CUSTOM', label: 'Custom Badge', defaultText: 'Featured', bg: '#2563EB', text: '#FFFFFF' },

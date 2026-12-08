@@ -153,7 +153,7 @@ export const HERO_FONT_OPTIONS = [
 
 export const COLOR_SWATCH_PRESETS = [
   { label: 'White', color: '#FFFFFF' },
-  { label: 'PrintBazar Yellow', color: '#FFED00' },
+  { label: 'PrintBazar Yellow', color: '#F4C41C' },
   { label: 'Light Slate', color: '#E2E8F0' },
   { label: 'Jet Black', color: '#000000' },
   { label: 'Flame Orange', color: '#F97316' },

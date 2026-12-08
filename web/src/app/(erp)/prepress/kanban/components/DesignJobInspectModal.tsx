@@ -420,7 +420,7 @@ export function DesignJobInspectModal({
                   onClick={() => setResolutionDpi(dpi)}
                   className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold transition cursor-pointer ${
                     resolutionDpi === dpi
-                      ? 'bg-slate-950 text-[#FFED00]'
+                      ? 'bg-slate-950 text-[#F4C41C]'
                       : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
                   }`}
                 >

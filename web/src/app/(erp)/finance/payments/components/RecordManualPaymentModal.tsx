@@ -72,7 +72,7 @@ export function RecordManualPaymentModal({
         {/* Header */}
         <div className="bg-amber-50 border-b border-amber-100 p-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-[#FFED00] text-slate-950 border border-[#E3A008]/50 rounded-xl shadow-xs">
+            <div className="p-2 bg-[#F4C41C] text-slate-950 border border-[#E0B212]/50 rounded-xl shadow-xs">
               <RiMoneyDollarCircleLine className="h-5 w-5" />
             </div>
             <div>
@@ -182,7 +182,7 @@ export function RecordManualPaymentModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 bg-[#FFED00] hover:bg-[#FDD835] text-slate-950 font-bold text-xs rounded-lg shadow-xs border border-[#E3A008]/50 transition active:scale-95"
+              className="px-4 py-2 bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 font-bold text-xs rounded-lg shadow-xs border border-[#E0B212]/50 transition active:scale-95"
             >
               {isSubmitting ? 'Recording...' : 'Confirm & Settle Payment'}
             </button>

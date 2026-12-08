@@ -688,6 +688,14 @@ export class CreateProductDto {
   @IsOptional()
   defaultSize?: string;
 
+  @IsString()
+  @IsOptional()
+  designGuidelinesPdfUrl?: string | null;
+
+  @IsString()
+  @IsOptional()
+  designGuidelinesPdfName?: string | null;
+
   // Dynamic Product Flow Engine Configuration (Admin-Controlled)
   @IsEnum(ProductOptionRequirementDto)
   @IsOptional()
@@ -924,6 +932,14 @@ export class UpdateProductDto {
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;
+
+  @IsString()
+  @IsOptional()
+  designGuidelinesPdfUrl?: string | null;
+
+  @IsString()
+  @IsOptional()
+  designGuidelinesPdfName?: string | null;
 
   // Dynamic Product Flow Engine Configuration (Admin-Controlled)
   @IsEnum(ProductOptionRequirementDto)

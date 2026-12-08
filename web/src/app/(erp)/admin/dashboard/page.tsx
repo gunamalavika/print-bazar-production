@@ -266,7 +266,7 @@ export default function AdminDashboardPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 border-b border-slate-200/90 pb-4 sm:pb-5 bg-white p-4 sm:p-5 rounded-xl border shadow-xs">
         <div>
           <div className="flex items-center gap-1.5 sm:gap-2 mb-1 sm:mb-1.5 flex-wrap">
-            <span className="bg-[#FFED00] text-slate-950 text-[9.5px] sm:text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-[#E3A008]/40 shadow-xs">
+            <span className="bg-[#F4C41C] text-slate-950 text-[9.5px] sm:text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-[#E0B212]/40 shadow-xs">
               EXECUTIVE TELEMETRY
             </span>
             <span className="text-[11px] sm:text-[12px] font-mono text-slate-500 font-medium">
@@ -481,7 +481,7 @@ export default function AdminDashboardPage() {
                   onClick={() => setTimeRange(tab)}
                   className={`px-2.5 py-1 rounded-md transition ${
                     timeRange === tab
-                      ? 'bg-slate-900 text-[#FFED00] shadow-2xs font-bold'
+                      ? 'bg-slate-900 text-[#F4C41C] shadow-2xs font-bold'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >

@@ -432,7 +432,7 @@ function ProductsCatalogueContent() {
                         onClick={() => handleSelectCategory(cat.slug)}
                         className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[13px] font-medium transition-all text-left cursor-pointer active:scale-[0.99] ${
                           isSelected
-                            ? 'bg-[#FFF9D6] text-black font-bold border-l-4 border-[#FFED00] shadow-2xs'
+                            ? 'bg-[#FFF9D6] text-black font-bold border-l-4 border-[#F4C41C] shadow-2xs'
                             : 'text-neutral-700 hover:bg-[#F8FAFC] hover:text-black'
                         }`}
                       >
@@ -447,7 +447,7 @@ function ProductsCatalogueContent() {
                         <span
                           className={`text-xs font-mono px-2 py-0.5 rounded-full ${
                             isSelected
-                              ? 'bg-[#FFED00] text-black font-bold'
+                              ? 'bg-[#F4C41C] text-black font-bold'
                               : 'bg-neutral-100 text-neutral-500'
                           }`}
                         >
@@ -473,7 +473,7 @@ function ProductsCatalogueContent() {
                 <button
                   type="button"
                   onClick={() => setMobileFilterOpen(false)}
-                  className="flex-1 py-2.5 px-3 rounded-lg bg-[#FFED00] text-black text-xs font-bold shadow-xs hover:bg-[#FACC15] transition-colors text-center cursor-pointer"
+                  className="flex-1 py-2.5 px-3 rounded-lg bg-[#F4C41C] text-black text-xs font-bold shadow-xs hover:bg-[#E0B212] transition-colors text-center cursor-pointer"
                 >
                   View Results ({sortedAndFilteredProducts.length})
                 </button>
@@ -510,7 +510,7 @@ function ProductsCatalogueContent() {
                       onClick={() => handleSelectCategory(cat.slug)}
                       className={`w-full flex items-center justify-between px-3 py-2.5 rounded-[8px] text-[13px] transition-all text-left cursor-pointer ${
                         isSelected
-                          ? 'bg-[#FFF9D6] text-[#080808] font-bold border-l-[3.5px] border-[#FFED00] pl-2.5 shadow-2xs'
+                          ? 'bg-[#FFF9D6] text-[#080808] font-bold border-l-[3.5px] border-[#F4C41C] pl-2.5 shadow-2xs'
                           : 'text-[#475569] hover:bg-[#FFFDF0] hover:text-[#080808] font-normal'
                       }`}
                     >
@@ -760,7 +760,7 @@ function ProductsCatalogueContent() {
                               onClick={() => handlePageChange(page)}
                               className={`w-8 h-8 sm:w-9 sm:h-9 rounded-[8px] text-xs sm:text-sm font-bold flex items-center justify-center transition-colors cursor-pointer ${
                                 currentPage === page
-                                  ? 'bg-[#FFED00] text-black border border-neutral-300 shadow-xs'
+                                  ? 'bg-[#F4C41C] text-black border border-neutral-300 shadow-xs'
                                   : 'bg-white text-neutral-700 hover:bg-neutral-50 hover:text-black border border-neutral-200'
                               }`}
                               aria-label={`Page ${page}`}
@@ -800,7 +800,7 @@ export default function ProductsPage() {
       fallback={
         <div className="min-h-screen bg-white flex items-center justify-center">
           <div className="flex flex-col items-center gap-3">
-            <div className="h-9 w-9 rounded-full border-3 border-black border-t-[#FFED00] animate-spin" />
+            <div className="h-9 w-9 rounded-full border-3 border-black border-t-[#F4C41C] animate-spin" />
             <span className="text-xs font-mono font-semibold text-slate-500">
               Loading Print Catalogue...
             </span>

@@ -160,7 +160,7 @@ export function FAQSection() {
           <div
             className={`w-6 h-6 sm:w-6.5 sm:h-6.5 rounded-full flex items-center justify-center shrink-0 transition-all duration-150 ${
               isOpen
-                ? 'bg-[#FFED00] text-black shadow-2xs'
+                ? 'bg-[#F4C41C] text-black shadow-2xs'
                 : 'bg-neutral-100 text-neutral-600 group-hover:bg-neutral-200/80 group-hover:text-black'
             }`}
           >
@@ -191,7 +191,7 @@ export function FAQSection() {
         <div className="text-center mb-6 sm:mb-8">
           <span
             className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase block mb-1 font-sans"
-            style={{ color: '#F2E100' }}
+            style={{ color: '#F4C41C' }}
           >
             FAQ
           </span>

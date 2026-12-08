@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AdminCatalogueService } from './admin-catalogue.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { S3StorageService } from '../storage/s3-storage.service';
 import { BadRequestException } from '@nestjs/common';
 
 describe('AdminCatalogueService - Product Setup Studio', () => {
@@ -73,6 +74,15 @@ describe('AdminCatalogueService - Product Setup Studio', () => {
         AdminCatalogueService,
         { provide: PrismaService, useValue: prisma },
         { provide: AuditService, useValue: audit },
+        {
+          provide: S3StorageService,
+          useValue: {
+            uploadFile: jest.fn(),
+            deleteIfManagedS3Reference: jest.fn(),
+            extractS3Key: jest.fn(),
+            buildStableMediaUrl: jest.fn(),
+          },
+        },
       ],
     }).compile();
 

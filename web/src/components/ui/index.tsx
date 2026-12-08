@@ -13,12 +13,12 @@ export function cn(...inputs: ClassValue[]) {
 // 1. BUTTON
 // -------------------------------------------------------------
 const buttonVariants = cva(
-  'inline-flex items-center justify-center font-medium tracking-tight rounded-[8px] transition-all duration-150 select-none disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFED00] focus-visible:ring-offset-2 active:scale-[0.98] cursor-pointer',
+  'inline-flex items-center justify-center font-medium tracking-tight rounded-[8px] transition-all duration-150 select-none disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C41C] focus-visible:ring-offset-2 active:scale-[0.98] cursor-pointer',
   {
     variants: {
       variant: {
         primary:
-          'bg-[#FFED00] hover:bg-[#F2E100] text-black border border-neutral-300/80 shadow-xs font-semibold',
+          'bg-[#F4C41C] hover:bg-[#E0B212] text-black border border-neutral-300/80 shadow-xs font-semibold',
         secondary:
           'bg-white hover:bg-[#F5F5F5] text-black border border-[#E5E5E5] shadow-xs',
         dark:
@@ -83,8 +83,8 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        yellow: 'bg-[#FEFCE8] text-[#854D0E] border border-[#FFED00]',
-        brand: 'bg-[#FFED00] text-black font-semibold border border-neutral-300',
+        yellow: 'bg-[#FEFCE8] text-[#854D0E] border border-[#F4C41C]',
+        brand: 'bg-[#F4C41C] text-black font-semibold border border-neutral-300',
         gold: 'bg-[#FEFCE8] text-[#854D0E] border border-yellow-200',
         emerald: 'bg-[#F0FDF4] text-[#166534] border border-green-200',
         blue: 'bg-[#F0F9FF] text-[#075985] border border-sky-200',

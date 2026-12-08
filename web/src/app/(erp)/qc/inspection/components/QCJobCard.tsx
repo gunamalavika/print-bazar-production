@@ -16,6 +16,7 @@ import {
   RiImageLine,
 } from 'react-icons/ri';
 import { resolveImageUrl } from '@/lib/api';
+import { resolveArtworkUrl } from '@/lib/utils';
 
 export interface QCJobCardDto {
   id: string;
@@ -97,13 +98,8 @@ export function QCJobCard({
   // Artwork thumbnail
   const getThumbnailUrl = () => {
     if (!card.artwork) return null;
-    if (card.artwork.fileUrl) return card.artwork.fileUrl;
-    if (card.artwork.storageKey) {
-      if (card.artwork.storageKey.startsWith('http') || card.artwork.storageKey.startsWith('/uploads')) {
-        return card.artwork.storageKey;
-      }
-      return `/uploads/artwork/${card.artwork.storageKey.replace('artwork/', '')}`;
-    }
+    if (card.artwork.fileUrl) return resolveArtworkUrl(card.artwork.fileUrl);
+    if (card.artwork.storageKey) return resolveArtworkUrl(card.artwork.storageKey);
     return null;
   };
 

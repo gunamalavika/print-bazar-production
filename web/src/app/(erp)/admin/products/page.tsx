@@ -279,7 +279,7 @@ export default function AdminProductsPage() {
             <button
               type="button"
               onClick={() => setIsCreatingProduct(true)}
-              className="w-full sm:w-auto justify-center flex items-center gap-2 bg-[#FFED00] hover:bg-[#F2E100] text-slate-950 font-bold text-xs sm:text-[13px] px-4 py-2.5 rounded-xl border border-amber-300 shadow-xs transition active:scale-95 cursor-pointer"
+              className="w-full sm:w-auto justify-center flex items-center gap-2 bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 font-bold text-xs sm:text-[13px] px-4 py-2.5 rounded-xl border border-amber-300 shadow-xs transition active:scale-95 cursor-pointer"
             >
               <RiAddLine className="w-4 h-4" /> Create New Product
             </button>

@@ -543,11 +543,11 @@ export default function DispatchStationPage() {
         >
           <div className="flex items-center justify-between">
             <span className={`text-[11px] font-mono font-bold uppercase ${activeTab === 'ALL' ? 'text-slate-300' : 'text-slate-500'}`}>Total Courier Shipments</span>
-            <div className={`p-2 rounded-lg ${activeTab === 'ALL' ? 'bg-slate-800 text-[#FFED00]' : 'bg-slate-100 text-slate-800'}`}>
+            <div className={`p-2 rounded-lg ${activeTab === 'ALL' ? 'bg-slate-800 text-[#F4C41C]' : 'bg-slate-100 text-slate-800'}`}>
               <Truck className="h-4 w-4" />
             </div>
           </div>
-          <div className={`text-2xl font-black mt-2 tabular-nums ${activeTab === 'ALL' ? 'text-[#FFED00]' : 'text-slate-900'}`}>{kpis.readyForDispatch + kpis.inTransit + kpis.delivered}</div>
+          <div className={`text-2xl font-black mt-2 tabular-nums ${activeTab === 'ALL' ? 'text-[#F4C41C]' : 'text-slate-900'}`}>{kpis.readyForDispatch + kpis.inTransit + kpis.delivered}</div>
           <p className={`text-[11px] mt-0.5 ${activeTab === 'ALL' ? 'text-slate-300' : 'text-slate-500'}`}>All active courier parcels</p>
         </button>
       </div>
@@ -568,7 +568,7 @@ export default function DispatchStationPage() {
                 onClick={() => setActiveTab(tab.id as QueueTab)}
                 className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
                   activeTab === tab.id
-                    ? 'bg-slate-900 text-[#FFED00] shadow-2xs'
+                    ? 'bg-slate-900 text-[#F4C41C] shadow-2xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
                 }`}
               >
@@ -775,7 +775,7 @@ export default function DispatchStationPage() {
                       <button
                         type="button"
                         onClick={() => openManualUpdateModal(order)}
-                        className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-[#FFED00] font-semibold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition"
+                        className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-[#F4C41C] font-semibold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition"
                       >
                         <ClipboardCheck className="h-3.5 w-3.5" />
                         <span>Manual Courier & Status Update</span>
@@ -834,7 +834,7 @@ export default function DispatchStationPage() {
             <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-[#FFED00] text-slate-950 font-black">
+                  <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-[#F4C41C] text-slate-950 font-black">
                     MANUAL DISPATCH & COURIER CONTROL
                   </span>
                   <span className="font-mono text-xs text-slate-300">#{selectedOrder.orderNumber}</span>
@@ -1027,7 +1027,7 @@ export default function DispatchStationPage() {
                         onClick={() => setDeliveryMethod(mode.id as any)}
                         className={`p-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition ${
                           active
-                            ? 'bg-slate-900 text-[#FFED00] border-slate-900 shadow-xs'
+                            ? 'bg-slate-900 text-[#F4C41C] border-slate-900 shadow-xs'
                             : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                         }`}
                       >
@@ -1238,12 +1238,12 @@ export default function DispatchStationPage() {
                         <div className="flex items-center justify-between mb-1">
                           <span
                             className={`text-[10px] font-mono font-black px-2 py-0.5 rounded ${
-                              active ? 'bg-[#FFED00] text-slate-950' : 'bg-slate-100 text-slate-700'
+                              active ? 'bg-[#F4C41C] text-slate-950' : 'bg-slate-100 text-slate-700'
                             }`}
                           >
                             {opt.badge}
                           </span>
-                          {active && <CheckCircle2 className="h-4 w-4 text-[#FFED00]" />}
+                          {active && <CheckCircle2 className="h-4 w-4 text-[#F4C41C]" />}
                         </div>
                         <div className="font-bold text-xs mt-1">{opt.title}</div>
                         <p className={`text-[11px] mt-0.5 ${active ? 'text-slate-300' : 'text-slate-500'}`}>
@@ -1337,7 +1337,7 @@ export default function DispatchStationPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-[#FFED00] text-xs font-bold flex items-center gap-2 shadow-sm transition"
+                  className="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-[#F4C41C] text-xs font-bold flex items-center gap-2 shadow-sm transition"
                 >
                   <CheckCircle2 className="h-4 w-4" />
                   <span>
@@ -1360,7 +1360,7 @@ export default function DispatchStationPage() {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
             <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Printer className="h-4 w-4 text-[#FFED00]" />
+                <Printer className="h-4 w-4 text-[#F4C41C]" />
                 <span className="text-xs font-mono uppercase font-bold">Thermal Shipping Label Preview</span>
               </div>
               <button
@@ -1447,7 +1447,7 @@ export default function DispatchStationPage() {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-4 py-2 rounded-lg bg-slate-900 text-[#FFED00] text-xs font-bold flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-lg bg-slate-900 text-[#F4C41C] text-xs font-bold flex items-center gap-1.5"
                 >
                   <Printer className="h-3.5 w-3.5" />
                   <span>Print Thermal Label</span>

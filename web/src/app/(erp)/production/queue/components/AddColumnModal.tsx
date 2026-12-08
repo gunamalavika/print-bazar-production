@@ -76,7 +76,7 @@ export function AddColumnModal({ isOpen, onClose, onSubmit }: AddColumnModalProp
         {/* Header */}
         <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-[#FFED00] text-slate-950 flex items-center justify-center font-bold">
+            <div className="h-8 w-8 rounded-lg bg-[#F4C41C] text-slate-950 flex items-center justify-center font-bold">
               <RiLayoutColumnLine className="h-4 w-4" />
             </div>
             <div>

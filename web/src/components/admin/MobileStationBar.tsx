@@ -192,7 +192,7 @@ export function MobileStationBar() {
               ref={isActive ? activeTabRef : undefined}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-black text-[#FFED00] shadow-xs ring-1 ring-black'
+                  ? 'bg-black text-[#F4C41C] shadow-xs ring-1 ring-black'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-black'
               }`}
             >
@@ -201,7 +201,7 @@ export function MobileStationBar() {
               {tab.badge && (
                 <span
                   className={`text-[9px] px-1.5 py-0.2 rounded-full font-bold font-mono ${
-                    isActive ? 'bg-[#FFED00] text-black' : 'bg-slate-200 text-slate-700'
+                    isActive ? 'bg-[#F4C41C] text-black' : 'bg-slate-200 text-slate-700'
                   }`}
                 >
                   {tab.badge}

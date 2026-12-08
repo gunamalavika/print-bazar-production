@@ -2124,7 +2124,7 @@ export function ProductConfigurationFlow({
                   type="button"
                   disabled={!isValid || isSubmitting}
                   onClick={handleAddToCartClick}
-                  className="py-3.5 px-6 rounded-xl bg-[#FFED00] hover:bg-[#F2E100] text-slate-950 font-black text-xs tracking-wide flex items-center justify-center gap-2 border border-[#E3A008]/50 shadow-sm transition-transform active:scale-[0.99] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="py-3.5 px-6 rounded-xl bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 font-black text-xs tracking-wide flex items-center justify-center gap-2 border border-[#E0B212]/50 shadow-sm transition-transform active:scale-[0.99] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <RiShoppingCart2Line className="h-4 w-4" />
                   <span>{isSubmitting ? 'Adding to Cart...' : 'Add to Cart'}</span>
@@ -2287,7 +2287,7 @@ export function ProductConfigurationFlow({
                   className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
                 >
                   <span>Continue to Artwork</span>
-                  <RiArrowRightLine className="h-3.5 w-3.5 text-[#FFED00]" />
+                  <RiArrowRightLine className="h-3.5 w-3.5 text-[#F4C41C]" />
                 </button>
               ) : currentStep === 'ARTWORK' ? (
                 <button
@@ -2296,14 +2296,14 @@ export function ProductConfigurationFlow({
                   className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
                 >
                   <span>Continue to Review</span>
-                  <RiArrowRightLine className="h-3.5 w-3.5 text-[#FFED00]" />
+                  <RiArrowRightLine className="h-3.5 w-3.5 text-[#F4C41C]" />
                 </button>
               ) : (
                 <button
                   type="button"
                   disabled={!isValid || isSubmitting}
                   onClick={handleAddToCartClick}
-                  className="w-full py-3 px-4 rounded-xl bg-[#FFED00] hover:bg-[#F2E100] text-slate-950 font-black text-xs flex items-center justify-center gap-2 border border-[#E3A008]/50 transition cursor-pointer shadow-xs disabled:opacity-50"
+                  className="w-full py-3 px-4 rounded-xl bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 font-black text-xs flex items-center justify-center gap-2 border border-[#E0B212]/50 transition cursor-pointer shadow-xs disabled:opacity-50"
                 >
                   <RiShoppingCart2Line className="h-4 w-4" />
                   <span>{isSubmitting ? 'Adding to Cart...' : 'Add to Cart'}</span>
@@ -2339,7 +2339,7 @@ export function ProductConfigurationFlow({
               </button>
               <a
                 href="/cart"
-                className="py-2.5 px-4 rounded-xl bg-[#FFED00] hover:bg-[#F2E100] text-slate-950 font-black text-xs border border-[#E3A008]/40 flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                className="py-2.5 px-4 rounded-xl bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 font-black text-xs border border-[#E0B212]/40 flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
               >
                 <RiShoppingCart2Line className="h-4 w-4" />
                 <span>View Cart</span>
@@ -2403,7 +2403,7 @@ export function ProductConfigurationFlow({
       <div className="bg-[#0F172A] text-white rounded-2xl p-5 sm:p-6 border border-slate-800 shadow-md flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-6 text-xs text-slate-300">
           <div className="flex items-center gap-2">
-            <RiShieldCheckLine className="h-5 w-5 text-[#FFED00]" />
+            <RiShieldCheckLine className="h-5 w-5 text-[#F4C41C]" />
             <div>
               <span className="font-bold text-white block">Secure Payment</span>
               <span className="text-[10px] text-slate-400">UPI, Cards, Net Banking</span>
@@ -2411,7 +2411,7 @@ export function ProductConfigurationFlow({
           </div>
 
           <div className="flex items-center gap-2">
-            <RiFlashlightLine className="h-5 w-5 text-[#FFED00]" />
+            <RiFlashlightLine className="h-5 w-5 text-[#F4C41C]" />
             <div>
               <span className="font-bold text-white block">Fast Dispatch</span>
               <span className="text-[10px] text-slate-400">2–7 days turnaround</span>
@@ -2419,7 +2419,7 @@ export function ProductConfigurationFlow({
           </div>
 
           <div className="flex items-center gap-2">
-            <RiSparklingFill className="h-5 w-5 text-[#FFED00]" />
+            <RiSparklingFill className="h-5 w-5 text-[#F4C41C]" />
             <div>
               <span className="font-bold text-white block">Quality Prints</span>
               <span className="text-[10px] text-slate-400">Checked before dispatch</span>
@@ -2427,7 +2427,7 @@ export function ProductConfigurationFlow({
           </div>
 
           <div className="flex items-center gap-2">
-            <RiCustomerService2Line className="h-5 w-5 text-[#FFED00]" />
+            <RiCustomerService2Line className="h-5 w-5 text-[#F4C41C]" />
             <div>
               <span className="font-bold text-white block">Dedicated Support</span>
               <span className="text-[10px] text-slate-400">For all your printing needs</span>
@@ -2435,7 +2435,7 @@ export function ProductConfigurationFlow({
           </div>
         </div>
 
-        <div className="italic font-display text-xl sm:text-2xl text-[#FFED00] tracking-wide shrink-0">
+        <div className="italic font-display text-xl sm:text-2xl text-[#F4C41C] tracking-wide shrink-0">
           Print it. Love it.
         </div>
       </div>

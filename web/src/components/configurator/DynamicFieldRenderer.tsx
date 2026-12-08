@@ -150,7 +150,7 @@ export function DynamicFieldRenderer({
                     opt.isDisabled
                       ? 'border-slate-200 bg-slate-50/70 text-slate-400 opacity-60 cursor-not-allowed'
                       : isSelected
-                      ? 'border-[#FFED00] bg-[#FFFEF0] ring-2 ring-[#FFED00] shadow-xs cursor-pointer'
+                      ? 'border-[#F4C41C] bg-[#F4C41C]/10 ring-2 ring-[#F4C41C] shadow-xs cursor-pointer'
                       : 'border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/70 text-slate-800 cursor-pointer'
                   } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
@@ -176,7 +176,7 @@ export function DynamicFieldRenderer({
                       badge && <div className="flex-shrink-0">{badge}</div>
                     )}
                     {isSelected && !opt.isDisabled && (
-                      <div className="h-5 w-5 rounded-md bg-[#FFED00] text-slate-950 flex items-center justify-center font-bold shadow-2xs border border-[#E3A008]/40 shrink-0">
+                      <div className="h-5 w-5 rounded-md bg-[#F4C41C] text-slate-950 flex items-center justify-center font-bold shadow-2xs border border-[#E0B212]/40 shrink-0">
                         <RiCheckLine className="h-3.5 w-3.5 stroke-[3]" />
                       </div>
                     )}
@@ -251,7 +251,7 @@ export function DynamicFieldRenderer({
                     <div
                       className={`h-4 w-4 rounded border flex items-center justify-center flex-shrink-0 transition-colors ${
                         isChecked
-                          ? 'border-[#FFED00] bg-[#FFED00] text-slate-950'
+                          ? 'border-[#F4C41C] bg-[#F4C41C] text-slate-950'
                           : 'border-slate-300 bg-white group-hover:border-slate-400'
                       }`}
                     >

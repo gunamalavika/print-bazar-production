@@ -81,7 +81,7 @@ function CategoryCarouselSection({ category }: { category: CategoryRowData }) {
         <div className="flex items-center justify-between gap-3 mb-4 sm:mb-5">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
-              className="w-1.5 h-6 rounded-full bg-[#FFED00] shrink-0"
+              className="w-1.5 h-6 rounded-full bg-[#F4C41C] shrink-0"
               aria-hidden="true"
             />
             <h2 className="text-lg sm:text-2xl font-bold text-neutral-950 tracking-tight font-sans truncate">
@@ -96,7 +96,7 @@ function CategoryCarouselSection({ category }: { category: CategoryRowData }) {
             <span>View All</span>
             <span
               className="text-base font-bold leading-none transition-transform group-hover:translate-x-1"
-              style={{ color: '#EAB308' }}
+              style={{ color: '#F4C41C' }}
               aria-hidden="true"
             >
               →

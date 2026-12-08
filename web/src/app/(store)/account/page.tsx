@@ -391,7 +391,7 @@ export default function CustomerAccountPage() {
         <div className="mx-auto max-w-7xl flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
           {/* User Details */}
           <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
-            <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl bg-[#FFED00] text-black flex items-center justify-center font-black text-base sm:text-xl border border-neutral-300 shadow-xs shrink-0 mt-0.5 sm:mt-0">
+            <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl bg-[#F4C41C] text-black flex items-center justify-center font-black text-base sm:text-xl border border-neutral-300 shadow-xs shrink-0 mt-0.5 sm:mt-0">
               {userInitials}
             </div>
             <div className="min-w-0 flex-1">
@@ -422,7 +422,7 @@ export default function CustomerAccountPage() {
           {/* Action CTAs */}
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 pt-1 md:pt-0 w-full md:w-auto">
             <Link href="/products" className="col-span-2 sm:col-span-1">
-              <Button variant="primary" size="sm" className="w-full justify-center font-bold text-black flex items-center gap-1.5 shadow-xs min-h-[38px] bg-[#FFED00] hover:bg-[#F2DE00]">
+              <Button variant="primary" size="sm" className="w-full justify-center font-bold text-black flex items-center gap-1.5 shadow-xs min-h-[38px] bg-[#F4C41C] hover:bg-[#E0B212]">
                 <RiAddLine className="h-4 w-4 shrink-0" />
                 <span>Configure Job</span>
               </Button>
@@ -506,14 +506,14 @@ export default function CustomerAccountPage() {
           {/* Lifetime Commercial Value */}
           <div className="bg-slate-900 text-white border border-slate-800 rounded-xl sm:rounded-2xl p-3 sm:p-4 shadow-xs flex items-center justify-between">
             <div className="min-w-0">
-              <span className="text-[9px] sm:text-[10px] font-mono uppercase font-bold text-[#FFED00] block truncate">
+              <span className="text-[9px] sm:text-[10px] font-mono uppercase font-bold text-[#F4C41C] block truncate">
                 LIFETIME SPEND
               </span>
               <span className="text-xl sm:text-2xl font-black text-white font-mono mt-0.5 block truncate">
                 {formatCurrency(stats.totalSpend)}
               </span>
             </div>
-            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-white/10 text-[#FFED00] flex items-center justify-center shrink-0">
+            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-white/10 text-[#F4C41C] flex items-center justify-center shrink-0">
               <RiHandCoinLine className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
           </div>
@@ -535,7 +535,7 @@ export default function CustomerAccountPage() {
                 : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-400 hover:bg-slate-50'
             }`}
           >
-            <RiShoppingBag3Line className="h-4 w-4 shrink-0 text-[#FFED00]" />
+            <RiShoppingBag3Line className="h-4 w-4 shrink-0 text-[#F4C41C]" />
             <span>My Orders</span>
             <span
               className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full ${
@@ -797,7 +797,7 @@ export default function CustomerAccountPage() {
                             variant="primary"
                             size="sm"
                             onClick={() => firstItem && handleDirectReorderCheckout(ord, firstItem)}
-                            className="w-full sm:w-auto font-black flex items-center justify-center gap-1.5 shadow-xs bg-[#FFED00] hover:bg-[#F2DE00] text-slate-950 py-2.5 sm:py-1.5"
+                            className="w-full sm:w-auto font-black flex items-center justify-center gap-1.5 shadow-xs bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 py-2.5 sm:py-1.5"
                             title="Duplicate order to cart and proceed directly to checkout"
                           >
                             <RiRefreshLine className="h-4 w-4 stroke-[2] shrink-0" />
@@ -896,7 +896,7 @@ export default function CustomerAccountPage() {
                   >
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="bg-[#FFED00] text-slate-950 font-mono text-xs font-black px-2.5 py-1 rounded">
+                        <span className="bg-[#F4C41C] text-slate-950 font-mono text-xs font-black px-2.5 py-1 rounded">
                           #{ord.orderNumber}
                         </span>
                         <h4 className="text-sm font-bold text-slate-900">
@@ -911,7 +911,7 @@ export default function CustomerAccountPage() {
                     </p>
                     <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                       <Link href={`/tracking/${ord.orderNumber}`} className="w-full sm:w-auto">
-                        <Button variant="primary" size="md" className="w-full justify-center font-bold flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2DE00] text-black">
+                        <Button variant="primary" size="md" className="w-full justify-center font-bold flex items-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-black">
                           <RiCheckDoubleLine className="h-4 w-4 shrink-0 text-slate-950" />
                           <span>Inspect High-Res Proof & Sign-Off</span>
                         </Button>
@@ -1094,7 +1094,7 @@ export default function CustomerAccountPage() {
                         onClick={() => setReorderQuantity(preset)}
                         className={`p-2 rounded-xl text-center border transition-all cursor-pointer ${
                           reorderQuantity === preset
-                            ? 'border-slate-900 bg-slate-900 text-[#FFED00] font-black shadow-xs'
+                            ? 'border-slate-900 bg-slate-900 text-[#F4C41C] font-black shadow-xs'
                             : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold'
                         }`}
                       >
@@ -1180,7 +1180,7 @@ export default function CustomerAccountPage() {
                       onClick={() =>
                         handleDirectReorderCheckout(reorderItem.order, reorderItem.item, reorderQuantity)
                       }
-                      className="w-full justify-center font-black flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2DE00] text-slate-950"
+                      className="w-full justify-center font-black flex items-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950"
                     >
                       <RiRefreshLine className="h-4 w-4 shrink-0" />
                       <span>Proceed to Checkout</span>

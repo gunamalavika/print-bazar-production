@@ -122,6 +122,17 @@ export class PackingService {
               { orderNumber: { contains: search, mode: 'insensitive' } },
               { customer: { fullName: { contains: search, mode: 'insensitive' } } },
               { items: { some: { productName: { contains: search, mode: 'insensitive' } } } },
+              {
+                items: {
+                  some: {
+                    specifications: {
+                      path: ['jobName'],
+                      string_contains: search,
+                      mode: 'insensitive',
+                    },
+                  },
+                },
+              },
             ],
           }
         : {}),

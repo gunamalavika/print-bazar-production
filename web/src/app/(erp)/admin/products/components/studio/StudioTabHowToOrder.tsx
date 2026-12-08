@@ -23,6 +23,7 @@ import {
   FileText,
   Sparkles,
   BookOpen,
+  ExternalLink,
 } from 'lucide-react';
 
 interface StudioTabHowToOrderProps {
@@ -30,6 +31,10 @@ interface StudioTabHowToOrderProps {
   setDescription: (val: string) => void;
   designGuidelines: string;
   setDesignGuidelines: (val: string) => void;
+  designGuidelinesPdfUrl: string;
+  setDesignGuidelinesPdfUrl: (val: string) => void;
+  designGuidelinesPdfName: string;
+  setDesignGuidelinesPdfName: (val: string) => void;
   config: ProductHowToOrderConfig;
   setConfig: React.Dispatch<React.SetStateAction<ProductHowToOrderConfig>>;
   onChange: () => void;
@@ -72,13 +77,20 @@ export function StudioTabHowToOrder({
   setDescription,
   designGuidelines,
   setDesignGuidelines,
+  designGuidelinesPdfUrl,
+  setDesignGuidelinesPdfUrl,
+  designGuidelinesPdfName,
+  setDesignGuidelinesPdfName,
   config,
   setConfig,
   onChange,
 }: StudioTabHowToOrderProps) {
   const [uploadingThumb, setUploadingThumb] = useState(false);
   const [thumbError, setThumbError] = useState<string | null>(null);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const pdfInputRef = useRef<HTMLInputElement>(null);
 
   const update = (patch: Partial<ProductHowToOrderConfig>) => {
     setConfig((prev) => ({ ...prev, ...patch }));
@@ -141,6 +153,36 @@ export function StudioTabHowToOrder({
     } finally {
       setUploadingThumb(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleUploadPdf = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPdfError(null);
+    const isPdf =
+      file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      setPdfError('Please select a valid PDF (.pdf) file.');
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      setPdfError('Design Guidelines PDF must be smaller than 25 MB.');
+      return;
+    }
+    try {
+      setUploadingPdf(true);
+      const res = await api.uploadMedia(file);
+      if (res?.url) {
+        setDesignGuidelinesPdfUrl(res.url);
+        setDesignGuidelinesPdfName(res.originalName || file.name);
+        onChange();
+      }
+    } catch (err: any) {
+      setPdfError(err?.message || 'Failed to upload Design Guidelines PDF.');
+    } finally {
+      setUploadingPdf(false);
+      if (pdfInputRef.current) pdfInputRef.current.value = '';
     }
   };
 
@@ -210,7 +252,7 @@ export function StudioTabHowToOrder({
               setDesignGuidelines(defaultTemplate);
               onChange();
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFED00]/25 border border-[#FFED00] text-xs font-bold text-black hover:bg-[#FFED00]/45 transition-colors self-start sm:self-auto cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F4C41C]/25 border border-[#F4C41C] text-xs font-bold text-black hover:bg-[#F4C41C]/45 transition-colors self-start sm:self-auto cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Fill Standard Guidelines</span>
@@ -232,6 +274,97 @@ export function StudioTabHowToOrder({
             Leave blank to use the standard default design guidelines on the storefront.
           </p>
         </div>
+
+        {/* Design Guidelines PDF (Optional Product-Specific Download) */}
+        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="text-xs font-bold text-slate-800 block">
+                Design Guidelines PDF
+              </span>
+              <span className="text-[11px] text-slate-500">
+                Optional downloadable PDF shown on the customer Design Guidelines tab.
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => pdfInputRef.current?.click()}
+                disabled={uploadingPdf}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+              >
+                {uploadingPdf ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Upload className="w-3.5 h-3.5" />
+                )}
+                {designGuidelinesPdfUrl ? 'Replace PDF' : 'Upload PDF'}
+              </button>
+
+              {designGuidelinesPdfUrl && (
+                <>
+                  <a
+                    href={resolveImageUrl(designGuidelinesPdfUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:border-black"
+                  >
+                    <span>Preview</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDesignGuidelinesPdfUrl('');
+                      setDesignGuidelinesPdfName('');
+                      setPdfError(null);
+                      onChange();
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    Remove
+                  </button>
+                </>
+              )}
+
+              <input
+                ref={pdfInputRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                onChange={handleUploadPdf}
+                className="hidden"
+              />
+            </div>
+          </div>
+
+          {designGuidelinesPdfName && designGuidelinesPdfUrl && (
+            <div className="text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg px-3 py-2 flex items-center gap-2 min-w-0">
+              <FileText className="w-4 h-4 text-black shrink-0" />
+              <span className="truncate">{designGuidelinesPdfName}</span>
+            </div>
+          )}
+
+          <div>
+            <input
+              type="text"
+              value={designGuidelinesPdfUrl}
+              onChange={(e) => {
+                setPdfError(null);
+                setDesignGuidelinesPdfUrl(e.target.value);
+                if (!e.target.value.trim()) {
+                  setDesignGuidelinesPdfName('');
+                }
+                onChange();
+              }}
+              placeholder="Upload a PDF above or paste an external PDF URL (https://...)"
+              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-black"
+            />
+          </div>
+
+          {pdfError && <p className="text-[11px] text-red-600">{pdfError}</p>}
+        </div>
       </div>
 
       {/* SECTION 3 – HOW TO ORDER */}
@@ -240,7 +373,7 @@ export function StudioTabHowToOrder({
         <div>
           <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
             <Video className="w-5 h-5 text-black" />
-            3. Product-Specific &ldquo;How to Order&rdquo; Tab
+            How to Order
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             Configure an instructional video, heading, description, and CTA button specifically for this product&apos;s details page.
@@ -545,7 +678,7 @@ export function StudioTabHowToOrder({
 
               {config.ctaEnabled && config.ctaText && config.ctaUrl && (
                 <div>
-                  <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFED00] text-black font-bold text-xs shadow-2xs">
+                  <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F4C41C] text-black font-bold text-xs shadow-2xs">
                     {renderCtaPreviewIcon()}
                     <span>{config.ctaText}</span>
                   </span>

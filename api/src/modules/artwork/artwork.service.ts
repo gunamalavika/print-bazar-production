@@ -18,7 +18,9 @@ import {
 import { JwtPayload, UserRole } from '../../common/types/roles';
 import * as crypto from 'crypto';
 import { extractDimensionsFromFile, extractImageDimensions } from '../../common/utils/image-dimensions.util';
-import { SupabaseStorageService } from '../storage/supabase-storage.service';
+import { S3StorageFolder, S3StorageService } from '../storage/s3-storage.service';
+import { StorageAccessService } from '../storage/storage-access.service';
+import { safeUnlinkTempFile } from '../storage/multer-temp.config';
 import { JobCardEngineService } from '../job-cards/job-card-engine.service';
 
 export interface RegisterArtworkDto {
@@ -61,7 +63,8 @@ export class ArtworkService {
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
     private readonly eventEmitter: EventEmitter2,
-    private readonly storageService: SupabaseStorageService,
+    private readonly storageService: S3StorageService,
+    private readonly storageAccess: StorageAccessService,
     @Optional() private readonly jobCardEngine?: JobCardEngineService,
   ) {}
 
@@ -98,11 +101,14 @@ export class ArtworkService {
         ? `[FINAL_ARTWORK] ${(dto.prepressNotes || dto.notes || 'Final print-ready artwork uploaded by designer').trim()}`
         : dto.prepressNotes || undefined;
 
+      const normalizedStorageKey =
+        this.storageService.extractS3Key(dto.storageKey) || dto.storageKey;
+
       const created = await tx.artworkVersion.create({
         data: {
           orderItemId: item.id,
           versionNumber: nextVersion,
-          storageKey: dto.storageKey,
+          storageKey: normalizedStorageKey,
           originalFileName: dto.originalFileName,
           mimeType: dto.mimeType,
           fileSize: dto.fileSize,
@@ -112,10 +118,7 @@ export class ArtworkService {
           heightMm: dto.heightMm,
           hasBleed: dto.hasBleed ?? true,
           colorProfile: dto.colorProfile || 'CMYK',
-          proofUrl:
-            dto.storageKey && (dto.storageKey.startsWith('http://') || dto.storageKey.startsWith('https://') || dto.storageKey.startsWith('/uploads/'))
-              ? dto.storageKey
-              : `/api/v1/artwork/proof/${item.id}/v${nextVersion}`,
+          proofUrl: `/api/v1/artwork/proof/${item.id}/v${nextVersion}`,
           status: ArtworkStatus.PENDING_REVIEW,
           uploadedBy: uploaderId,
           customerNotes: dto.notes,
@@ -157,9 +160,14 @@ export class ArtworkService {
   }
 
   /**
-   * Resolve a stored ArtworkVersion proof URL to its actual storage URL / static path.
+   * Resolve a stored ArtworkVersion proof reference to a short-lived signed S3 GET URL
+   * after validating authentication and order ownership.
    */
-  async getProofRedirectUrl(orderItemId: string, versionParam: string): Promise<string> {
+  async getProofRedirectUrl(
+    orderItemId: string,
+    versionParam: string,
+    user?: JwtPayload,
+  ): Promise<string> {
     const versionNumber = parseInt(String(versionParam || '').replace(/^v/i, ''), 10);
     if (!orderItemId || Number.isNaN(versionNumber) || versionNumber < 1) {
       throw new BadRequestException('Invalid artwork proof reference');
@@ -167,26 +175,58 @@ export class ArtworkService {
 
     const artwork = await this.prisma.artworkVersion.findFirst({
       where: { orderItemId, versionNumber },
-      select: { storageKey: true },
+      select: {
+        storageKey: true,
+        originalFileName: true,
+        uploadedBy: true,
+        orderItem: {
+          select: {
+            order: {
+              select: {
+                customerId: true,
+                customer: { select: { userId: true } },
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!artwork?.storageKey) {
       throw new NotFoundException('Artwork proof file not found');
     }
 
+    if (user?.role === UserRole.CUSTOMER) {
+      const orderCustomerId = artwork.orderItem?.order?.customerId;
+      const orderOwnerUserId = artwork.orderItem?.order?.customer?.userId;
+      const isOwner =
+        artwork.uploadedBy === user.sub ||
+        (orderOwnerUserId && orderOwnerUserId === user.sub) ||
+        (user.customerId && orderCustomerId && user.customerId === orderCustomerId);
+
+      if (!isOwner) {
+        throw new ForbiddenException('You do not have permission to access this artwork proof');
+      }
+    }
+
     const key = String(artwork.storageKey).trim();
+    const s3Key = this.storageService.extractS3Key(key);
+    if (s3Key) {
+      if (this.storageService.isPublicKey(s3Key)) {
+        return this.storageService.buildStableMediaUrl(s3Key);
+      }
+      const signed = await this.storageService.getPresignedGetUrl(s3Key, {
+        downloadFileName: artwork.originalFileName || undefined,
+        inline: true,
+      });
+      return signed.url;
+    }
+
     if (key.startsWith('http://') || key.startsWith('https://')) {
       return key;
     }
 
-    const clean = key.replace(/^\/+/, '');
-    if (clean.startsWith('uploads/')) {
-      return `/${clean}`;
-    }
-    if (clean.startsWith('artwork/') || clean.startsWith('references/') || clean.startsWith('products/')) {
-      return `/uploads/${clean}`;
-    }
-    return `/uploads/artwork/${clean}`;
+    throw new NotFoundException('Artwork file is not stored in AWS S3');
   }
 
   /**
@@ -448,93 +488,159 @@ export class ArtworkService {
     return result;
   }
 
-  async getVersionsForItem(orderItemId: string) {
-    return this.prisma.artworkVersion.findMany({
+  async getVersionsForItem(orderItemId: string, user?: JwtPayload) {
+    if (user?.role === UserRole.CUSTOMER) {
+      const orderItem = await this.prisma.orderItem.findUnique({
+        where: { id: orderItemId },
+        select: {
+          order: {
+            select: {
+              customerId: true,
+              customer: { select: { userId: true } },
+            },
+          },
+        },
+      });
+      if (!orderItem) {
+        throw new NotFoundException(`OrderItem '${orderItemId}' not found`);
+      }
+      const isOwner =
+        (orderItem.order?.customer?.userId && orderItem.order.customer.userId === user.sub) ||
+        (user.customerId && orderItem.order?.customerId === user.customerId);
+      if (!isOwner) {
+        throw new ForbiddenException('You do not have permission to view artwork versions for this order');
+      }
+    }
+
+    const versions = await this.prisma.artworkVersion.findMany({
       where: { orderItemId },
       orderBy: { versionNumber: 'desc' },
     });
+
+    return Promise.all(
+      versions.map(async (v) => {
+        const signedUrl = await this.storageService.resolveAuthorizedFileUrl(v.storageKey, {
+          downloadFileName: v.originalFileName || undefined,
+          inline: true,
+        });
+        return {
+          ...v,
+          fileUrl: signedUrl || v.proofUrl || v.storageKey,
+          proofUrl: signedUrl || v.proofUrl,
+        };
+      }),
+    );
   }
 
   /**
-   * Process customer uploaded artwork file, extract dimensions, calculate megapixels, and check quality threshold.
+   * Process customer or staff uploaded artwork file, extract dimensions, calculate megapixels,
+   * upload directly to private AWS S3, and clean up temporary files.
    */
   async processArtworkUpload(
     file: Express.Multer.File,
     productId?: string,
     customMinMegapixels?: number,
+    options?: { folder?: S3StorageFolder; uploaderId?: string },
   ) {
-    let requiredMegapixels = customMinMegapixels !== undefined ? customMinMegapixels : 1.0;
-    let qualityVerificationEnabled = true;
+    try {
+      let requiredMegapixels = customMinMegapixels !== undefined ? customMinMegapixels : 1.0;
+      let qualityVerificationEnabled = true;
 
-    if (productId) {
-      const product = await this.prisma.product.findUnique({
-        where: { id: productId },
-      });
-      if (product) {
-        qualityVerificationEnabled = product.artworkQualityVerification;
-        if (product.minimumArtworkMegapixels !== null && product.minimumArtworkMegapixels !== undefined) {
-          requiredMegapixels = Number(product.minimumArtworkMegapixels);
+      if (productId) {
+        const product = await this.prisma.product.findUnique({
+          where: { id: productId },
+        });
+        if (product) {
+          qualityVerificationEnabled = product.artworkQualityVerification;
+          if (product.minimumArtworkMegapixels !== null && product.minimumArtworkMegapixels !== undefined) {
+            requiredMegapixels = Number(product.minimumArtworkMegapixels);
+          }
         }
       }
-    }
 
-    // Extract exact physical image dimensions from buffer / disk
-    let dimensions = file.buffer ? extractImageDimensions(file.buffer) : null;
-    if (!dimensions && file.path) {
-      dimensions = extractDimensionsFromFile(file.path);
-    }
-
-    const width = dimensions?.width ?? null;
-    const height = dimensions?.height ?? null;
-    const actualMegapixels = dimensions?.megapixels ?? null;
-
-    let qualityStatus: 'PASSED' | 'WARNING' | 'NOT_APPLICABLE' = 'PASSED';
-    let warningMessage: string | null = null;
-
-    if (qualityVerificationEnabled && actualMegapixels !== null) {
-      if (actualMegapixels < requiredMegapixels) {
-        qualityStatus = 'WARNING';
-        warningMessage = `Artwork quality is below the recommended minimum. Required: ${requiredMegapixels} MP, Detected: ${actualMegapixels} MP.`;
-      } else {
-        qualityStatus = 'PASSED';
+      // Extract image dimensions from header slice BEFORE uploadFile deletes temp file
+      let dimensions = file.buffer ? extractImageDimensions(file.buffer) : null;
+      if (!dimensions && file.path) {
+        dimensions = extractDimensionsFromFile(file.path);
       }
+
+      const width = dimensions?.width ?? null;
+      const height = dimensions?.height ?? null;
+      const actualMegapixels = dimensions?.megapixels ?? null;
+
+      let qualityStatus: 'PASSED' | 'WARNING' | 'NOT_APPLICABLE' = 'PASSED';
+      let warningMessage: string | null = null;
+
+      if (qualityVerificationEnabled && actualMegapixels !== null) {
+        if (actualMegapixels < requiredMegapixels) {
+          qualityStatus = 'WARNING';
+          warningMessage = `Artwork quality is below the recommended minimum. Required: ${requiredMegapixels} MP, Detected: ${actualMegapixels} MP.`;
+        } else {
+          qualityStatus = 'PASSED';
+        }
+      }
+
+      const targetFolder: S3StorageFolder = options?.folder || 'customer-artworks';
+      const uploadRes = await this.storageService.uploadFile(file, targetFolder, {
+        validationProfile: 'artwork',
+        maxFileSizeBytes: 100 * 1024 * 1024,
+        metadata: options?.uploaderId ? { uploaderid: options.uploaderId } : undefined,
+      });
+
+      const signedPreview = await this.storageService.getPresignedGetUrl(uploadRes.storageKey, {
+        downloadFileName: file.originalname,
+        inline: true,
+      });
+
+      return {
+        fileUrl: uploadRes.fileUrl,
+        previewUrl: signedPreview.url,
+        storageKey: uploadRes.storageKey,
+        originalFileName: file.originalname,
+        fileSize: file.size,
+        mimeType: file.mimetype,
+        width,
+        height,
+        actualMegapixels,
+        requiredMegapixels,
+        qualityVerificationEnabled,
+        qualityStatus,
+        warningMessage,
+        timestamp: new Date().toISOString(),
+      };
+    } finally {
+      await safeUnlinkTempFile(file?.path);
     }
-
-    // Upload to Supabase Storage (falls back to local uploads if not configured)
-    const uploadRes = await this.storageService.uploadFile(file, 'artwork');
-    const fileUrl = uploadRes.fileUrl;
-    const storageKey = uploadRes.storageKey;
-
-    return {
-      fileUrl,
-      storageKey,
-      originalFileName: file.originalname,
-      fileSize: file.size,
-      mimeType: file.mimetype,
-      width,
-      height,
-      actualMegapixels,
-      requiredMegapixels,
-      qualityVerificationEnabled,
-      qualityStatus,
-      warningMessage,
-      timestamp: new Date().toISOString(),
-    };
   }
 
   /**
-   * Process customer reference image upload
+   * Process customer reference image upload into private AWS S3 (design-files/).
    */
-  async processReferenceImageUpload(file: Express.Multer.File) {
-    const uploadRes = await this.storageService.uploadFile(file, 'references');
-    return {
-      fileUrl: uploadRes.fileUrl,
-      storageKey: uploadRes.storageKey,
-      originalFileName: file.originalname,
-      fileSize: file.size,
-      mimeType: file.mimetype,
-      timestamp: new Date().toISOString(),
-    };
+  async processReferenceImageUpload(file: Express.Multer.File, uploaderId?: string) {
+    try {
+      const uploadRes = await this.storageService.uploadFile(file, 'design-files', {
+        validationProfile: 'reference',
+        maxFileSizeBytes: 50 * 1024 * 1024,
+        metadata: uploaderId ? { uploaderid: uploaderId } : undefined,
+      });
+
+      const signedPreview = await this.storageService.getPresignedGetUrl(uploadRes.storageKey, {
+        downloadFileName: file.originalname,
+        inline: true,
+      });
+
+      return {
+        fileUrl: uploadRes.fileUrl,
+        previewUrl: signedPreview.url,
+        storageKey: uploadRes.storageKey,
+        originalFileName: file.originalname,
+        fileSize: file.size,
+        mimeType: file.mimetype,
+        timestamp: new Date().toISOString(),
+      };
+    } finally {
+      await safeUnlinkTempFile(file?.path);
+    }
   }
 
   /**
@@ -711,6 +817,18 @@ export class ArtworkService {
           { orderNumber: { contains: search, mode: 'insensitive' } },
           { customer: { fullName: { contains: search, mode: 'insensitive' } } },
           { customer: { companyName: { contains: search, mode: 'insensitive' } } },
+          { items: { some: { productName: { contains: search, mode: 'insensitive' } } } },
+          {
+            items: {
+              some: {
+                specifications: {
+                  path: ['jobName'],
+                  string_contains: search,
+                  mode: 'insensitive',
+                },
+              },
+            },
+          },
         ],
       };
       if (where.AND) {
@@ -768,7 +886,7 @@ export class ArtworkService {
       orderBy: { createdAt: 'asc' },
     });
 
-    return orders.map((o) => {
+    const results = orders.map((o) => {
       const item = o.items[0];
       const specs = (item?.specifications as any) || {};
       const customerPhone =
@@ -1005,6 +1123,7 @@ export class ArtworkService {
           return {
             id: it.id,
             productName: it.productName,
+            jobName: itSpecs.jobName || null,
             quantity: it.quantity,
             artworkUrl: itSpecs.artworkUrl || itSpecs.artworkFile?.fileUrl || null,
             artworkFile: itSpecs.artworkFile || null,
@@ -1025,6 +1144,7 @@ export class ArtworkService {
         customerName: o.customer?.fullName,
         companyName: o.customer?.companyName,
         productName: item?.productName || 'Custom Print Job',
+        jobName: ((item?.specifications as any)?.jobName) || null,
         quantity: item?.quantity || 1,
         status: o.status,
         customerStatus: o.customerStatus,
@@ -1077,6 +1197,91 @@ export class ArtworkService {
         })) || [],
       };
     });
+
+    const signVersion = async (v: any) => {
+      if (!v) return null;
+      const signed = await this.storageService.resolveAuthorizedFileUrl(v.storageKey, {
+        downloadFileName: v.originalFileName || undefined,
+        inline: true,
+      });
+      return {
+        ...v,
+        fileUrl: signed || v.proofUrl || v.storageKey,
+        proofUrl: signed || v.proofUrl,
+      };
+    };
+
+    const signFileObj = async (f: any) => {
+      if (!f || typeof f !== 'object') return f;
+      const ref = f.storageKey || f.fileUrl;
+      if (!ref) return f;
+      const signed = await this.storageService.resolveAuthorizedFileUrl(ref, {
+        downloadFileName: f.originalFileName || undefined,
+        inline: true,
+      });
+      return { ...f, fileUrl: signed || f.fileUrl };
+    };
+
+    const signedResults = await Promise.all(
+      results.map(async (entry) => {
+        const signedItems = await Promise.all(
+          entry.items.map(async (it: any) => {
+            const signedVersions = await Promise.all((it.artworkVersions || []).map(signVersion));
+            const signedArtworkFile = await signFileObj(it.artworkFile);
+            const signedRefImage = await signFileObj(it.referenceImage);
+            let signedArtworkFiles = it.artworkFiles;
+            if (it.artworkFiles && typeof it.artworkFiles === 'object') {
+              const entries = await Promise.all(
+                Object.entries(it.artworkFiles).map(async ([k, v]) => [k, await signFileObj(v)]),
+              );
+              signedArtworkFiles = Object.fromEntries(entries);
+            }
+            const signedArtUrl = await this.storageService.resolveAuthorizedFileUrl(
+              it.artworkFile?.storageKey || it.artworkUrl,
+              { inline: true },
+            );
+            const signedRefUrl = await this.storageService.resolveAuthorizedFileUrl(
+              it.referenceImage?.storageKey || it.referenceImageUrl,
+              { inline: true },
+            );
+            return {
+              ...it,
+              artworkUrl: signedArtUrl || it.artworkUrl,
+              artworkFile: signedArtworkFile,
+              artworkFiles: signedArtworkFiles,
+              referenceImageUrl: signedRefUrl || it.referenceImageUrl,
+              referenceImage: signedRefImage,
+              approvedArtworkVersion: await signVersion(it.approvedArtworkVersion),
+              latestArtworkVersion: await signVersion(it.latestArtworkVersion),
+              artworkVersions: signedVersions,
+            };
+          }),
+        );
+
+        const signedTopArtUrl = await this.storageService.resolveAuthorizedFileUrl(
+          entry.latestArtworkVersion?.storageKey || entry.artworkUrl,
+          { inline: true },
+        );
+        const signedTopRefUrl = await this.storageService.resolveAuthorizedFileUrl(
+          entry.referenceImageUrl,
+          { inline: true },
+        );
+
+        return {
+          ...entry,
+          items: signedItems,
+          artworkUrl: signedTopArtUrl || entry.artworkUrl,
+          referenceImageUrl: signedTopRefUrl || entry.referenceImageUrl,
+          latestArtworkVersion: await signVersion(entry.latestArtworkVersion),
+          finalArtworkVersion: await signVersion(entry.finalArtworkVersion),
+          finalArtworkVersions: await Promise.all((entry.finalArtworkVersions || []).map(signVersion)),
+          approvedArtworkVersion: await signVersion(entry.approvedArtworkVersion),
+          allArtworkVersions: await Promise.all((entry.allArtworkVersions || []).map(signVersion)),
+        };
+      }),
+    );
+
+    return signedResults;
   }
 
   /**
@@ -1196,17 +1401,19 @@ export class ArtworkService {
       .digest('hex');
 
     const result = await this.prisma.$transaction(async (tx) => {
+      const normalizedKey = this.storageService.extractS3Key(dto.storageKey) || dto.storageKey;
       // 1. Create approved ArtworkVersion
       const artwork = await tx.artworkVersion.create({
         data: {
           orderItemId: item.id,
           versionNumber: nextVersion,
-          storageKey: dto.storageKey,
+          storageKey: normalizedKey,
           originalFileName: dto.originalFileName,
           mimeType: dto.mimeType || 'application/pdf',
           fileSize: dto.fileSize || 1024 * 1024,
           checksum,
           resolutionDpi: dto.resolutionDpi || 300,
+          proofUrl: `/api/v1/artwork/proof/${item.id}/v${nextVersion}`,
           status: ArtworkStatus.PROOF_APPROVED,
           isApproved: true,
           approvedAt: new Date(),
@@ -1389,16 +1596,20 @@ export class ArtworkService {
 
         const isPrimary = i === 0;
 
+        const normalizedFileKey =
+          this.storageService.extractS3Key(file.storageKey) || file.storageKey;
+
         const artwork = await tx.artworkVersion.create({
           data: {
             orderItemId: item.id,
             versionNumber: currentMaxVersion,
-            storageKey: file.storageKey,
+            storageKey: normalizedFileKey,
             originalFileName: file.originalFileName,
             mimeType: file.mimeType || 'application/pdf',
             fileSize: file.fileSize || 1024 * 1024,
             checksum,
             resolutionDpi: file.resolutionDpi || dto.resolutionDpi || 300,
+            proofUrl: `/api/v1/artwork/proof/${item.id}/v${currentMaxVersion}`,
             status: isPrimary ? ArtworkStatus.PROOF_APPROVED : ArtworkStatus.PENDING_REVIEW,
             isApproved: isPrimary,
             approvedAt: isPrimary ? new Date() : null,

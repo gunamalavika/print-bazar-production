@@ -120,7 +120,7 @@ export function ProductCard({
   return (
     <Link
       href={href}
-      className={`group relative flex flex-col h-full bg-white rounded-2xl border border-neutral-200/75 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-[0_6px_18px_rgba(0,0,0,0.07)] hover:border-neutral-300/80 transition-all duration-200 overflow-hidden touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFED00] focus-visible:ring-offset-2 font-sans ${className}`}
+      className={`group relative flex flex-col h-full bg-white rounded-2xl border border-neutral-200/75 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-[0_6px_18px_rgba(0,0,0,0.07)] hover:border-neutral-300/80 transition-all duration-200 overflow-hidden touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C41C] focus-visible:ring-offset-2 font-sans ${className}`}
     >
       {/* Top-Right Wishlist Heart Icon */}
       <button
@@ -181,7 +181,7 @@ export function ProductCard({
               </div>
 
               {computedDiscountPct > 0 && (
-                <span className="shrink-0 bg-[#FFED00] text-neutral-950 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full tracking-tight font-sans">
+                <span className="shrink-0 bg-[#F4C41C] text-neutral-950 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full tracking-tight font-sans">
                   {computedDiscountPct}% OFF
                 </span>
               )}
@@ -200,7 +200,7 @@ export function ProductCard({
         <button
           type="button"
           onClick={handleAddToCartClick}
-          className="mt-3 w-full h-9 sm:h-10 px-3 rounded-full bg-[#FFED00] hover:bg-[#F2E100] text-black font-bold text-xs sm:text-[13px] flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.05)] whitespace-nowrap"
+          className="mt-3 w-full h-9 sm:h-10 px-3 rounded-full bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-xs sm:text-[13px] flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.05)] whitespace-nowrap"
         >
           <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black stroke-[2.2] shrink-0" />
           <span>{actionText}</span>

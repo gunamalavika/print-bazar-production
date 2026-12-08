@@ -92,7 +92,7 @@ export function resolveArtworkUrl(rawUrl?: string | null): string | null {
   const str = String(rawUrl).trim();
   if (!str) return null;
 
-  // If already absolute http / https / blob / data url
+  // If already absolute http / https / blob / data url (including S3 presigned URLs)
   if (
     str.startsWith('http://') ||
     str.startsWith('https://') ||
@@ -105,32 +105,36 @@ export function resolveArtworkUrl(rawUrl?: string | null): string | null {
   // Get base API host origin without /api/v1 or trailing slashes
   const apiBase = getApiHost();
 
-  if (str.startsWith('/uploads/')) {
+  if (str.startsWith('/api/v1/storage/')) {
     return `${apiBase}${str}`;
   }
-  if (str.startsWith('uploads/')) {
+  if (str.startsWith('api/v1/storage/')) {
     return `${apiBase}/${str}`;
   }
-  if (str.startsWith('/references/') || str.startsWith('references/')) {
-    const clean = str.startsWith('/') ? str : `/${str}`;
-    return `${apiBase}/uploads${clean}`;
+
+  const normalized = str.replace(/^\/+/, '');
+  if (
+    normalized.startsWith('products/') ||
+    normalized.startsWith('categories/') ||
+    normalized.startsWith('branding/')
+  ) {
+    return `${apiBase}/api/v1/storage/public/${normalized}`;
   }
-  if (str.startsWith('/artwork/') || str.startsWith('artwork/')) {
-    const clean = str.startsWith('/') ? str : `/${str}`;
-    return `${apiBase}/uploads${clean}`;
-  }
-  if (str.startsWith('ref_')) {
-    return `${apiBase}/uploads/references/${str}`;
-  }
-  if (str.startsWith('art_')) {
-    return `${apiBase}/uploads/artwork/${str}`;
+  if (
+    normalized.startsWith('customer-artworks/') ||
+    normalized.startsWith('design-files/') ||
+    normalized.startsWith('production-files/') ||
+    normalized.startsWith('invoices/') ||
+    normalized.startsWith('payment-proofs/') ||
+    normalized.startsWith('temporary/')
+  ) {
+    return `${apiBase}/api/v1/storage/private/${normalized}`;
   }
   if (str.startsWith('/')) {
-    // Non-upload leading-slash paths (e.g. /images/..., /brand-logo.png) are served by Next.js public/
+    // Non-storage leading-slash paths (e.g. /images/..., /brand-logo.png) are served by Next.js public/
     return str;
   }
-  // Default fallback for storage keys / filenames
-  return `${apiBase}/uploads/artwork/${str}`;
+  return `${apiBase}/api/v1/storage/private/${normalized}`;
 }
 
 /**

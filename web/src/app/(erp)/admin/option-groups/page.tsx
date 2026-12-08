@@ -456,7 +456,7 @@ export default function OptionGroupsLibraryPage() {
           <button
             type="button"
             onClick={handleStartCreateNew}
-            className="h-9 px-4 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 shadow-2xs border border-[#E3A008]/40 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+            className="h-9 px-4 bg-[#F4C41C] hover:bg-[#E0B212] text-black text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 shadow-2xs border border-[#E0B212]/40 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
           >
             <RiAddLine className="w-4 h-4 stroke-[1.5]" />
             <span>Create Option Group</span>
@@ -530,7 +530,7 @@ export default function OptionGroupsLibraryPage() {
                   onClick={() => selectGroup(group)}
                   className={`flex-shrink-0 w-[124px] sm:w-[128px] h-[102px] sm:h-[106px] p-3 sm:p-3.5 rounded-2xl text-left transition-all cursor-pointer flex flex-col justify-between ${
                     isSelected
-                      ? 'bg-[#FFFDE6] border-2 border-[#FFED00] shadow-xs ring-1 ring-amber-300/40'
+                      ? 'bg-[#F4C41C]/10 border-2 border-[#F4C41C] shadow-xs ring-1 ring-[#F4C41C]/40'
                       : 'bg-white border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50/60 shadow-2xs'
                   }`}
                 >
@@ -565,15 +565,15 @@ export default function OptionGroupsLibraryPage() {
 
           {/* Special "New Group" card if currently creating */}
           {isCreatingNew && (
-            <div className="flex-shrink-0 w-[124px] sm:w-[128px] h-[102px] sm:h-[106px] p-3 sm:p-3.5 rounded-2xl bg-[#FFFDE6] border-2 border-[#FFED00] shadow-xs flex flex-col justify-between">
-              <div className="text-amber-600">
+            <div className="flex-shrink-0 w-[124px] sm:w-[128px] h-[102px] sm:h-[106px] p-3 sm:p-3.5 rounded-2xl bg-[#F4C41C]/10 border-2 border-[#F4C41C] shadow-xs flex flex-col justify-between">
+              <div className="text-[#E0B212]">
                 <RiAddLine className="w-5 h-5" />
               </div>
               <div className="font-bold text-slate-900 text-xs leading-snug">
                 {formName || 'New Group'}
               </div>
               <div className="flex items-center">
-                <span className="w-2 h-2 rounded-full bg-amber-400" />
+                <span className="w-2 h-2 rounded-full bg-[#F4C41C]" />
               </div>
             </div>
           )}
@@ -598,7 +598,7 @@ export default function OptionGroupsLibraryPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 sm:pb-5 border-b border-slate-100">
           <div className="flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0">
             {/* Group Icon in Yellow Box */}
-            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#FFED00] text-black rounded-xl flex items-center justify-center border border-amber-300/80 shadow-2xs flex-shrink-0 mt-0.5 sm:mt-0">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#F4C41C] text-black rounded-xl flex items-center justify-center border border-[#E0B212]/40 shadow-2xs flex-shrink-0 mt-0.5 sm:mt-0">
               <RepresentativeIcon className="w-5 h-5 sm:w-6 sm:h-6 text-black" />
             </div>
 
@@ -668,7 +668,7 @@ export default function OptionGroupsLibraryPage() {
               type="button"
               onClick={handleSaveGroup}
               disabled={isSaving}
-              className="h-9 px-4 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 border border-[#E3A008]/40 shadow-2xs transition-all active:scale-95 cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap"
+              className="h-9 px-4 bg-[#F4C41C] hover:bg-[#E0B212] text-black text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 border border-[#E0B212]/40 shadow-2xs transition-all active:scale-95 cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap"
             >
               <RiCheckLine className="w-4 h-4 stroke-[2] shrink-0" />
               <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
@@ -685,7 +685,7 @@ export default function OptionGroupsLibraryPage() {
             onClick={() => setActiveTab('settings')}
             className={`pb-3 px-3 sm:px-4 text-xs flex items-center gap-2 cursor-pointer transition-colors relative shrink-0 whitespace-nowrap ${
               activeTab === 'settings'
-                ? 'font-bold text-slate-900 border-b-2 border-[#FFED00]'
+                ? 'font-bold text-slate-900 border-b-2 border-[#F4C41C]'
                 : 'font-medium text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -698,7 +698,7 @@ export default function OptionGroupsLibraryPage() {
             onClick={() => setActiveTab('values')}
             className={`pb-3 px-3 sm:px-4 text-xs flex items-center gap-2 cursor-pointer transition-colors relative shrink-0 whitespace-nowrap ${
               activeTab === 'values'
-                ? 'font-bold text-slate-900 border-b-2 border-[#FFED00]'
+                ? 'font-bold text-slate-900 border-b-2 border-[#F4C41C]'
                 : 'font-medium text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -887,7 +887,7 @@ export default function OptionGroupsLibraryPage() {
                 <button
                   type="button"
                   onClick={() => handleOpenAddValueModal()}
-                  className="h-8 px-3.5 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 border border-[#E3A008]/40 shadow-2xs transition-colors cursor-pointer flex-1 sm:flex-initial"
+                  className="h-8 px-3.5 bg-[#F4C41C] hover:bg-[#E0B212] text-black text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 border border-[#E0B212]/40 shadow-2xs transition-colors cursor-pointer flex-1 sm:flex-initial"
                 >
                   <RiAddLine className="w-4 h-4 stroke-[2]" />
                   <span>Add Value</span>
@@ -914,7 +914,7 @@ export default function OptionGroupsLibraryPage() {
                 <button
                   type="button"
                   onClick={() => handleOpenAddValueModal()}
-                  className="h-8 px-3.5 bg-[#FFED00] text-black text-xs font-bold rounded-lg border border-amber-300 shadow-2xs inline-flex items-center gap-1 cursor-pointer"
+                  className="h-8 px-3.5 bg-[#F4C41C] hover:bg-[#E0B212] text-black text-xs font-bold rounded-lg border border-[#E0B212]/40 shadow-2xs inline-flex items-center gap-1 cursor-pointer"
                 >
                   <RiAddLine className="w-3.5 h-3.5 stroke-[2]" /> Add First Value
                 </button>
@@ -1220,7 +1220,7 @@ export default function OptionGroupsLibraryPage() {
               <button
                 type="button"
                 onClick={handleSaveSingleValue}
-                className="px-4 py-2 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg border border-amber-300 cursor-pointer shadow-2xs"
+                className="px-4 py-2 bg-[#F4C41C] hover:bg-[#E0B212] text-black text-xs font-bold rounded-lg border border-[#E0B212]/40 cursor-pointer shadow-2xs"
               >
                 {editingValueIdx !== null ? 'Update Value' : 'Add Value'}
               </button>
@@ -1293,7 +1293,7 @@ export default function OptionGroupsLibraryPage() {
                   type="button"
                   onClick={handleBulkAddValues}
                   disabled={!bulkInputText.trim()}
-                  className="px-4 py-2 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg border border-amber-300 disabled:opacity-50 cursor-pointer shadow-2xs"
+                  className="px-4 py-2 bg-[#F4C41C] hover:bg-[#E0B212] text-black text-xs font-bold rounded-lg border border-[#E0B212]/40 disabled:opacity-50 cursor-pointer shadow-2xs"
                 >
                   Import All Values
                 </button>

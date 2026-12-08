@@ -510,6 +510,8 @@ export interface DynamicProduct {
   personalizationTemplate?: PersonalizationTemplate | null;
   personalizationConfig?: any;
   howToOrderConfig?: ProductHowToOrderConfig | null;
+  designGuidelinesPdfUrl?: string | null;
+  designGuidelinesPdfName?: string | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -612,13 +614,70 @@ export function buildApiUrl(endpoint: string, base?: string): string {
 
 const API_BASE = normalizeApiBaseUrl();
 
+const PUBLIC_S3_PREFIXES = ['products/', 'categories/', 'branding/'];
+const PRIVATE_S3_PREFIXES = [
+  'customer-artworks/',
+  'design-files/',
+  'production-files/',
+  'invoices/',
+  'payment-proofs/',
+  'temporary/',
+];
+
+function extractS3KeyFromInput(input?: string | null): string | null {
+  if (!input) return null;
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  const noQuery = trimmed.split('?')[0].split('#')[0];
+
+  if (noQuery.startsWith('/api/v1/storage/public/')) {
+    return decodeURIComponent(noQuery.slice('/api/v1/storage/public/'.length));
+  }
+  if (noQuery.startsWith('/api/v1/storage/private/')) {
+    return decodeURIComponent(noQuery.slice('/api/v1/storage/private/'.length));
+  }
+
+  if (/^https?:\/\//i.test(noQuery)) {
+    try {
+      const parsed = new URL(noQuery);
+      const p = parsed.pathname;
+      if (p.startsWith('/api/v1/storage/public/')) {
+        return decodeURIComponent(p.slice('/api/v1/storage/public/'.length));
+      }
+      if (p.startsWith('/api/v1/storage/private/')) {
+        return decodeURIComponent(p.slice('/api/v1/storage/private/'.length));
+      }
+      const cleanPath = decodeURIComponent(p.replace(/^\/+/, ''));
+      if (
+        PUBLIC_S3_PREFIXES.some((prefix) => cleanPath.startsWith(prefix)) ||
+        PRIVATE_S3_PREFIXES.some((prefix) => cleanPath.startsWith(prefix))
+      ) {
+        return cleanPath;
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
+  const normalized = noQuery.replace(/^\/+/, '');
+  if (
+    PUBLIC_S3_PREFIXES.some((prefix) => normalized.startsWith(prefix)) ||
+    PRIVATE_S3_PREFIXES.some((prefix) => normalized.startsWith(prefix))
+  ) {
+    return normalized;
+  }
+
+  return null;
+}
+
 export function resolveImageUrl(url?: string | null): string {
   if (!url || !url.trim()) {
     return 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=600&auto=format&fit=crop&q=80';
   }
   const trimmed = url.trim();
 
-  // Absolute external URLs (Supabase Storage, Unsplash, CDNs), data URIs, and blob previews
+  // Absolute external URLs (S3 presigned URLs, Unsplash, CDNs), data URIs, and blob previews
   if (
     trimmed.startsWith('http://') ||
     trimmed.startsWith('https://') ||
@@ -630,32 +689,24 @@ export function resolveImageUrl(url?: string | null): string {
 
   const apiHost = getApiHost();
 
-  // Backend-hosted static upload paths
-  if (trimmed.startsWith('/uploads/')) {
+  // Backend-managed S3 storage endpoints
+  if (trimmed.startsWith('/api/v1/storage/')) {
     return `${apiHost}${trimmed}`;
   }
-  if (trimmed.startsWith('uploads/')) {
+  if (trimmed.startsWith('api/v1/storage/')) {
     return `${apiHost}/${trimmed}`;
   }
-  if (
-    trimmed.startsWith('/artwork/') ||
-    trimmed.startsWith('/references/') ||
-    trimmed.startsWith('/products/')
-  ) {
-    return `${apiHost}/uploads${trimmed}`;
+
+  const normalized = trimmed.replace(/^\/+/, '');
+
+  // Raw S3 public keys
+  if (PUBLIC_S3_PREFIXES.some((prefix) => normalized.startsWith(prefix))) {
+    return `${apiHost}/api/v1/storage/public/${normalized}`;
   }
-  if (
-    trimmed.startsWith('artwork/') ||
-    trimmed.startsWith('references/') ||
-    trimmed.startsWith('products/')
-  ) {
-    return `${apiHost}/uploads/${trimmed}`;
-  }
-  if (trimmed.startsWith('art_')) {
-    return `${apiHost}/uploads/artwork/${trimmed}`;
-  }
-  if (trimmed.startsWith('ref_')) {
-    return `${apiHost}/uploads/references/${trimmed}`;
+
+  // Raw S3 private keys
+  if (PRIVATE_S3_PREFIXES.some((prefix) => normalized.startsWith(prefix))) {
+    return `${apiHost}/api/v1/storage/private/${normalized}`;
   }
 
   // All other root-relative paths (e.g. /brand-logo.png, /brand-logo-white.png, /logo-icon.png, /images/...)
@@ -664,26 +715,31 @@ export function resolveImageUrl(url?: string | null): string {
     return trimmed;
   }
 
-  // Fallback for bare backend upload keys
-  return `${apiHost}/uploads/${trimmed}`;
+  // Fallback for bare storage keys
+  return `${apiHost}/api/v1/storage/public/${normalized}`;
 }
 
-export async function downloadFile(url?: string | null, suggestedFilename?: string): Promise<void> {
-  if (!url) return;
-  try {
-    const fullUrl = resolveImageUrl(url);
-    const response = await fetch(fullUrl);
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-    const blob = await response.blob();
+export async function downloadFile(
+  url?: string | null,
+  suggestedFilename?: string,
+  storageKey?: string | null,
+): Promise<void> {
+  if (!url && !storageKey) return;
+
+  const token = typeof window !== 'undefined' ? localStorage.getItem('pb2_token') : null;
+  const resolvedKey = extractS3KeyFromInput(storageKey) || extractS3KeyFromInput(url);
+  const isPrivateKey = Boolean(
+    resolvedKey && PRIVATE_S3_PREFIXES.some((prefix) => resolvedKey.startsWith(prefix)),
+  );
+
+  const triggerBlobDownload = (blob: Blob, sourceRef: string) => {
     const blobUrl = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = blobUrl;
 
     let fileName = suggestedFilename;
     if (!fileName) {
-      const parts = url.split('/');
+      const parts = sourceRef.split('/');
       const lastPart = parts.pop() || '';
       fileName = lastPart.split('?')[0] || 'artwork_file';
     }
@@ -702,10 +758,66 @@ export async function downloadFile(url?: string | null, suggestedFilename?: stri
     link.click();
     document.body.removeChild(link);
     window.URL.revokeObjectURL(blobUrl);
+  };
+
+  try {
+    let targetUrl = url ? resolveImageUrl(url) : resolveImageUrl(storageKey);
+
+    // If accessing a private S3 object via stable /api/v1/storage/private/ path, use authenticated backend endpoint
+    if (isPrivateKey && token && targetUrl.includes('/api/v1/storage/private/')) {
+      const sep = targetUrl.includes('?') ? '&' : '?';
+      const downloadUrl = `${targetUrl}${sep}download=1${suggestedFilename ? `&filename=${encodeURIComponent(suggestedFilename)}` : ''}`;
+      const authRes = await fetch(downloadUrl, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!authRes.ok) {
+        throw new Error(`HTTP ${authRes.status}: ${authRes.statusText}`);
+      }
+      const blob = await authRes.blob();
+      triggerBlobDownload(blob, targetUrl);
+      return;
+    }
+
+    let response = await fetch(targetUrl);
+
+    // Handle expired presigned S3 URL (403) by refreshing via authenticated backend signed-url endpoint
+    if ((response.status === 403 || response.status === 401) && resolvedKey && token) {
+      const refreshed = await api.getSignedFileUrl(resolvedKey, {
+        download: true,
+        filename: suggestedFilename,
+      });
+      if (refreshed?.url) {
+        targetUrl = refreshed.url;
+        response = await fetch(targetUrl);
+      }
+    }
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+
+    const blob = await response.blob();
+    triggerBlobDownload(blob, targetUrl);
   } catch (err) {
+    // Final fallback: for private S3 objects with auth, request a fresh presigned download URL and open it
+    if (resolvedKey && isPrivateKey && token) {
+      try {
+        const refreshed = await api.getSignedFileUrl(resolvedKey, {
+          download: true,
+          filename: suggestedFilename,
+        });
+        if (refreshed?.url) {
+          window.open(refreshed.url, '_blank', 'noopener,noreferrer');
+          return;
+        }
+      } catch {
+        // Fall through to anchor download
+      }
+    }
+
     console.warn('Direct blob download failed, falling back to anchor download:', err);
     const fallbackLink = document.createElement('a');
-    fallbackLink.href = resolveImageUrl(url);
+    fallbackLink.href = resolveImageUrl(url || storageKey);
     fallbackLink.target = '_blank';
     if (suggestedFilename) {
       fallbackLink.download = suggestedFilename;
@@ -903,14 +1015,21 @@ export const api = {
     isCod?: boolean;
   }) => fetchApi<any>('/pricing/calculate-quote', { method: 'POST', body: JSON.stringify(data) }),
 
-  // Artwork & Media Uploads
-  uploadArtwork: (file: File, productId?: string, minimumMegapixels?: number) => {
+  // Artwork & Media Uploads (AWS S3)
+  uploadArtwork: (
+    file: File,
+    productId?: string,
+    minimumMegapixels?: number,
+    folder?: 'customer-artworks' | 'design-files' | 'production-files',
+  ) => {
     const formData = new FormData();
     formData.append('file', file);
     if (productId) formData.append('productId', productId);
     if (minimumMegapixels !== undefined) formData.append('minimumMegapixels', String(minimumMegapixels));
+    if (folder) formData.append('folder', folder);
     return fetchApi<{
       fileUrl: string;
+      previewUrl?: string;
       storageKey: string;
       originalFileName: string;
       fileSize: number;
@@ -934,6 +1053,7 @@ export const api = {
     formData.append('file', file);
     return fetchApi<{
       fileUrl: string;
+      previewUrl?: string;
       storageKey: string;
       originalFileName: string;
       fileSize: number;
@@ -944,6 +1064,21 @@ export const api = {
       body: formData,
     });
   },
+
+  getSignedFileUrl: (
+    storageKey: string,
+    options?: { download?: boolean; filename?: string; expiresIn?: number },
+  ) =>
+    fetchApi<{ url: string; storageKey: string; expiresIn: number }>('/storage/signed-url', {
+      method: 'POST',
+      body: JSON.stringify({ storageKey, ...options }),
+    }),
+
+  deleteStoredObject: (storageKey: string) =>
+    fetchApi<{ deleted: boolean; storageKey: string }>('/storage/object', {
+      method: 'DELETE',
+      body: JSON.stringify({ storageKey }),
+    }),
 
   // Admin Catalogue: Categories
   adminListCategories: () => fetchApi<ProductCategoryItem[]>('/admin/catalogue/categories'),
@@ -1068,13 +1203,18 @@ export const api = {
       body: formData,
     });
   },
-  uploadMedia: (file: File) => {
+  uploadMedia: (file: File, folder?: 'products' | 'categories' | 'branding') => {
     const formData = new FormData();
     formData.append('file', file);
-    return fetchApi<{ url: string; filename: string; originalName: string; size: number; mimetype: string }>(
-      '/admin/catalogue/upload-media',
-      { method: 'POST', body: formData }
-    );
+    if (folder) formData.append('folder', folder);
+    return fetchApi<{
+      url: string;
+      storageKey?: string;
+      filename: string;
+      originalName: string;
+      size: number;
+      mimetype: string;
+    }>('/admin/catalogue/upload-media', { method: 'POST', body: formData });
   },
   adminAddProductImage: (productId: string, data: any) =>
     fetchApi<ProductImageItem>(`/admin/catalogue/products/${productId}/images`, { method: 'POST', body: JSON.stringify(data) }),

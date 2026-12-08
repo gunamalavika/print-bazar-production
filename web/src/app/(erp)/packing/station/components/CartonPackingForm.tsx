@@ -298,7 +298,7 @@ export function CartonPackingForm({
       {/* Action Button */}
       <button
         type="submit"
-        className="w-full flex items-center justify-center gap-2 bg-[#FFED00] hover:bg-[#FDD835] text-slate-950 font-bold text-[13px] py-3 rounded-xl shadow-xs border border-[#E3A008]/50 transition active:scale-[0.98]"
+        className="w-full flex items-center justify-center gap-2 bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 font-bold text-[13px] py-3 rounded-xl shadow-xs border border-[#E0B212]/50 transition active:scale-[0.98]"
       >
         <RiAddLine className="h-4 w-4" />
         <span>RECORD CARTON #{currentSequenceNumber} & ADVANCE</span>

@@ -52,6 +52,7 @@ interface OrderItemProduct {
   id: string;
   productId?: string;
   productName: string;
+  jobName?: string | null;
   sku?: string;
   quantity: number;
   unitPrice?: number;
@@ -367,7 +368,12 @@ export default function CustomerOrdersPage() {
         !q ||
         o.orderNumber?.toLowerCase().includes(q) ||
         o.status?.toLowerCase().includes(q) ||
-        o.items?.some((i) => i.productName?.toLowerCase().includes(q));
+        o.items?.some(
+          (i) =>
+            i.productName?.toLowerCase().includes(q) ||
+            i.jobName?.toLowerCase().includes(q) ||
+            i.specifications?.jobName?.toLowerCase().includes(q)
+        );
 
       if (!matchesQuery) return false;
 
@@ -794,6 +800,14 @@ export default function CustomerOrdersPage() {
                                   Qty: {item.quantity?.toLocaleString() || 1} pcs
                                 </span>
                               </div>
+                              {(item.jobName || item.specifications?.jobName) && (
+                                <p className="text-xs text-slate-600 font-medium mt-0.5">
+                                  Job Name:{' '}
+                                  <span className="font-semibold text-slate-900">
+                                    {item.jobName || item.specifications?.jobName}
+                                  </span>
+                                </p>
+                              )}
                               {rawSpecs && typeof rawSpecs === 'object' && (
                                 <div className="flex flex-wrap gap-1.5 mt-1.5">
                                   {Object.entries(rawSpecs).map(([k, v]) => {
@@ -809,6 +823,7 @@ export default function CustomerOrdersPage() {
                                         'designServiceRequirement',
                                         'artworkUrl',
                                         'artworkStorageKey',
+                                        'jobName',
                                       ].includes(k)
                                     ) {
                                       return null;
@@ -881,7 +896,7 @@ export default function CustomerOrdersPage() {
                           size="sm"
                           disabled={reorderingId === order.id}
                           onClick={() => handleReorder(order, mainItem)}
-                          className="bg-[#FFED00] hover:bg-[#E3A008] text-slate-950 font-bold text-xs h-9 px-3.5 shadow-sm flex items-center gap-1.5 transition-all"
+                          className="bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 font-bold text-xs h-9 px-3.5 shadow-sm flex items-center gap-1.5 transition-all"
                           title="Add exact specifications to cart and proceed to checkout"
                         >
                           <RotateCcw
@@ -913,7 +928,7 @@ export default function CustomerOrdersPage() {
                               <span
                                 className={`px-2 py-0.5 rounded ${
                                   active
-                                    ? 'bg-slate-900 text-[#FFED00] font-bold'
+                                    ? 'bg-slate-900 text-[#F4C41C] font-bold'
                                     : done
                                     ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold'
                                     : 'bg-slate-100 text-slate-400'

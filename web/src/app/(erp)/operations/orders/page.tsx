@@ -423,6 +423,7 @@ export default function OrderAssignmentCenterPage() {
             candidateArtworks,
             customerName: bo.customer?.fullName || 'Direct Customer',
             productName: item.productName || 'Custom Print Job',
+            jobName: item.jobName || specs.jobName || null,
             thumbnailType: item.productName?.toLowerCase().includes('card')
               ? 'cards'
               : item.productName?.toLowerCase().includes('box')
@@ -641,7 +642,8 @@ export default function OrderAssignmentCenterPage() {
         const matches =
           o.orderNumber.toLowerCase().includes(q) ||
           o.customerName.toLowerCase().includes(q) ||
-          o.productName.toLowerCase().includes(q);
+          o.productName.toLowerCase().includes(q) ||
+          (o.jobName && o.jobName.toLowerCase().includes(q));
         if (!matches) return false;
       }
 
@@ -1493,7 +1495,7 @@ export default function OrderAssignmentCenterPage() {
               placeholder="Search orders..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#FFED00]"
+              className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#F4C41C]"
             />
           </div>
 
@@ -1503,7 +1505,7 @@ export default function OrderAssignmentCenterPage() {
             <select
               value={customerFilter}
               onChange={(e) => setCustomerFilter(e.target.value)}
-              className="px-2.5 py-1.5 bg-slate-50 lg:bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFED00] shrink-0 whitespace-nowrap cursor-pointer"
+              className="px-2.5 py-1.5 bg-slate-50 lg:bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#F4C41C] shrink-0 whitespace-nowrap cursor-pointer"
             >
               <option value="ALL">All Customers</option>
               {Array.from(new Set(orders.map((o) => o.customerName).filter(Boolean))).map((cName) => (
@@ -1515,7 +1517,7 @@ export default function OrderAssignmentCenterPage() {
             <select
               value={productFilter}
               onChange={(e) => setProductFilter(e.target.value)}
-              className="px-2.5 py-1.5 bg-slate-50 lg:bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFED00] shrink-0 whitespace-nowrap cursor-pointer"
+              className="px-2.5 py-1.5 bg-slate-50 lg:bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#F4C41C] shrink-0 whitespace-nowrap cursor-pointer"
             >
               <option value="ALL">All Products</option>
               {Array.from(new Set(orders.map((o) => o.productName).filter(Boolean))).map((pName) => (
@@ -1527,7 +1529,7 @@ export default function OrderAssignmentCenterPage() {
             <select
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
-              className="px-2.5 py-1.5 bg-slate-50 lg:bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFED00] shrink-0 whitespace-nowrap cursor-pointer"
+              className="px-2.5 py-1.5 bg-slate-50 lg:bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#F4C41C] shrink-0 whitespace-nowrap cursor-pointer"
             >
               <option value="ALL">All Priorities</option>
               <option value="URGENT">URGENT</option>
@@ -1540,7 +1542,7 @@ export default function OrderAssignmentCenterPage() {
             <select
               value={slaFilter}
               onChange={(e) => setSlaFilter(e.target.value)}
-              className="px-2.5 py-1.5 bg-slate-50 lg:bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFED00] shrink-0 whitespace-nowrap cursor-pointer"
+              className="px-2.5 py-1.5 bg-slate-50 lg:bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#F4C41C] shrink-0 whitespace-nowrap cursor-pointer"
             >
               <option value="ALL">SLA (All)</option>
               <option value="ON_TIME">On Schedule</option>
@@ -1554,7 +1556,7 @@ export default function OrderAssignmentCenterPage() {
         {selectedOrderIds.length > 0 && (
           <div className="bg-slate-900 text-white px-4 py-3 sm:px-5 sm:py-3 rounded-xl shadow-lg flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs font-semibold animate-in fade-in">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="bg-[#FFED00] text-slate-950 font-black px-2 py-0.5 rounded text-[11px] shrink-0">
+              <span className="bg-[#F4C41C] text-slate-950 font-black px-2 py-0.5 rounded text-[11px] shrink-0">
                 {selectedOrderIds.length} ORDERS SELECTED
               </span>
               <span className="text-slate-300 text-[11px] sm:text-xs">
@@ -1668,6 +1670,11 @@ export default function OrderAssignmentCenterPage() {
                       </td>
                       <td className="py-3 px-3">
                         <div className="font-medium text-slate-900">{order.productName}</div>
+                        {order.jobName && (
+                          <div className="text-xs text-slate-600 font-medium mt-0.5">
+                            Job Name: <span className="font-semibold text-slate-900">{order.jobName}</span>
+                          </div>
+                        )}
                         <div className="font-mono text-[10px] text-slate-400">
                           {order.specs.quantity.toLocaleString()} pcs • {order.specs.dimensions}
                         </div>
@@ -2166,7 +2173,7 @@ export default function OrderAssignmentCenterPage() {
                       }
                       value={staffSearch}
                       onChange={(e) => setStaffSearch(e.target.value)}
-                      className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#FFED00]"
+                      className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#F4C41C]"
                     />
                   </div>
                   <button
@@ -2293,7 +2300,7 @@ export default function OrderAssignmentCenterPage() {
                   }
                   value={assignmentNotes}
                   onChange={(e) => setAssignmentNotes(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#FFED00]"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#F4C41C]"
                 />
               </div>
             </div>
@@ -2312,7 +2319,7 @@ export default function OrderAssignmentCenterPage() {
                 type="button"
                 onClick={handleConfirmAssignment}
                 disabled={isSubmitting || !selectedStaffId}
-                className="flex-1 py-2 px-4 rounded-lg bg-[#FFED00] hover:bg-[#F2DE00] text-slate-950 text-xs font-bold transition shadow-xs flex items-center justify-center gap-1.5 border border-[#E3A008]/40 disabled:opacity-50 cursor-pointer"
+                className="flex-1 py-2 px-4 rounded-lg bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 text-xs font-bold transition shadow-xs flex items-center justify-center gap-1.5 border border-[#E0B212]/40 disabled:opacity-50 cursor-pointer"
               >
                 {isSubmitting ? (
                   <span>Saving Assignment...</span>
@@ -2343,12 +2350,12 @@ export default function OrderAssignmentCenterPage() {
             {/* Header Bar */}
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="h-9 w-9 rounded-lg bg-[#FFED00] text-slate-950 border border-[#E3A008]/40 flex items-center justify-center shrink-0 shadow-2xs">
+                <div className="h-9 w-9 rounded-lg bg-[#F4C41C] text-slate-950 border border-[#E0B212]/40 flex items-center justify-center shrink-0 shadow-2xs">
                   <RiShieldCheckLine className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono font-black text-sm text-slate-950 bg-[#FFED00]/60 px-2 py-0.5 rounded border border-[#E3A008]/30">
+                    <span className="font-mono font-black text-sm text-slate-950 bg-[#F4C41C]/60 px-2 py-0.5 rounded border border-[#E0B212]/30">
                       #{viewingArtwork.orderNumber}
                     </span>
                     <span className="text-slate-400">•</span>
@@ -2442,7 +2449,7 @@ export default function OrderAssignmentCenterPage() {
                 <div className="space-y-5">
                   <div>
                     <h3 className="text-xs font-mono font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#FFED00] border border-[#E3A008]" />
+                      <span className="h-2 w-2 rounded-full bg-[#F4C41C] border border-[#E0B212]" />
                       Preflight Specifications
                     </h3>
                     <div className="mt-3 space-y-2.5 font-mono text-xs">
@@ -2500,7 +2507,7 @@ export default function OrderAssignmentCenterPage() {
                       href={viewingArtwork.fileUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#FFED00] hover:bg-[#F2DE00] text-slate-950 font-bold text-xs transition flex items-center justify-center gap-2 shadow-xs border border-[#E3A008]/40"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 font-bold text-xs transition flex items-center justify-center gap-2 shadow-xs border border-[#E0B212]/40"
                     >
                       <RiExternalLinkLine className="h-4 w-4" />
                       <span>Open High-Res Original</span>
@@ -2509,7 +2516,7 @@ export default function OrderAssignmentCenterPage() {
                     <button
                       type="button"
                       onClick={() => alert(`Opening preflight master asset for Order #${viewingArtwork.orderNumber}`)}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#FFED00] hover:bg-[#F2DE00] text-slate-950 font-bold text-xs transition flex items-center justify-center gap-2 shadow-xs border border-[#E3A008]/40 cursor-pointer"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 font-bold text-xs transition flex items-center justify-center gap-2 shadow-xs border border-[#E0B212]/40 cursor-pointer"
                     >
                       <RiExternalLinkLine className="h-4 w-4" />
                       <span>Open Preflight Proof</span>
@@ -2891,7 +2898,7 @@ export default function OrderAssignmentCenterPage() {
                   size="sm"
                   onClick={handleApproveCandidateWork}
                   disabled={selectedCandidateIds.length === 0 || isApprovingCandidate}
-                  className="bg-[#FFED00] hover:bg-[#F2DE00] text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl border border-[#E3A008]/40 shadow-xs flex items-center gap-2 cursor-pointer active:scale-95"
+                  className="bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 font-black text-xs px-5 py-2.5 rounded-xl border border-[#E0B212]/40 shadow-xs flex items-center gap-2 cursor-pointer active:scale-95"
                 >
                   <RiCheckLine className="h-4 w-4" />
                   <span>

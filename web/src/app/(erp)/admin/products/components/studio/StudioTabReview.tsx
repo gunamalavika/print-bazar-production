@@ -607,7 +607,7 @@ export function StudioTabReview({
             disabled={!isValidToPublish || isSaving}
             className={`flex items-center gap-1.5 font-bold text-xs px-5 py-2.5 rounded-lg border shadow-xs transition active:scale-95 cursor-pointer ${
               isValidToPublish
-                ? 'bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] border-[#E3A008]/40'
+                ? 'bg-[#F4C41C] hover:bg-[#E0B212] text-[#0F172A] border-[#E0B212]/40'
                 : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
             }`}
           >
@@ -1021,7 +1021,7 @@ export function StudioTabReview({
             disabled={!isValidToPublish || isSaving}
             className={`flex items-center gap-1.5 font-bold text-xs px-5 py-2.5 rounded-lg border shadow-xs transition active:scale-95 cursor-pointer ${
               isValidToPublish
-                ? 'bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] border-[#E3A008]/40'
+                ? 'bg-[#F4C41C] hover:bg-[#E0B212] text-[#0F172A] border-[#E0B212]/40'
                 : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
             }`}
           >

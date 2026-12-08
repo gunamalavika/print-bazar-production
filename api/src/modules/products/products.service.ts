@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { S3StorageService } from '../storage/s3-storage.service';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -297,7 +298,10 @@ const DEFAULT_SITE_SETTINGS: SiteSettingsDto = {
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly s3Storage?: S3StorageService,
+  ) {}
 
   async listProducts(categoryId?: string, search?: string, isFeatured?: boolean) {
     let categoryCondition: any = undefined;
@@ -458,7 +462,11 @@ export class ProductsService {
       throw new NotFoundException(`Product with slug or ID '${slugOrId}' not found or is currently unavailable`);
     }
 
-    return product;
+    return {
+      ...product,
+      designGuidelinesPdfUrl: (product as any).howToOrderConfig?.designGuidelinesPdfUrl ?? null,
+      designGuidelinesPdfName: (product as any).howToOrderConfig?.designGuidelinesPdfName ?? null,
+    };
   }
 
   async listCategories() {
@@ -501,7 +509,8 @@ export class ProductsService {
     if (!category) {
       throw new NotFoundException(`Category '${categoryId}' not found`);
     }
-    return this.prisma.categoryBanner.upsert({
+    const existing = await this.prisma.categoryBanner.findUnique({ where: { categoryId } });
+    const saved = await this.prisma.categoryBanner.upsert({
       where: { categoryId },
       create: {
         categoryId,
@@ -520,12 +529,25 @@ export class ProductsService {
         },
       },
     });
+    if (existing && this.s3Storage) {
+      if (dto.desktopImageUrl !== undefined && existing.desktopImageUrl && dto.desktopImageUrl !== existing.desktopImageUrl) {
+        await this.s3Storage.deleteIfManagedS3Reference(existing.desktopImageUrl);
+      }
+      if (dto.mobileImageUrl !== undefined && existing.mobileImageUrl && dto.mobileImageUrl !== existing.mobileImageUrl) {
+        await this.s3Storage.deleteIfManagedS3Reference(existing.mobileImageUrl);
+      }
+    }
+    return saved;
   }
 
   async deleteCategoryBanner(categoryId: string) {
     const existing = await this.prisma.categoryBanner.findUnique({ where: { categoryId } });
     if (!existing) return { deleted: false };
     await this.prisma.categoryBanner.delete({ where: { categoryId } });
+    if (this.s3Storage) {
+      await this.s3Storage.deleteIfManagedS3Reference(existing.desktopImageUrl);
+      await this.s3Storage.deleteIfManagedS3Reference(existing.mobileImageUrl);
+    }
     return { deleted: true, categoryId };
   }
 
@@ -548,7 +570,8 @@ export class ProductsService {
     if (!product) {
       throw new NotFoundException(`Product '${productId}' not found`);
     }
-    return this.prisma.productBanner.upsert({
+    const existing = await this.prisma.productBanner.findUnique({ where: { productId } });
+    const saved = await this.prisma.productBanner.upsert({
       where: { productId },
       create: {
         productId,
@@ -567,12 +590,25 @@ export class ProductsService {
         },
       },
     });
+    if (existing && this.s3Storage) {
+      if (dto.desktopImageUrl !== undefined && existing.desktopImageUrl && dto.desktopImageUrl !== existing.desktopImageUrl) {
+        await this.s3Storage.deleteIfManagedS3Reference(existing.desktopImageUrl);
+      }
+      if (dto.mobileImageUrl !== undefined && existing.mobileImageUrl && dto.mobileImageUrl !== existing.mobileImageUrl) {
+        await this.s3Storage.deleteIfManagedS3Reference(existing.mobileImageUrl);
+      }
+    }
+    return saved;
   }
 
   async deleteProductBanner(productId: string) {
     const existing = await this.prisma.productBanner.findUnique({ where: { productId } });
     if (!existing) return { deleted: false };
     await this.prisma.productBanner.delete({ where: { productId } });
+    if (this.s3Storage) {
+      await this.s3Storage.deleteIfManagedS3Reference(existing.desktopImageUrl);
+      await this.s3Storage.deleteIfManagedS3Reference(existing.mobileImageUrl);
+    }
     return { deleted: true, productId };
   }
 

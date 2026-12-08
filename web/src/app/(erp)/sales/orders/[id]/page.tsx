@@ -235,10 +235,15 @@ export default function OrderDetailPage() {
               <div key={item.id} className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-3">
                 <div className="flex justify-between items-start">
                   <div>
-                    <span className="bg-[#FFED00] text-slate-950 font-mono text-[9px] font-semibold px-1.5 py-0.5 rounded border border-[#E3A008]/40">
+                    <span className="bg-[#F4C41C] text-slate-950 font-mono text-[9px] font-semibold px-1.5 py-0.5 rounded border border-[#E0B212]/40">
                       {item.sku}
                     </span>
                     <h4 className="text-[14px] font-semibold text-slate-900 mt-1">{item.productName}</h4>
+                    {(item.jobName || item.specifications?.jobName) && (
+                      <p className="text-[12px] font-medium text-slate-700 mt-0.5">
+                        Job Name: <span className="font-semibold text-slate-900">{item.jobName || item.specifications?.jobName}</span>
+                      </p>
+                    )}
                     <span className="text-[12px] text-slate-500 font-mono">Run: {item.quantity} units</span>
                   </div>
                   <span className="font-semibold text-slate-900 text-[14px] tabular-nums">

@@ -103,6 +103,12 @@ export function ProductSetupStudio({
   const [productionDays, setProductionDays] = useState<number>(initialProduct?.productionDays || 2);
   const [description, setDescription] = useState(initialProduct?.description || '');
   const [designGuidelines, setDesignGuidelines] = useState(initialProduct?.designGuidelines || '');
+  const [designGuidelinesPdfUrl, setDesignGuidelinesPdfUrl] = useState(
+    initialProduct?.designGuidelinesPdfUrl || '',
+  );
+  const [designGuidelinesPdfName, setDesignGuidelinesPdfName] = useState(
+    initialProduct?.designGuidelinesPdfName || '',
+  );
   const [keyPoints, setKeyPoints] = useState<string[]>(initialProduct?.keyPoints || []);
   const [defaultSize, setDefaultSize] = useState(initialProduct?.defaultSize || '');
   const [isFeatured, setIsFeatured] = useState(initialProduct?.isFeatured || false);
@@ -347,6 +353,8 @@ export function ProductSetupStudio({
       productionDays: Number(productionDays) || 2,
       description: description.trim(),
       designGuidelines: designGuidelines.trim() || undefined,
+      designGuidelinesPdfUrl: designGuidelinesPdfUrl.trim() || null,
+      designGuidelinesPdfName: designGuidelinesPdfName.trim() || null,
       keyPoints: keyPoints.map((kp) => kp.trim()).filter(Boolean),
       defaultSize: defaultSize.trim() || undefined,
       isFeatured,
@@ -576,7 +584,7 @@ export function ProductSetupStudio({
             type="button"
             disabled={isSaving}
             onClick={() => handleSaveProduct('PUBLISHED')}
-            className="flex-initial flex items-center justify-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-3 sm:px-4 py-2 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 disabled:opacity-50 shrink-0 whitespace-nowrap cursor-pointer"
+            className="flex-initial flex items-center justify-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-[#0F172A] font-bold text-xs px-3 sm:px-4 py-2 rounded-lg border border-[#E0B212]/40 shadow-xs transition active:scale-95 disabled:opacity-50 shrink-0 whitespace-nowrap cursor-pointer"
           >
             <RiSparklingFill className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-700 shrink-0" />
             <span>Publish Product</span>
@@ -808,6 +816,10 @@ export function ProductSetupStudio({
             setDescription={setDescription}
             designGuidelines={designGuidelines}
             setDesignGuidelines={setDesignGuidelines}
+            designGuidelinesPdfUrl={designGuidelinesPdfUrl}
+            setDesignGuidelinesPdfUrl={setDesignGuidelinesPdfUrl}
+            designGuidelinesPdfName={designGuidelinesPdfName}
+            setDesignGuidelinesPdfName={setDesignGuidelinesPdfName}
             config={howToOrderConfig}
             setConfig={setHowToOrderConfig}
             onChange={markDirty}

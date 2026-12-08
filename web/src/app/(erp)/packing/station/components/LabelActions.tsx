@@ -79,7 +79,7 @@ export function LabelActions({
         className={`w-full flex items-center justify-center gap-2 font-black text-[13px] py-3.5 rounded-xl shadow-sm border transition active:scale-[0.98] ${
           isStorePickup
             ? 'bg-purple-600 hover:bg-purple-700 disabled:bg-slate-200 disabled:text-slate-400 text-white border-purple-700/50 shadow-purple-500/10'
-            : 'bg-[#FFED00] hover:bg-[#FDD835] disabled:bg-slate-200 disabled:text-slate-400 text-slate-950 border-[#E3A008]/50'
+            : 'bg-[#F4C41C] hover:bg-[#E0B212] disabled:bg-slate-200 disabled:text-slate-400 text-slate-950 border-[#E0B212]/50'
         }`}
       >
         {isStorePickup ? (

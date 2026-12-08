@@ -112,7 +112,7 @@ export function BannerManagementSection() {
   ) => {
     setBusy(true);
     try {
-      const res = await api.uploadMedia(file);
+      const res = await api.uploadMedia(file, 'branding');
       onDone(res.url);
     } catch (err: any) {
       alert(err?.message || 'Failed to upload banner image');
@@ -160,7 +160,7 @@ export function BannerManagementSection() {
     <div className="space-y-6">
       {toast && (
         <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-[#FFED00]" />
+          <CheckCircle2 className="w-4 h-4 text-[#F4C41C]" />
           <span>{toast}</span>
         </div>
       )}
@@ -171,7 +171,7 @@ export function BannerManagementSection() {
       <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-4">
           <div>
-            <span className="inline-block px-2 py-0.5 rounded bg-[#FFED00] text-black font-mono text-[10px] font-bold uppercase tracking-wider mb-1">
+            <span className="inline-block px-2 py-0.5 rounded bg-[#F4C41C] text-black font-mono text-[10px] font-bold uppercase tracking-wider mb-1">
               CATEGORY PAGES
             </span>
             <h2 className="text-lg font-black text-slate-900 tracking-tight">
@@ -340,7 +340,7 @@ export function BannerManagementSection() {
                 type="button"
                 onClick={handleSaveCategoryBanner}
                 disabled={!selectedCategoryId || isSavingCat}
-                className="flex-1 h-10 bg-[#FFED00] hover:bg-[#F2DE00] text-black font-bold text-xs rounded-lg border border-black/20 shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="flex-1 h-10 bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-xs rounded-lg border border-black/20 shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{isSavingCat ? 'Saving...' : 'Save Changes'}</span>
@@ -432,7 +432,7 @@ export function BannerManagementSection() {
                       onClick={() => setSelectedCategoryId(b.categoryId)}
                       className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
                         selectedCategoryId === b.categoryId
-                          ? 'bg-[#FFED00]/30 border-black text-black'
+                          ? 'bg-[#F4C41C]/30 border-black text-black'
                           : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                       }`}
                     >

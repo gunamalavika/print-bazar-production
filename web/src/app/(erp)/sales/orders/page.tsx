@@ -86,6 +86,12 @@ interface SalesOrder {
   slaStatus: string;
   totalAmount: number;
   itemSummary: string;
+  items?: Array<{
+    id?: string;
+    productName?: string;
+    jobName?: string | null;
+    specifications?: { jobName?: string | null } | null;
+  }>;
   dueAt: string;
 }
 
@@ -115,7 +121,10 @@ export default function AdminOrdersPage() {
       (o.orderNumber || '').toLowerCase().includes(query) ||
       (o.customer?.fullName || '').toLowerCase().includes(query) ||
       (o.customer?.companyName || '').toLowerCase().includes(query) ||
-      (o.customer?.phone || '').toLowerCase().includes(query);
+      (o.customer?.phone || '').toLowerCase().includes(query) ||
+      (o.items || []).some((it) =>
+        (it.jobName || it.specifications?.jobName || '').toLowerCase().includes(query)
+      );
     const matchesStatus = statusFilter === 'ALL' || o.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -212,6 +221,17 @@ export default function AdminOrdersPage() {
                   <p className="text-[11px] text-slate-500 line-clamp-1">
                     {ord.itemSummary}
                   </p>
+                  {(ord.items || []).some((it) => it.jobName || it.specifications?.jobName) && (
+                    <p className="text-[11px] text-slate-700 font-medium line-clamp-1">
+                      Job Name:{' '}
+                      <span className="font-semibold text-slate-900">
+                        {(ord.items || [])
+                          .map((it) => it.jobName || it.specifications?.jobName)
+                          .filter(Boolean)
+                          .join(', ')}
+                      </span>
+                    </p>
+                  )}
 
                   {/* Row 3: Status Badge + Priority + Due Date + Inspect Button */}
                   <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
@@ -280,6 +300,17 @@ export default function AdminOrdersPage() {
                         <span className="text-[13px] font-normal text-slate-800 line-clamp-1">
                           {ord.itemSummary}
                         </span>
+                        {(ord.items || []).some((it) => it.jobName || it.specifications?.jobName) && (
+                          <span className="text-[11px] text-slate-600 font-medium line-clamp-1 mt-0.5 block">
+                            Job Name:{' '}
+                            <span className="font-semibold text-slate-900">
+                              {(ord.items || [])
+                                .map((it) => it.jobName || it.specifications?.jobName)
+                                .filter(Boolean)
+                                .join(', ')}
+                            </span>
+                          </span>
+                        )}
                       </td>
                       <td className="py-3.5 px-4">
                         <span className="font-mono font-semibold text-slate-900 text-[13px] block tabular-nums">

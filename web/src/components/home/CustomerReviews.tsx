@@ -175,7 +175,7 @@ export function CustomerReviews() {
           <div>
             <span
               className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase block mb-1 font-sans"
-              style={{ color: '#F2E100' }}
+              style={{ color: '#F4C41C' }}
             >
               TESTIMONIALS
             </span>

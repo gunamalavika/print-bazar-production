@@ -31,7 +31,7 @@ export function Tabs({
               className={cn(
                 'flex items-center gap-2 py-3 text-xs font-bold transition-all relative border-b-2 -mb-px',
                 isActive
-                  ? 'border-[#FFED00] text-slate-950 font-black'
+                  ? 'border-[#F4C41C] text-slate-950 font-black'
                   : 'border-transparent text-slate-500 hover:text-slate-800'
               )}
             >
@@ -81,7 +81,7 @@ export function Tabs({
               <span
                 className={cn(
                   'px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold',
-                  isActive ? 'bg-[#FFED00] text-slate-950' : 'bg-slate-200 text-slate-600'
+                  isActive ? 'bg-[#F4C41C] text-slate-950' : 'bg-slate-200 text-slate-600'
                 )}
               >
                 {tab.count}

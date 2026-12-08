@@ -205,6 +205,7 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
   const editingCartItemRef = useRef<{
     cartItemId?: string;
     index?: number;
+    jobName?: string | null;
     artworkFiles?: Record<string, any>;
     artworkUrl?: string | null;
     artworkStorageKey?: string | null;
@@ -1619,6 +1620,7 @@ function detectIsDesignServiceSelected(
       productSlug: product.slug,
       productImage: primaryProductImg,
       productName: product.name,
+      jobName: preservedEdit?.jobName ?? null,
       sku: product.sku,
       quantity: selectedQuantity,
       unitPrice: finalUnitPrice,
@@ -1708,6 +1710,7 @@ function detectIsDesignServiceSelected(
       editingCartItemRef.current = {
         cartItemId: target.cartItemId || `cart-${Date.now().toString(36)}-${idx}`,
         index: idx,
+        jobName: target.jobName ?? null,
         artworkFiles: target.artworkFiles,
         artworkUrl: target.artworkUrl,
         artworkStorageKey: target.artworkStorageKey,
@@ -1898,7 +1901,7 @@ function detectIsDesignServiceSelected(
                     onClick={() => setActiveImageIdx(idx)}
                     className={`rounded-lg overflow-hidden h-12 sm:h-14 border-2 transition-all cursor-pointer bg-slate-100 ${
                       activeImageIdx === idx
-                        ? 'border-[#FFED00] shadow-sm scale-98'
+                        ? 'border-[#F4C41C] shadow-sm scale-98'
                         : 'border-slate-200/80 hover:border-slate-400 opacity-80 hover:opacity-100'
                     }`}
                   >
@@ -1946,7 +1949,7 @@ function detectIsDesignServiceSelected(
                   className={`h-11 sm:h-12 font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs flex items-center justify-center gap-1.5 sm:gap-2 transition-transform active:scale-[0.99] ${
                     (!isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0)
                       ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      : 'bg-[#FFED00] hover:bg-[#F2E100] text-black cursor-pointer'
+                      : 'bg-[#F4C41C] hover:bg-[#E0B212] text-black cursor-pointer'
                   }`}
                 >
                   <RiShoppingCart2Line className="w-4 h-4 sm:w-4.5 sm:h-4.5 shrink-0" />
@@ -1983,7 +1986,7 @@ function detectIsDesignServiceSelected(
               <div className="flex items-center gap-2">
                 <span
                   className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase block font-sans"
-                  style={{ color: '#F2E100' }}
+                  style={{ color: '#F4C41C' }}
                 >
                   {product.category?.name?.toUpperCase() || 'COMMERCIAL PRINT'}
                 </span>
@@ -2147,7 +2150,7 @@ function detectIsDesignServiceSelected(
                         onClick={() => handleSelectPreset(preset)}
                         className={`px-3 py-1 text-xs rounded-lg transition-colors cursor-pointer font-medium ${
                           isSelected
-                            ? 'bg-[#FFED00] text-black font-bold border border-amber-300 shadow-2xs'
+                            ? 'bg-[#F4C41C] text-black font-bold border border-amber-300 shadow-2xs'
                             : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                       >
@@ -2930,7 +2933,7 @@ function detectIsDesignServiceSelected(
                             }`}
                           >
                             {isSelected && !opt.isExcluded && (
-                              <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#FFED00] text-black flex items-center justify-center">
+                              <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#F4C41C] text-black flex items-center justify-center">
                                 <RiCheckLine className="w-3 h-3 stroke-[2.5]" />
                               </div>
                             )}
@@ -3738,7 +3741,7 @@ function detectIsDesignServiceSelected(
             <button
               type="button"
               onClick={() => setIsDesignerModalOpen(false)}
-              className="w-full h-10 bg-[#FFED00] hover:bg-[#F2E100] text-black text-xs font-bold rounded-lg transition-colors border border-amber-300"
+              className="w-full h-10 bg-[#F4C41C] hover:bg-[#E0B212] text-black text-xs font-bold rounded-lg transition-colors border border-amber-300"
             >
               Understood
             </button>
@@ -3781,7 +3784,7 @@ function detectIsDesignServiceSelected(
             className={`h-11 px-5 sm:px-6 font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs flex items-center justify-center gap-1.5 shrink-0 transition-transform active:scale-95 ${
               (!isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0)
                 ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                : 'bg-[#FFED00] hover:bg-[#F2E100] text-black cursor-pointer'
+                : 'bg-[#F4C41C] hover:bg-[#E0B212] text-black cursor-pointer'
             }`}
           >
             <RiShoppingCart2Line className="w-4 h-4 shrink-0" />

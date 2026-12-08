@@ -86,7 +86,7 @@ export function PrintLabelModal({
           <div className="flex items-center justify-end w-full sm:w-auto gap-2">
             <button
               onClick={handlePrint}
-              className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 bg-[#FFED00] hover:bg-[#FDD835] text-slate-950 font-black text-xs rounded-xl shadow-xs transition active:scale-95 cursor-pointer"
+              className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 font-black text-xs rounded-xl shadow-xs transition active:scale-95 cursor-pointer"
             >
               <RiPrinterLine className="h-4 w-4" />
               <span>Print Label</span>

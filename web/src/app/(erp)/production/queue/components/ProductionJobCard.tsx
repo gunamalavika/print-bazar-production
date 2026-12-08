@@ -19,7 +19,7 @@ import {
   RiShieldCheckLine,
   RiLoader4Line,
 } from 'react-icons/ri';
-import { KanbanCardDto, getApiHost } from '@/lib/api';
+import { KanbanCardDto, downloadFile } from '@/lib/api';
 
 interface ProductionJobCardProps {
   card: KanbanCardDto;
@@ -71,43 +71,10 @@ export function ProductionJobCard({
     const rawUrl = artItem?.fileUrl || artItem?.storageKey;
     if (!rawUrl) return;
 
-    const apiBase = getApiHost();
-    let targetPath = rawUrl;
-    if (!targetPath.startsWith('http')) {
-      if (targetPath.startsWith('/uploads')) {
-        targetPath = `${apiBase}${targetPath}`;
-      } else if (targetPath.startsWith('uploads/')) {
-        targetPath = `${apiBase}/${targetPath}`;
-      } else if (targetPath.startsWith('artwork/')) {
-        targetPath = `${apiBase}/uploads/${targetPath}`;
-      } else if (targetPath.startsWith('/')) {
-        targetPath = `${apiBase}${targetPath}`;
-      } else {
-        targetPath = `${apiBase}/uploads/artwork/${targetPath}`;
-      }
-    }
-
     const fileName =
       artItem?.originalFileName || `${card.jobNumber}_Approved_Artwork_${fallbackIndex}.pdf`;
 
-    try {
-      const response = await fetch(targetPath);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      const blob = await response.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(blobUrl);
-    } catch (err) {
-      console.warn('Direct blob download fallback to window.open:', err);
-      window.open(targetPath, '_blank');
-    }
+    await downloadFile(rawUrl, fileName, artItem?.storageKey);
   };
 
   // Direct 1-Click Single or All Artworks Download Handler
@@ -203,9 +170,19 @@ export function ProductionJobCard({
 
       {/* Product Name & Quantity Pill */}
       <div className="flex items-center justify-between gap-2 pt-0.5">
-        <span className="text-xs font-semibold text-slate-900 line-clamp-1">
-          {card.productName}
-        </span>
+        <div className="min-w-0">
+          <span className="text-xs font-semibold text-slate-900 line-clamp-1 block">
+            {card.productName}
+          </span>
+          {(card as KanbanCardDto & { jobName?: string | null }).jobName && (
+            <span className="text-[11px] font-medium text-slate-600 line-clamp-1 block">
+              Job Name:{' '}
+              <span className="font-semibold text-slate-900">
+                {(card as KanbanCardDto & { jobName?: string | null }).jobName}
+              </span>
+            </span>
+          )}
+        </div>
         <span className="text-[11px] font-mono font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded flex-shrink-0 border border-slate-200/80">
           {card.quantity.toLocaleString()} pcs
         </span>
@@ -296,7 +273,7 @@ export function ProductionJobCard({
             type="button"
             disabled={isDownloading || artworksList.length === 0}
             onClick={handleDownloadArtwork}
-            className="inline-flex items-center gap-1 bg-slate-950 hover:bg-slate-800 disabled:bg-slate-700 text-[#FFED00] font-black text-[10px] px-2.5 py-1 rounded shadow-2xs transition active:scale-95 flex-shrink-0 cursor-pointer border border-[#E3A008]/40"
+            className="inline-flex items-center gap-1 bg-slate-950 hover:bg-slate-800 disabled:bg-slate-700 text-[#F4C41C] font-black text-[10px] px-2.5 py-1 rounded shadow-2xs transition active:scale-95 flex-shrink-0 cursor-pointer border border-[#E0B212]/40"
             title={
               artworksList.length > 1
                 ? `Download all ${artworksList.length} approved print files`
@@ -367,7 +344,7 @@ export function ProductionJobCard({
       {/* Machine & Operator Badge */}
       <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
         <div className="flex items-center gap-1 min-w-0 pr-2">
-          <RiPrinterLine className="h-3.5 w-3.5 text-[#E3A008] flex-shrink-0" />
+          <RiPrinterLine className="h-3.5 w-3.5 text-[#E0B212] flex-shrink-0" />
           <span className="truncate font-medium text-slate-700">
             {card.machine?.name || 'Machine Unassigned'}
           </span>
@@ -433,7 +410,7 @@ export function ProductionJobCard({
           {(card.status === 'QUEUED' || card.status === 'ASSIGNED' || card.orderStatus === 'PRODUCTION_QUEUE') && (
             <button
               onClick={() => onAction(card, 'START_PRINTING')}
-              className="inline-flex items-center gap-1 bg-[#FFED00] hover:bg-[#FDD835] text-slate-950 font-bold text-[11px] px-2.5 py-1 rounded-md border border-[#E3A008]/50 shadow-xs transition active:scale-95"
+              className="inline-flex items-center gap-1 bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 font-bold text-[11px] px-2.5 py-1 rounded-md border border-[#E0B212]/50 shadow-xs transition active:scale-95"
             >
               <RiPlayFill className="h-3 w-3" />
               <span>Start Print</span>
@@ -479,7 +456,7 @@ export function ProductionJobCard({
           {card.orderStatus === 'READY_FOR_DISPATCH' && (
             <button
               onClick={() => onAction(card, 'DISPATCH')}
-              className="inline-flex items-center gap-1 bg-slate-900 hover:bg-slate-800 text-[#FFED00] font-bold text-[11px] px-2.5 py-1 rounded-md shadow-xs transition active:scale-95"
+              className="inline-flex items-center gap-1 bg-slate-900 hover:bg-slate-800 text-[#F4C41C] font-bold text-[11px] px-2.5 py-1 rounded-md shadow-xs transition active:scale-95"
             >
               <RiTruckLine className="h-3 w-3" />
               <span>Dispatch</span>

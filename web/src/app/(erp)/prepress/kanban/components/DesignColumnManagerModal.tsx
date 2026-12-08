@@ -69,7 +69,7 @@ export function DesignColumnManagerModal({
         {/* Header */}
         <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-slate-900 text-[#FFED00] flex items-center justify-center font-bold">
+            <div className="h-8 w-8 rounded-lg bg-slate-900 text-[#F4C41C] flex items-center justify-center font-bold">
               <RiSettings4Line className="h-4 w-4" />
             </div>
             <div>

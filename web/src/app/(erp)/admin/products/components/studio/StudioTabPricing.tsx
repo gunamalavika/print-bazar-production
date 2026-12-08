@@ -1833,7 +1833,7 @@ export function StudioTabPricing({
             <div
               className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
                 isRangeBracketMode
-                  ? 'bg-[#FFED00] text-slate-900 border border-amber-400 shadow-2xs'
+                  ? 'bg-[#F4C41C] text-slate-900 border border-[#E0B212] shadow-2xs'
                   : 'bg-slate-200 text-slate-700'
               }`}
             >
@@ -2938,7 +2938,7 @@ export function StudioTabPricing({
                 onNavigateToTab('REVIEW');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="flex items-center gap-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-4 py-2.5 rounded-lg border border-[#E3A008]/40 shadow-xs transition active:scale-95 cursor-pointer"
+              className="flex items-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-[#0F172A] font-bold text-xs px-4 py-2.5 rounded-lg border border-[#E0B212]/40 shadow-xs transition active:scale-95 cursor-pointer"
             >
               <span>Next: 6. Review & Publish</span>
               <RiArrowRightLine className="w-4 h-4" />
@@ -3214,7 +3214,7 @@ export function StudioTabPricing({
               <button
                 type="button"
                 onClick={handleAddAddonTier}
-                className="px-4 py-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-slate-950 text-xs font-black rounded-lg shadow-xs transition cursor-pointer"
+                className="px-4 py-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 text-xs font-black rounded-lg shadow-xs transition cursor-pointer"
               >
                 Add Tier
               </button>
@@ -3282,7 +3282,7 @@ export function StudioTabPricing({
               <button
                 type="button"
                 onClick={handleSaveEditAddonTier}
-                className="px-4 py-1.5 bg-[#FFED00] hover:bg-[#F2E100] text-slate-950 text-xs font-black rounded-lg shadow-xs transition cursor-pointer"
+                className="px-4 py-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-slate-950 text-xs font-black rounded-lg shadow-xs transition cursor-pointer"
               >
                 Save Changes
               </button>

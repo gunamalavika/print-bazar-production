@@ -122,7 +122,7 @@ export function FooterSettingsSection({
     <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-xs space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-slate-900 text-[#FFED00] shrink-0">
+          <div className="p-2 rounded-xl bg-slate-900 text-[#F4C41C] shrink-0">
             <PanelBottom className="h-4 w-4" />
           </div>
           <h2 className="text-sm sm:text-base font-bold text-slate-900">

@@ -63,14 +63,14 @@ export default async function HomePage() {
       {/* 4. Products by Main Backend Categories (5.5 cards in frame, horizontally scrollable) */}
       <CategoryProductSections />
 
+      {/* 4b. Watch & Buy / Loved by 75,000+ Indian brands (Vertical Video Showcase Carousel) */}
+      <WatchAndBuySection initialSettings={initialSettings} />
+
       {/* 5. Customer Reviews (Google Reviews Carousel - Auto-scroll 5s) */}
       <CustomerReviews />
 
       {/* 5b. Our Clients (Dual-Row Continuous Logo Marquee) */}
       <OurClientsSection initialSettings={initialSettings} />
-
-      {/* 5c. Watch & Buy (Vertical Video Showcase Carousel) */}
-      <WatchAndBuySection initialSettings={initialSettings} />
 
       {/* 6. Frequently Asked Questions (FAQ Section) */}
       <FAQSection />
