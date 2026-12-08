@@ -1,13 +1,19 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import { Providers } from '../components/Providers';
 
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
+const inter = localFont({
+  src: [
+    { path: './fonts/inter/inter-latin-300-normal.woff2', weight: '300', style: 'normal' },
+    { path: './fonts/inter/inter-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/inter/inter-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/inter/inter-latin-600-normal.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/inter/inter-latin-700-normal.woff2', weight: '700', style: 'normal' },
+  ],
   variable: '--font-inter',
   display: 'swap',
+  fallback: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
 });
 
 export const metadata: Metadata = {

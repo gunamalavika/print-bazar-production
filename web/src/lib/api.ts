@@ -559,13 +559,13 @@ export interface InventoryItemDto {
  * - Automatically ensures /api/v1 is appended if the base URL points only to the domain/origin
  */
 export function normalizeApiBaseUrl(rawBase?: string): string {
-  const fallback =
-    process.env.NODE_ENV === 'production'
-      ? 'https://api-production-d4ed.up.railway.app/api/v1'
-      : 'http://localhost:4000/api/v1';
-  let base = (rawBase || process.env.NEXT_PUBLIC_API_URL || fallback).trim().replace(/\/+$/, '');
-  
-  // If user configured origin without /api/v1 (e.g. https://api-production-d4ed.up.railway.app)
+  const configured = (rawBase || process.env.NEXT_PUBLIC_API_URL || '').trim();
+  if (!configured) {
+    return process.env.NODE_ENV === 'production' ? '/api/v1' : 'http://localhost:4000/api/v1';
+  }
+  let base = configured.replace(/\/+$/, '');
+
+  // If user configured origin without /api/v1 (e.g. https://43.204.107.29)
   if (!base.endsWith('/api/v1')) {
     base = `${base}/api/v1`;
   }
@@ -574,15 +574,19 @@ export function normalizeApiBaseUrl(rawBase?: string): string {
 
 /**
  * Returns the root API host origin without /api/v1 or trailing slashes.
- * Used for static asset URLs (/uploads), downloads, and WebSocket connections.
+ * Used for S3 media endpoints, downloads, and WebSocket connections.
  */
 export function getApiHost(rawUrl?: string): string {
-  const fallback =
-    process.env.NODE_ENV === 'production'
-      ? 'https://api-production-d4ed.up.railway.app'
-      : 'http://localhost:4000';
-  const url = (rawUrl || process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_SOCKET_URL || fallback).trim();
-  return url.replace(/\/+$/, '').replace(/\/api\/v1\/?$/, '');
+  const configured = (
+    rawUrl ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    process.env.NEXT_PUBLIC_SOCKET_URL ||
+    ''
+  ).trim();
+  if (!configured) {
+    return process.env.NODE_ENV === 'production' ? '' : 'http://localhost:4000';
+  }
+  return configured.replace(/\/+$/, '').replace(/\/api\/v1\/?$/, '');
 }
 
 /**
