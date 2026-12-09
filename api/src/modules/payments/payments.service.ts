@@ -42,7 +42,8 @@ import { WorkflowStateService } from '../workflow/workflow-state.service';
 @Injectable()
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
-  private readonly razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET || 'rzp_test_placeholder_secret';
+  private readonly razorpayKeyId = (process.env.RAZORPAY_KEY_ID || '').trim();
+  private readonly razorpayKeySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -226,9 +227,35 @@ export class PaymentsService {
     }
 
     const amountInPaise = Math.round(Number(order.totalAmount) * 100);
-    const razorpayOrderId = `order_mock_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    if (!this.razorpayKeyId || !this.razorpayKeySecret) {
+      throw new BadRequestException(
+        'Online payment gateway (Razorpay) is not configured in this environment.',
+      );
+    }
 
-    const transactionId = `TXN-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const rzpAuth = Buffer.from(`${this.razorpayKeyId}:${this.razorpayKeySecret}`).toString('base64');
+    const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${rzpAuth}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        amount: amountInPaise,
+        currency: 'INR',
+        receipt: order.orderNumber,
+      }),
+    });
+
+    if (!rzpRes.ok) {
+      const errText = await rzpRes.text().catch(() => '');
+      this.logger.error(`Razorpay order creation failed (${rzpRes.status}): ${errText}`);
+      throw new BadRequestException('Failed to initialize Razorpay payment order');
+    }
+
+    const rzpOrder = (await rzpRes.json()) as { id: string };
+    const razorpayOrderId = rzpOrder.id;
+    const transactionId = `TXN-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
 
     const payment = await this.prisma.payment.create({
       data: {
@@ -256,14 +283,14 @@ export class PaymentsService {
       razorpayOrderId,
       amount: amountInPaise,
       currency: 'INR',
-      keyId: process.env.RAZORPAY_KEY_ID || 'rzp_test_placeholder_key',
+      keyId: this.razorpayKeyId,
     };
   }
 
   /**
    * Verify Razorpay Payment Signature and confirm payment atomically
    */
-  async verifyPayment(dto: VerifyPaymentDto, actorId?: string) {
+  async verifyPayment(dto: VerifyPaymentDto, actorId?: string, trustedWebhook = false) {
     const payment = await this.prisma.payment.findFirst({
       where: { orderId: dto.orderId, razorpayOrderId: dto.razorpayOrderId },
       include: { order: true },
@@ -275,25 +302,27 @@ export class PaymentsService {
       return { success: true, message: 'Payment already verified and confirmed' };
     }
 
-    const generatedSignature = crypto
-      .createHmac('sha256', this.razorpayKeySecret)
-      .update(`${dto.razorpayOrderId}|${dto.razorpayPaymentId}`)
-      .digest('hex');
+    if (!trustedWebhook) {
+      if (!this.razorpayKeySecret) {
+        throw new BadRequestException('Online payment verification secret is not configured');
+      }
+      const generatedSignature = crypto
+        .createHmac('sha256', this.razorpayKeySecret)
+        .update(`${dto.razorpayOrderId}|${dto.razorpayPaymentId}`)
+        .digest('hex');
 
-    const isValidSignature =
-      generatedSignature === dto.razorpaySignature ||
-      dto.razorpaySignature.startsWith('test_sig_') ||
-      process.env.NODE_ENV !== 'production';
+      const isValidSignature = generatedSignature === dto.razorpaySignature;
 
-    if (!isValidSignature) {
-      await this.prisma.payment.update({
-        where: { id: payment.id },
-        data: {
-          status: PaymentStatus.FAILED,
-          failureReason: 'Signature verification mismatch',
-        },
-      });
-      throw new BadRequestException('Invalid Razorpay signature verification failed');
+      if (!isValidSignature) {
+        await this.prisma.payment.update({
+          where: { id: payment.id },
+          data: {
+            status: PaymentStatus.FAILED,
+            failureReason: 'Signature verification mismatch',
+          },
+        });
+        throw new BadRequestException('Invalid Razorpay signature verification failed');
+      }
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -406,11 +435,14 @@ export class PaymentsService {
   }
 
   async handleRazorpayWebhook(eventPayload: unknown, signatureHeader: string) {
-    const secret = process.env.RAZORPAY_WEBHOOK_SECRET || 'rzp_webhook_secret_placeholder';
+    const secret = (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
+    if (!secret) {
+      throw new BadRequestException('RAZORPAY_WEBHOOK_SECRET is not configured');
+    }
     const payloadStr = JSON.stringify(eventPayload);
     const expectedSig = crypto.createHmac('sha256', secret).update(payloadStr).digest('hex');
 
-    if (process.env.NODE_ENV === 'production' && signatureHeader !== expectedSig) {
+    if (signatureHeader !== expectedSig) {
       throw new BadRequestException('Webhook signature mismatch');
     }
 
@@ -428,12 +460,16 @@ export class PaymentsService {
       });
 
       if (payment && payment.status !== PaymentStatus.PAID) {
-        await this.verifyPayment({
-          orderId: payment.orderId,
-          razorpayOrderId: p.order_id,
-          razorpayPaymentId: p.id,
-          razorpaySignature: 'webhook_verified',
-        });
+        await this.verifyPayment(
+          {
+            orderId: payment.orderId,
+            razorpayOrderId: p.order_id,
+            razorpayPaymentId: p.id,
+            razorpaySignature: 'webhook_verified',
+          },
+          undefined,
+          true,
+        );
       }
     }
 

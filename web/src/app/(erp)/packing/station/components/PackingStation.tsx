@@ -22,51 +22,12 @@ import {
   RiRefreshLine,
 } from 'react-icons/ri';
 
-const DEFAULT_MATERIALS = [
-  {
-    code: 'PB-BOX-01',
-    name: 'PB-BOX-01: Micro Rigid Box (Cards up to 500 pcs)',
-    innerLengthCm: 12,
-    innerWidthCm: 10,
-    innerHeightCm: 7,
-    tareWeightKg: 0.08,
-    maxWeightKg: 2.0,
-  },
-  {
-    code: 'PB-BOX-02',
-    name: 'PB-BOX-02: Double-Wall Corrugated (Standard 5-Ply)',
-    innerLengthCm: 25,
-    innerWidthCm: 18,
-    innerHeightCm: 12,
-    tareWeightKg: 0.18,
-    maxWeightKg: 8.0,
-  },
-  {
-    code: 'PB-BOX-03',
-    name: 'PB-BOX-03: Heavy Master Shipper (A3/Brochures)',
-    innerLengthCm: 35,
-    innerWidthCm: 26,
-    innerHeightCm: 20,
-    tareWeightKg: 0.32,
-    maxWeightKg: 18.0,
-  },
-  {
-    code: 'PB-TUBE-01',
-    name: 'PB-TUBE-01: Telescopic Standee & Banner Tube',
-    innerLengthCm: 90,
-    innerWidthCm: 15,
-    innerHeightCm: 15,
-    tareWeightKg: 0.45,
-    maxWeightKg: 10.0,
-  },
-];
-
 export function PackingStation() {
   const { user } = useAuth();
 
   // Data state
   const [jobs, setJobs] = useState<PackingJobDto[]>([]);
-  const [materials, setMaterials] = useState(DEFAULT_MATERIALS);
+  const [materials, setMaterials] = useState<any[]>([]);
   const [selectedJob, setSelectedJob] = useState<PackingJobDto | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [search, setSearch] = useState('');
@@ -96,14 +57,12 @@ export function PackingStation() {
     try {
       const [queueData, matsData] = await Promise.all([
         api.getPackingQueue({ search: search || undefined }),
-        api.getPackagingMaterials().catch(() => DEFAULT_MATERIALS),
+        api.getPackagingMaterials().catch(() => []),
       ]);
 
       const queueList = queueData || [];
       setJobs(queueList);
-      if (matsData && matsData.length > 0) {
-        setMaterials(matsData);
-      }
+      setMaterials(Array.isArray(matsData) ? matsData : []);
 
       // If selected job is not in queue anymore, select first
       if (queueList.length > 0) {
@@ -119,6 +78,11 @@ export function PackingStation() {
       }
     } catch (err: any) {
       console.error('Error fetching packing queue:', err);
+      setJobs([]);
+      setBanner({
+        type: 'error',
+        message: err?.message || 'Failed to load packing queue from API.',
+      });
     } finally {
       setIsLoading(false);
     }
@@ -195,7 +159,7 @@ export function PackingStation() {
     if (cartons.length === 0) {
       const def = isStorePickup
         ? { code: 'STORE-PARCEL', innerLengthCm: 25, innerWidthCm: 18, innerHeightCm: 10, tareWeightKg: 0 }
-        : materials[1] || materials[0] || DEFAULT_MATERIALS[0];
+        : materials[1] || materials[0] || { code: 'STANDARD-CARTON', innerLengthCm: 25, innerWidthCm: 18, innerHeightCm: 12, tareWeightKg: 0.18 };
       const item = selectedJob.items?.[0];
       const qty = item?.quantity || 100;
       const calculatedWeight = isStorePickup ? 0 : Math.max(0.5, parseFloat(((qty * 2.8) / 1000 + def.tareWeightKg).toFixed(2)));
@@ -227,7 +191,7 @@ export function PackingStation() {
     const isStorePickup = selectedJob.deliveryMethod === 'STORE_PICKUP';
     const def = isStorePickup
       ? { code: 'STORE-PARCEL', innerLengthCm: 25, innerWidthCm: 18, innerHeightCm: 10, tareWeightKg: 0 }
-      : materials[1] || materials[0] || DEFAULT_MATERIALS[0];
+      : materials[1] || materials[0] || { code: 'STANDARD-CARTON', innerLengthCm: 25, innerWidthCm: 18, innerHeightCm: 12, tareWeightKg: 0.18 };
     const activeCartons = cartons.length > 0 ? cartons : [
       {
         id: `carton-${Date.now()}-1`,

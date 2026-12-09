@@ -942,6 +942,85 @@ export const api = {
       `/orders?${params.toString()}`,
     );
   },
+  getCustomers: (query?: { search?: string; segment?: string }) => {
+    const params = new URLSearchParams();
+    if (query?.search) params.append('search', query.search);
+    if (query?.segment && query.segment !== 'ALL') params.append('segment', query.segment);
+    const qs = params.toString();
+    return fetchApi<{
+      data: Array<{
+        id: string;
+        name: string;
+        fullName: string;
+        company: string;
+        companyName: string | null;
+        email: string;
+        phone: string;
+        gstin: string | null;
+        city: string | null;
+        segment: string;
+        totalOrders: number;
+        activeOrders: number;
+        totalBilling: number;
+        totalPaid: number;
+        pendingBalance: number;
+        lastOrderAt: string | null;
+        lastOrderNumber: string | null;
+        createdAt: string;
+      }>;
+      metrics: {
+        totalCustomers: number;
+        corporateCustomers: number;
+        totalBilling: number;
+        totalPaid: number;
+        totalReceivable: number;
+        collectionRatePercent: number | null;
+      };
+    }>(`/orders/customers${qs ? `?${qs}` : ''}`);
+  },
+  getPricingCatalogRates: () =>
+    fetchApi<{
+      products: Array<{
+        id: string;
+        name: string;
+        slug: string;
+        sku: string;
+        status: string;
+        pricingModel: string;
+        basePrice: number;
+        minQuantity: number;
+        maxQuantity: number;
+        productionDays: number;
+        artworkPrice: number;
+        designServicePrice: number;
+        optionGroups: Array<{
+          id: string;
+          name: string;
+          code: string;
+          options: Array<{
+            id: string;
+            label: string;
+            value: string;
+            priceModifier: number;
+            priceModifierType: string;
+          }>;
+        }>;
+        pricingMatrices: Array<{
+          id: string;
+          minQty: number;
+          maxQty: number | null;
+          unitPrice: number;
+        }>;
+      }>;
+      machines: Array<{
+        id: string;
+        name: string;
+        code: string;
+        type: string;
+        hourlyCapacity: number;
+        isActive: boolean;
+      }>;
+    }>('/pricing/catalog-rates'),
   getOrderById: (id: string) => fetchApi<any>(`/orders/${id}`),
   cancelOrder: (id: string, reason?: string) =>
     fetchApi<any>(`/orders/${id}/cancel`, {
@@ -1562,6 +1641,36 @@ export const api = {
   // Operations Coordinator (OE) Module
   getOperationsDashboard: () =>
     fetchApi<any>('/operations/dashboard'),
+  getExecutiveTelemetry: (days = 7) =>
+    fetchApi<{
+      periodDays: number;
+      totalRevenue: number;
+      priorRevenue: number;
+      orderCount: number;
+      priorOrderCount: number;
+      revenueGrowthPercent: number | null;
+      machines: Array<{
+        id: string;
+        name: string;
+        code: string;
+        type: string;
+        hourlyCapacity: number;
+        activeJobs: number;
+        runningJobs: number;
+        loadPercent: number;
+        status: 'RUNNING' | 'QUEUED' | 'IDLE';
+      }>;
+      benchmarks: {
+        preflightPassRate: number | null;
+        preflightTotal: number;
+        dispatchSlaCompliance: number | null;
+        slaOrderTotal: number;
+        avgTurnaroundHours: number | null;
+        dispatchedTotal: number;
+        finalQcPassRate: number | null;
+        finalQcTotal: number;
+      };
+    }>(`/operations/executive-telemetry?days=${days}`),
   getOperationsOrders: (query?: {
     search?: string;
     statusGroup?: string;

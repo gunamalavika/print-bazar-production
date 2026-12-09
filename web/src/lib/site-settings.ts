@@ -165,9 +165,9 @@ export const COLOR_SWATCH_PRESETS = [
 export const SITE_SETTINGS_STORAGE_KEY = 'pb2_site_settings';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  heroImageUrl: '/uploads/products/Modern_Warehouse_Storage_Aisles_1793731996649.webp',
-  heroMobileImageUrl: '/uploads/products/Modern_Pharmaceutical_Wellness_Display_1793995492360.png',
-  heroAltText: 'Modern Warehouse Storage Aisles',
+  heroImageUrl: '/images/home/hero-products.jpg',
+  heroMobileImageUrl: '/images/home/hero-products.jpg',
+  heroAltText: 'Print Bazzar Commercial Products',
   heroBadgeText: 'QUALITY GUARANTEED',
   heroTitle: 'Custom Printing Made',
   heroHighlightText: 'Simple & Fast',
@@ -194,20 +194,12 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   heroSlaSubtitle: 'Fast Production',
   heroImages: [
     {
-      id: 'hero-1793731996663',
-      imageUrl: '/uploads/products/Modern_Warehouse_Storage_Aisles_1793731996649.webp',
-      altText: 'Modern Warehouse Storage Aisles',
+      id: 'hero-default-1',
+      imageUrl: '/images/home/hero-products.jpg',
+      altText: 'Print Bazzar Commercial Products',
       badgeText: 'CALIBRATED TO ISO 12647',
       isActive: true,
-      mobileImageUrl: '/uploads/products/Modern_Pharmaceutical_Wellness_Display_1793995492360.png',
-    },
-    {
-      id: 'hero-1793730423718',
-      imageUrl: '/uploads/products/Corporate_Foundation__Vision_in_Action_1793730423640.png',
-      altText: 'Print Bazzar Commercial Products',
-      badgeText: '',
-      isActive: true,
-      mobileImageUrl: '/uploads/products/Clinical_Dermatology_Skincare_Collection_1793995495541.png',
+      mobileImageUrl: '/images/home/hero-products.jpg',
     },
   ],
   marqueeItems: [

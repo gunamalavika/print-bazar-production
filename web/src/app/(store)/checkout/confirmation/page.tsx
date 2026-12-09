@@ -19,7 +19,7 @@ import { api } from '@/lib/api';
 
 function ConfirmationContent() {
   const searchParams = useSearchParams();
-  const orderNumber = searchParams.get('orderNumber') || 'PB-2026-0001';
+  const orderNumber = searchParams.get('orderNumber') || '';
   const paymentMode = searchParams.get('paymentMode') || 'FULL';
   const rawPaid = searchParams.get('paid');
   const rawBalance = searchParams.get('balance');
@@ -37,10 +37,10 @@ function ConfirmationContent() {
           setLiveOrder(data);
         }
       } catch {
-        // Fallback to URL params
+        // Keep query-param display if unauthenticated guest order lookup restricts access
       }
     }
-    if (orderNumber && orderNumber !== 'PB-2026-0001') {
+    if (orderNumber) {
       loadOrder();
     }
     return () => {

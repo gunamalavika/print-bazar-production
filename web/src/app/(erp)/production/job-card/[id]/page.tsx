@@ -791,7 +791,7 @@ export default function ShopFloorJobCardPage({
 
               <div className="flex flex-wrap items-center gap-y-1 gap-x-4 text-xs font-mono text-slate-600 mt-1">
                 <span>
-                  Order ID: <strong className="text-black font-bold">#{order?.orderNumber || 'PB-2026-0001'}</strong>
+                  Order ID: <strong className="text-black font-bold">#{order?.orderNumber || '—'}</strong>
                 </span>
                 <span>•</span>
                 <span>

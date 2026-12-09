@@ -59,92 +59,6 @@ interface StaffAssignee {
   avatarUrl?: string;
 }
 
-// ─── DEFAULT ROSTERS FOR DRAWER ──────────────────────────────────────────────
-
-const DEFAULT_DESIGNERS: StaffAssignee[] = [
-  {
-    id: '8f1d34a6-9509-441f-9b02-dab9611999a9',
-    fullName: 'Rahul Verma',
-    email: 'prepress@printbazzar.com',
-    role: 'DESIGNER_PREPRESS',
-    status: 'AVAILABLE',
-    activeJobs: 2,
-    skills: ['Branding', 'Print Design'],
-    recommended: true,
-  },
-  {
-    id: 'e04f9529-0bcb-4513-8cfb-1fe85073e8ef',
-    fullName: 'Anjali Mehta',
-    email: 'anjali.m@printbazzar.com',
-    role: 'DESIGNER_PREPRESS',
-    status: 'AVAILABLE',
-    activeJobs: 3,
-    skills: ['Branding', 'Packaging'],
-  },
-  {
-    id: '0818f838-7bdd-43a6-b9cd-a960fc07fffa',
-    fullName: 'Rahul Sharma',
-    email: 'rahul.s@printbazzar.com',
-    role: 'DESIGNER_PREPRESS',
-    status: 'AVAILABLE',
-    activeJobs: 2,
-    skills: ['Digital', 'Illustrations'],
-  },
-  {
-    id: 'fc170867-44b6-412b-a5fa-e526bb67f080',
-    fullName: 'Priya Nair',
-    email: 'priya.n@printbazzar.com',
-    role: 'DESIGNER_PREPRESS',
-    status: 'AVAILABLE',
-    activeJobs: 1,
-    skills: ['Visual Design', 'Proofing'],
-  },
-];
-
-const DEFAULT_PRODUCTION_HEADS: StaffAssignee[] = [
-  {
-    id: 'f87b8d1e-8419-48f8-b384-934d402280d9',
-    fullName: 'Rajesh Sharma',
-    email: 'prodhead@printbazzar.com',
-    role: 'PRODUCTION_HEAD',
-    status: 'AVAILABLE',
-    activeJobs: 3,
-    skills: ['Plant Operations', 'Machine Allocation', 'Press Scheduling'],
-    recommended: true,
-  },
-];
-
-const DEFAULT_OPERATORS: StaffAssignee[] = [
-  {
-    id: 'b53ac7e3-08b2-4704-9049-4d646b27367f',
-    fullName: 'Manoj Kumar',
-    email: 'operator@printbazzar.com',
-    role: 'PRODUCTION_OPERATOR',
-    status: 'AVAILABLE',
-    activeJobs: 2,
-    skills: ['Sheetfed Offset', 'Brochures', 'Book Printing'],
-    recommended: true,
-  },
-  {
-    id: '61960d33-059a-42c6-9383-a029ec80d141',
-    fullName: 'Arun Kumar',
-    email: 'arun.print@printbazzar.com',
-    role: 'PRODUCTION_OPERATOR',
-    status: 'AVAILABLE',
-    activeJobs: 2,
-    skills: ['Digital Press', 'Business Cards', 'Commercial Print'],
-  },
-  {
-    id: '8f1dd996-65ca-41a6-a629-6d3270a6ffd5',
-    fullName: 'Vijay Verma',
-    email: 'vijay.v@printbazzar.com',
-    role: 'PRODUCTION_OPERATOR',
-    status: 'AVAILABLE',
-    activeJobs: 3,
-    skills: ['Packaging Line', 'Rigid Boxes', 'Die-Cutter'],
-  },
-];
-
 // ─── MAIN COMPONENT ──────────────────────────────────────────────────────────
 
 export default function OrderAssignmentCenterPage() {
@@ -235,9 +149,9 @@ export default function OrderAssignmentCenterPage() {
 
   // Live order list state
   const [orders, setOrders] = useState<any[]>([]);
-  const [designers, setDesigners] = useState<StaffAssignee[]>(DEFAULT_DESIGNERS);
-  const [operators, setOperators] = useState<StaffAssignee[]>(DEFAULT_OPERATORS);
-  const [productionHeads, setProductionHeads] = useState<StaffAssignee[]>(DEFAULT_PRODUCTION_HEADS);
+  const [designers, setDesigners] = useState<StaffAssignee[]>([]);
+  const [operators, setOperators] = useState<StaffAssignee[]>([]);
+  const [productionHeads, setProductionHeads] = useState<StaffAssignee[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
   // Date formatted card
@@ -497,8 +411,8 @@ export default function OrderAssignmentCenterPage() {
         setOrders([]);
       }
 
-      // Update rosters if returned (strictly filtered by their respective role)
-      if (Array.isArray(resDesigners) && resDesigners.length > 0) {
+      // Update rosters directly from backend API (strictly filtered by their respective role)
+      if (Array.isArray(resDesigners)) {
         const onlyDesigners = resDesigners.filter(
           (d: any) => !d.role || d.role === 'DESIGNER_PREPRESS'
         );
@@ -507,15 +421,15 @@ export default function OrderAssignmentCenterPage() {
           fullName: d.fullName,
           email: d.email,
           role: 'DESIGNER_PREPRESS',
-          status: d.activeAssignments > 6 ? 'BUSY' : 'AVAILABLE',
-          activeJobs: d.activeAssignments ?? 2,
-          skills: idx === 0 ? ['Branding', 'Print Design'] : ['Branding', 'Packaging'],
+          status: (d.activeAssignments || 0) > 6 ? 'BUSY' : 'AVAILABLE',
+          activeJobs: d.activeAssignments ?? 0,
+          skills: d.skills || ['Prepress & Design'],
           recommended: idx === 0,
         }));
-        if (dMapped.length > 0) setDesigners(dMapped);
+        setDesigners(dMapped);
       }
 
-      if (Array.isArray(resOperators) && resOperators.length > 0) {
+      if (Array.isArray(resOperators)) {
         const onlyOperators = resOperators.filter(
           (o: any) => !o.role || o.role === 'PRODUCTION_OPERATOR'
         );
@@ -525,25 +439,25 @@ export default function OrderAssignmentCenterPage() {
           email: o.email,
           role: 'PRODUCTION_OPERATOR',
           status: (o.activeJobCards || o.activeAssignments || 0) > 6 ? 'BUSY' : 'AVAILABLE',
-          activeJobs: o.activeJobCards || o.activeAssignments || 1,
-          skills: idx === 0 ? ['Digital Press', 'Business Cards', 'Commercial Print'] : ['Offset Press', 'Brochures'],
+          activeJobs: o.activeJobCards || o.activeAssignments || 0,
+          skills: o.skills || ['Production Press'],
           recommended: idx === 0,
         }));
-        if (oMapped.length > 0) setOperators(oMapped);
+        setOperators(oMapped);
       }
 
-      if (Array.isArray(resProdHeads) && resProdHeads.length > 0) {
+      if (Array.isArray(resProdHeads)) {
         const phMapped: StaffAssignee[] = resProdHeads.map((ph: any, idx: number) => ({
           id: ph.id,
           fullName: ph.fullName,
           email: ph.email,
           role: 'PRODUCTION_HEAD',
           status: (ph.activeAssignments || 0) > 6 ? 'BUSY' : 'AVAILABLE',
-          activeJobs: ph.activeAssignments || 1,
-          skills: ['Plant Operations', 'Machine Allocation', 'Press Scheduling'],
+          activeJobs: ph.activeAssignments || 0,
+          skills: ['Plant Operations', 'Machine Allocation'],
           recommended: idx === 0,
         }));
-        if (phMapped.length > 0) setProductionHeads(phMapped);
+        setProductionHeads(phMapped);
       }
     } catch (err) {
       console.error('Failed to sync OE Assignment Center data:', err);

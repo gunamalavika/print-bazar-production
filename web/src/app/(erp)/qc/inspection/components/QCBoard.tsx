@@ -129,8 +129,8 @@ export function QCBoard() {
   const loadQueues = useCallback(async (isSilent = false) => {
     if (!isSilent) setIsRefreshing(true);
     try {
-      const finalData = await api.getFinalQCQueue(search || undefined).catch(() => []);
-      setFinalQueue(finalData || []);
+      const finalData = await api.getFinalQCQueue(search || undefined);
+      setFinalQueue(Array.isArray(finalData) ? finalData : []);
       setErrorBanner(null);
     } catch (err: any) {
       setErrorBanner(err?.message || 'Failed to load live Final QC queue.');

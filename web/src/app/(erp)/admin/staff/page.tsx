@@ -90,138 +90,19 @@ const AVAILABLE_SHIFTS = [
 ];
 
 const COMMON_STATIONS = [
-  'HP Indigo 12000 Station',
-  'Heidelberg Speedmaster XL 75',
-  'Esko & PitStop Workstation 01',
-  'Polar High-Speed Cutter 115',
-  'Physical Inspection Lightbox D50',
-  'Digital Scale Weigh Station 02',
-  'Thermal Laminator Station 01',
-  'Courier Bay & Store Counter',
+  'Production Press Station',
+  'Prepress & Design Workstation',
+  'Quality Inspection Station',
+  'Packing & Weigh Station',
+  'Dispatch & Logistics Bay',
   'Operations Command Center',
   'Central Production Office',
 ];
 
-const INITIAL_STAFF_ROSTER: StaffMember[] = [
-  {
-    id: 'EMP-01',
-    name: 'Vikramaditya Rao',
-    username: 'vikramaditya.rao',
-    email: 'operations@printbazzar.com',
-    password: 'Admin@12345',
-    phone: '+919811223344',
-    roles: ['ADMIN_MANAGER', 'OPERATIONAL_MANAGER'],
-    department: 'OPERATIONS',
-    shift: 'General (09:00 - 18:00)',
-    station: 'Central Production Office',
-    status: 'ACTIVE_ON_FLOOR',
-    loginEnabled: true,
-  },
-  {
-    id: 'EMP-PRODHEAD',
-    name: 'Rajesh Sharma',
-    username: 'rajesh.sharma',
-    email: 'prodhead@printbazzar.com',
-    password: 'Admin@12345',
-    phone: '+919811223355',
-    roles: ['PRODUCTION_HEAD'],
-    department: 'PRESS_OPERATIONS',
-    shift: 'General (09:00 - 18:00)',
-    station: 'Central Production Office',
-    status: 'ACTIVE_ON_FLOOR',
-    loginEnabled: true,
-  },
-  {
-    id: 'EMP-02',
-    name: 'Rajesh Kumar',
-    username: 'rajesh.kumar',
-    email: 'operator@printbazzar.com',
-    password: 'Admin@12345',
-    phone: '+919822334455',
-    roles: ['PRODUCTION_OPERATOR', 'FINAL_QC_INSPECTOR'],
-    department: 'PRESS_OPERATIONS',
-    shift: 'Shift A (06:00 - 14:00)',
-    station: 'HP Indigo 12000 Station',
-    status: 'ACTIVE_ON_FLOOR',
-    loginEnabled: true,
-  },
-  {
-    id: 'EMP-03',
-    name: 'Sneha Patil',
-    username: 'sneha.patil',
-    email: 'prepress@printbazzar.com',
-    password: 'Admin@12345',
-    phone: '+919833445566',
-    roles: ['DESIGNER_PREPRESS'],
-    department: 'PREPRESS',
-    shift: 'General (09:00 - 18:00)',
-    station: 'Esko & PitStop Workstation 01',
-    status: 'ACTIVE_ON_FLOOR',
-    loginEnabled: true,
-  },
-  {
-    id: 'EMP-04',
-    name: 'Mahesh Shinde',
-    username: 'mahesh.shinde',
-    email: 'admin@printbazzar.com',
-    password: 'Admin@12345',
-    phone: '+919844556677',
-    roles: ['ADMIN_MANAGER'],
-    department: 'MANAGEMENT',
-    shift: 'General (09:00 - 18:00)',
-    station: 'Operations Command Center',
-    status: 'ACTIVE_ON_FLOOR',
-    loginEnabled: true,
-  },
-  {
-    id: 'EMP-05',
-    name: 'Anita Desai',
-    username: 'anita.desai',
-    email: 'finalqc@printbazzar.com',
-    password: 'Admin@12345',
-    phone: '+919855667788',
-    roles: ['FINAL_QC_INSPECTOR'],
-    department: 'QUALITY_ASSURANCE',
-    shift: 'Shift A (06:00 - 14:00)',
-    station: 'Physical Inspection Lightbox D50',
-    status: 'ACTIVE_ON_FLOOR',
-    loginEnabled: true,
-  },
-  {
-    id: 'EMP-06',
-    name: 'Sunil Varma',
-    username: 'sunil.varma',
-    email: 'packing@printbazzar.com',
-    password: 'Admin@12345',
-    phone: '+919866778899',
-    roles: ['PACKING_OPERATOR', 'DISPATCH_LOGISTICS'],
-    department: 'PACKAGING',
-    shift: 'Shift A (06:00 - 14:00)',
-    station: 'Digital Scale Weigh Station 02',
-    status: 'ACTIVE_ON_FLOOR',
-    loginEnabled: true,
-  },
-  {
-    id: 'EMP-07',
-    name: 'Karan Mehra',
-    username: 'karan.mehra',
-    email: 'dispatch@printbazzar.com',
-    password: 'Admin@12345',
-    phone: '+919877889900',
-    roles: ['DISPATCH_LOGISTICS'],
-    department: 'LOGISTICS',
-    shift: 'Shift A (06:00 - 14:00)',
-    station: 'Courier Bay & Store Counter',
-    status: 'ACTIVE_ON_FLOOR',
-    loginEnabled: true,
-  },
-];
-
-const STORAGE_KEY = 'printbazzar_staff_roster_v3';
-
 export default function StaffAdminPage() {
-  const [staffList, setStaffList] = useState<StaffMember[]>(INITIAL_STAFF_ROSTER);
+  const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Filter & Search states
   const [searchQuery, setSearchQuery] = useState('');
@@ -262,115 +143,71 @@ export default function StaffAdminPage() {
     name: '',
     username: '',
     email: '',
-    password: 'Admin@12345',
+    password: '',
     phone: '',
     roles: ['PRODUCTION_OPERATOR'],
     department: 'PRESS_OPERATIONS',
     shift: 'Shift A (06:00 - 14:00)',
-    station: 'HP Indigo 12000 Station',
+    station: 'Production Press Station',
     status: 'ACTIVE_ON_FLOOR',
     loginEnabled: true,
   });
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Load from database and synchronize with local workstations
+  // Load directly from PostgreSQL API
   const loadStaff = useCallback(async () => {
+    setLoadError(null);
     try {
       const backendStaff = await api.getStaffList();
-      if (Array.isArray(backendStaff) && backendStaff.length > 0) {
-        let localPrefs: Record<string, any> = {};
-        try {
-          const saved = localStorage.getItem(STORAGE_KEY);
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            if (Array.isArray(parsed)) {
-              parsed.forEach((p: any) => {
-                if (p.email) localPrefs[p.email.toLowerCase()] = p;
-                if (p.id) localPrefs[p.id] = p;
-              });
-            }
-          }
-        } catch {}
-
+      if (Array.isArray(backendStaff)) {
         const nonCustomerStaff = backendStaff.filter(
           (u: any) => !isCustomerRole(u.role) && !isCustomerRole(u.roles) && u.isActive !== false
         );
 
         const normalized: StaffMember[] = nonCustomerStaff.map((u: any, idx: number) => {
-          const pref = localPrefs[u.email?.toLowerCase()] || localPrefs[u.id] || {};
           const cleanName = u.fullName || u.name || 'Staff Member';
           const username = u.username || u.email?.split('@')[0] || cleanName.toLowerCase().replace(/[^a-z0-9]/g, '.');
-
           const backendRoles = Array.isArray(u.roles) ? u.roles.filter((r: any) => !isCustomerRole(r)) : [];
-          const prefRoles = Array.isArray(pref.roles) ? pref.roles.filter((r: any) => !isCustomerRole(r)) : [];
-
-          // Multi-role resolution: preserve multiple roles from backend or preferences
-          let assignedRoles: string[] = ['PRODUCTION_OPERATOR'];
-          if (backendRoles.length > 0) {
-            assignedRoles = backendRoles;
-          } else if (prefRoles.length > 0) {
-            assignedRoles = prefRoles;
-          } else if (u.role && !isCustomerRole(u.role)) {
-            assignedRoles = [u.role];
-          }
+          const assignedRoles =
+            backendRoles.length > 0
+              ? backendRoles
+              : u.role && !isCustomerRole(u.role)
+              ? [u.role]
+              : ['PRODUCTION_OPERATOR'];
 
           return {
             id: u.id || `EMP-${(idx + 1).toString().padStart(2, '0')}`,
             name: cleanName,
             username,
             email: u.email,
-            phone: u.phone || pref.phone || '',
-            password: pref.password || u.password || 'Admin@12345',
+            phone: u.phone || '',
+            password: u.password || '',
             roles: assignedRoles,
-            department: u.department || pref.department || 'PRESS_OPERATIONS',
-            shift: u.shift || pref.shift || 'General (09:00 - 18:00)',
-            station: u.station || pref.station || (assignedRoles.includes('PRODUCTION_OPERATOR') ? 'HP Indigo 12000 Station' : 'Operations Command Center'),
+            department: u.department || 'PRESS_OPERATIONS',
+            shift: u.shift || 'General (09:00 - 18:00)',
+            station: u.station || (assignedRoles.includes('PRODUCTION_OPERATOR') ? 'Production Press Station' : 'Operations Command Center'),
             status: u.isActive !== false ? 'ACTIVE_ON_FLOOR' : 'OFF_SHIFT',
             loginEnabled: u.isActive !== false,
           };
         });
 
         setStaffList(normalized);
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
-        } catch {}
-        return;
+      } else {
+        setStaffList([]);
       }
-    } catch (err) {
-      console.warn('Could not fetch staff from server, falling back to local roster:', err);
+    } catch (err: any) {
+      setStaffList([]);
+      setLoadError(err?.message || 'Failed to load staff roster from PostgreSQL API.');
     }
-
-    // Fallback to localStorage or INITIAL_STAFF_ROSTER
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const staffOnly = parsed.filter(
-            (s: any) => !isCustomerRole(s.role) && !isCustomerRole(s.roles)
-          );
-          setStaffList(staffOnly);
-          return;
-        }
-      }
-    } catch {}
-
-    setStaffList(INITIAL_STAFF_ROSTER);
   }, []);
 
   useEffect(() => {
     loadStaff().finally(() => setIsLoaded(true));
   }, [loadStaff]);
 
-  // Save changes to local storage
   const saveRoster = (newList: StaffMember[]) => {
     setStaffList(newList);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newList));
-    } catch {
-      // Ignore write errors
-    }
   };
 
   // Generate next ID
@@ -406,12 +243,12 @@ export default function StaffAdminPage() {
       name: '',
       username: '',
       email: '',
-      password: 'Admin@12345',
+      password: '',
       phone: '',
       roles: ['PRODUCTION_OPERATOR'],
       department: 'PRESS_OPERATIONS',
       shift: 'Shift A (06:00 - 14:00)',
-      station: 'HP Indigo 12000 Station',
+      station: 'Production Press Station',
       status: 'ACTIVE_ON_FLOOR',
       loginEnabled: true,
     });
@@ -449,7 +286,7 @@ export default function StaffAdminPage() {
       name: staff.name,
       username: staff.username || cleanName,
       email: staff.email || `${cleanName}@printbazzar.com`,
-      password: staff.password || 'Admin@12345',
+      password: staff.password || '',
       phone: staff.phone || '',
       roles: [...memberRoles],
       department: staff.department,
@@ -541,7 +378,7 @@ export default function StaffAdminPage() {
         const created = await api.createStaffUser({
           fullName: formData.name.trim(),
           email,
-          password: formData.password || 'Admin@12345',
+          password: formData.password || undefined,
           phone: formData.phone.trim() || undefined,
           role: assignedRoles[0],
           roles: assignedRoles,
@@ -554,7 +391,7 @@ export default function StaffAdminPage() {
           name: formData.name.trim(),
           username: cleanUsername,
           email,
-          password: formData.password || 'Admin@12345',
+          password: created.password || formData.password || '',
           phone: formData.phone.trim(),
           roles: assignedRoles,
           department: formData.department,
@@ -598,11 +435,9 @@ export default function StaffAdminPage() {
     setStaffToDelete(null);
   };
 
-  // Reset to initial roster
+  // Refresh roster from PostgreSQL API
   const handleResetToDefault = () => {
-    if (confirm('Reset shift roster back to default plant seed operators?')) {
-      saveRoster(INITIAL_STAFF_ROSTER);
-    }
+    loadStaff();
   };
 
   // Copy to clipboard helper
@@ -688,7 +523,7 @@ export default function StaffAdminPage() {
           </Link>
           <button
             onClick={handleResetToDefault}
-            title="Reset to default seed roster"
+            title="Refresh staff roster from database"
             className="p-2 border border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-700 rounded-lg transition shrink-0 cursor-pointer"
           >
             <RefreshCw className="h-4 w-4" />
@@ -702,6 +537,15 @@ export default function StaffAdminPage() {
           </button>
         </div>
       </div>
+
+      {loadError && (
+        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-800 flex items-center justify-between gap-2">
+          <span>{loadError}</span>
+          <button type="button" onClick={loadStaff} className="underline font-bold cursor-pointer">
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* 2. Key Metrics Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
@@ -1105,7 +949,7 @@ export default function StaffAdminPage() {
                   list="stations-datalist-modal"
                   value={formData.station}
                   onChange={(e) => setFormData({ ...formData, station: e.target.value })}
-                  placeholder="e.g. HP Indigo 12000 Station"
+                  placeholder="e.g. Production Press Station"
                   className="w-full text-xs sm:text-[13px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white transition"
                 />
                 <datalist id="stations-datalist-modal">
@@ -1115,7 +959,7 @@ export default function StaffAdminPage() {
                 </datalist>
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   <span className="text-[11px] text-slate-400 mr-1 self-center">Quick pick:</span>
-                  {['HP Indigo 12000', 'Polar Cutter', 'Lightbox D50', 'Weigh Station 02'].map((q) => (
+                  {['Production Press', 'Prepress', 'Inspection', 'Weigh Station'].map((q) => (
                     <button
                       type="button"
                       key={q}
@@ -1242,10 +1086,10 @@ export default function StaffAdminPage() {
                     <div className="relative">
                       <input
                         type={showFormPassword ? 'text' : 'password'}
-                        required
+                        required={!editingStaffId}
                         value={formData.password}
                         onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                        placeholder="Admin@12345"
+                        placeholder={editingStaffId ? 'Leave blank to keep existing password' : 'Set login password'}
                         className="w-full pl-3 pr-8 py-1.5 text-xs bg-white border border-slate-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-amber-400"
                       />
                       <button
@@ -1286,7 +1130,7 @@ export default function StaffAdminPage() {
                     />
                     <span className="font-medium text-[11.5px]">Enable login & auto workstation routing</span>
                   </label>
-                  <span className="text-[10px] text-slate-400 font-mono">Default: Admin@12345</span>
+                  <span className="text-[10px] text-slate-400 font-mono">Generate or enter strong password</span>
                 </div>
               </div>
 
@@ -1432,11 +1276,11 @@ export default function StaffAdminPage() {
                 </div>
                 <div className="flex items-center justify-between bg-white border border-slate-200 rounded-lg p-2 font-mono text-xs text-slate-900 gap-2 min-w-0">
                   <span className="font-semibold select-all truncate">
-                    {showCredPassword ? credentialsStaff.password || 'Admin@12345' : '••••••••••••'}
+                    {showCredPassword ? credentialsStaff.password || 'Stored encrypted on server' : '••••••••••••'}
                   </span>
                   <button
                     onClick={() =>
-                      handleCopyText(credentialsStaff.password || 'Admin@12345', 'pass')
+                      handleCopyText(credentialsStaff.password || '', 'pass')
                     }
                     className="p-1 text-slate-400 hover:text-slate-800 transition shrink-0 cursor-pointer"
                     title="Copy Password"
@@ -1462,7 +1306,8 @@ export default function StaffAdminPage() {
               <button
                 type="button"
                 onClick={() => {
-                  const payload = `PRINT BAZZAR 2.0 - EMPLOYEE CREDENTIALS\nName: ${credentialsStaff.name} (${credentialsStaff.id})\nLogin Email: ${credentialsStaff.email}\nPassword: ${credentialsStaff.password || 'Admin@12345'}\nWorkstation: ${credentialsStaff.station}\nLogin Portal: http://localhost:3000/login`;
+                  const loginUrl = typeof window !== 'undefined' ? `${window.location.origin}/login` : '/login';
+                  const payload = `PRINT BAZZAR 2.0 - EMPLOYEE CREDENTIALS\nName: ${credentialsStaff.name} (${credentialsStaff.id})\nLogin Email: ${credentialsStaff.email}\nPassword: ${credentialsStaff.password || '[Encrypted on server]'}\nWorkstation: ${credentialsStaff.station}\nLogin Portal: ${loginUrl}`;
                   handleCopyText(payload, 'all');
                 }}
                 className="w-full sm:w-1/2 py-2 text-xs font-semibold border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg transition flex items-center justify-center gap-1.5"

@@ -54,22 +54,41 @@ export default function AdminDashboardPage() {
   });
 
   const [rawOrders, setRawOrders] = useState<any[]>([]);
+  const [telemetry, setTelemetry] = useState<any | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [timeRange, setTimeRange] = useState<TimeRangeFilter>('7D');
   const [metricView, setMetricView] = useState<MetricViewFilter>('REVENUE');
   const [hoveredPointIndex, setHoveredPointIndex] = useState<number | null>(null);
 
+  const periodDays = timeRange === '30D' ? 30 : timeRange === 'TODAY' ? 1 : 7;
+
   const fetchDashboardData = useCallback(async () => {
     setIsLoading(true);
+    setErrorMsg(null);
     try {
-      const [oeMetrics, boardData, ordersData] = await Promise.allSettled([
+      const [oeMetrics, boardData, ordersData, execTelemetry] = await Promise.allSettled([
         api.getOperationsDashboard(),
         api.getProductionBoard(),
         api.getOrders({ limit: 100 }),
+        api.getExecutiveTelemetry(periodDays),
       ]);
+
+      const allRejected =
+        oeMetrics.status === 'rejected' &&
+        boardData.status === 'rejected' &&
+        ordersData.status === 'rejected' &&
+        execTelemetry.status === 'rejected';
+
+      if (allRejected) {
+        const reason = (ordersData as PromiseRejectedResult).reason;
+        setErrorMsg(reason?.message || 'Unable to connect to production API.');
+      }
 
       const oe = oeMetrics.status === 'fulfilled' ? oeMetrics.value : null;
       const board = boardData.status === 'fulfilled' ? boardData.value : null;
       const ordersRes = ordersData.status === 'fulfilled' ? ordersData.value : null;
+      const exec = execTelemetry.status === 'fulfilled' ? execTelemetry.value : null;
+      setTelemetry(exec);
 
       const ordersList = Array.isArray(ordersRes?.data) ? ordersRes.data : [];
       setRawOrders(ordersList);
@@ -107,12 +126,13 @@ export default function AdminDashboardPage() {
         qcRejectionsCount,
         readyToDispatchCount,
       });
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to load dynamic admin dashboard data:', err);
+      setErrorMsg(err?.message || 'Failed to load executive telemetry.');
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [periodDays]);
 
   useEffect(() => {
     fetchDashboardData();
@@ -125,45 +145,58 @@ export default function AdminDashboardPage() {
     }
   }, [lastEvent, fetchDashboardData]);
 
-  // Dynamic Trend Dataset for Chart 1
+  // Dynamic Trend Dataset for Chart 1 (Pure PostgreSQL order records; 0 when DB empty)
   const chartPoints = useMemo(() => {
     const daysCount = timeRange === '30D' ? 30 : timeRange === '7D' ? 7 : 8;
     const result: Array<{ label: string; date: string; revenue: number; orders: number }> = [];
 
     if (timeRange === 'TODAY') {
-      const hours = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00'];
-      hours.forEach((hr, idx) => {
-        const baseRev = Math.round(18000 + Math.sin(idx * 0.9) * 12000 + idx * 2500);
-        const baseOrders = Math.round(4 + Math.cos(idx * 0.8) * 3 + idx * 1.5);
+      const now = new Date();
+      const todayPrefix = now.toISOString().slice(0, 10);
+      const todayOrders = rawOrders.filter(
+        (o) => o.createdAt && String(o.createdAt).startsWith(todayPrefix) && o.status !== 'CANCELLED',
+      );
+      const windows = [
+        { label: '08:00', startHr: 0, endHr: 9 },
+        { label: '10:00', startHr: 9, endHr: 11 },
+        { label: '12:00', startHr: 11, endHr: 13 },
+        { label: '14:00', startHr: 13, endHr: 15 },
+        { label: '16:00', startHr: 15, endHr: 17 },
+        { label: '18:00', startHr: 17, endHr: 19 },
+        { label: '20:00', startHr: 19, endHr: 21 },
+        { label: '22:00', startHr: 21, endHr: 24 },
+      ];
+      windows.forEach((win) => {
+        const matched = todayOrders.filter((o) => {
+          const hr = new Date(o.createdAt).getHours();
+          return hr >= win.startHr && hr < win.endHr;
+        });
         result.push({
-          label: hr,
-          date: `Today, ${hr}`,
-          revenue: baseRev,
-          orders: baseOrders,
+          label: win.label,
+          date: `Today, ${win.label}`,
+          revenue: matched.reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0),
+          orders: matched.length,
         });
       });
     } else {
       const now = new Date();
       for (let i = daysCount - 1; i >= 0; i--) {
-        const d = new Date();
+        const d = new Date(now);
         d.setDate(now.getDate() - i);
         const dateStr = d.toISOString().slice(0, 10);
         const dayLabel = d.toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric' });
 
-        // Aggregate actual orders matching this day
-        const matched = rawOrders.filter((o) => o.createdAt && o.createdAt.startsWith(dateStr));
+        const matched = rawOrders.filter(
+          (o) => o.createdAt && String(o.createdAt).startsWith(dateStr) && o.status !== 'CANCELLED',
+        );
         const actualRev = matched.reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
         const actualCount = matched.length;
-
-        // Realistic seed baseline so chart is always visually informative
-        const baselineRev = Math.round(28000 + Math.sin(i * 1.2) * 14000 + (daysCount - i) * 1100);
-        const baselineCount = Math.round(8 + Math.cos(i * 1.1) * 4);
 
         result.push({
           label: daysCount > 10 ? d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) : dayLabel.split(',')[0],
           date: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
-          revenue: actualRev > 0 ? actualRev : baselineRev,
-          orders: actualCount > 0 ? actualCount : baselineCount,
+          revenue: actualRev,
+          orders: actualCount,
         });
       }
     }
@@ -223,17 +256,18 @@ export default function AdminDashboardPage() {
     };
   }, [chartPoints, metricView]);
 
-  // Stage Distribution for Chart 2 (Donut Pipeline)
+  // Stage Distribution for Chart 2 (Donut Pipeline — pure count from orders)
   const stageDistribution = useMemo(() => {
     let prepress = 0;
-    let printing = data.printingCount || 0;
-    let finishing = data.finishingCount || 0;
-    let qc = data.qcRejectionsCount || 0;
-    let dispatch = data.readyToDispatchCount || 0;
+    let printing = 0;
+    let finishing = 0;
+    let qc = 0;
+    let dispatch = 0;
 
     rawOrders.forEach((o) => {
       const st = (o.status || '').toUpperCase();
-      if (['DESIGN_REQUIRED', 'ARTWORK_REVIEW', 'ORDER_REVIEW', 'CUSTOMER_APPROVAL_REQUIRED'].includes(st)) {
+      if (st === 'CANCELLED') return;
+      if (['ORDER_CREATED', 'PAYMENT_PENDING', 'PAYMENT_CONFIRMED', 'DESIGN_REQUIRED', 'ARTWORK_REVIEW', 'ORDER_REVIEW', 'CUSTOMER_APPROVAL_REQUIRED'].includes(st)) {
         prepress++;
       } else if (['PRINTING', 'PRODUCTION_QUEUE', 'PRE_PRODUCTION_QC', 'ARTWORK_APPROVED'].includes(st)) {
         printing++;
@@ -246,16 +280,16 @@ export default function AdminDashboardPage() {
       }
     });
 
-    const total = Math.max(1, prepress + printing + finishing + qc + dispatch);
+    const total = prepress + printing + finishing + qc + dispatch;
 
     return [
-      { name: 'Prepress & Artwork', count: prepress, color: '#0284C7', percentage: Math.round((prepress / total) * 100), link: '/prepress/artwork' },
-      { name: 'Press Printing', count: printing, color: '#F59E0B', percentage: Math.round((printing / total) * 100), link: '/production/queue' },
-      { name: 'Finishing & Die-Cut', count: finishing, color: '#8B5CF6', percentage: Math.round((finishing / total) * 100), link: '/production/queue' },
-      { name: 'Quality Inspection', count: qc, color: '#6366F1', percentage: Math.round((qc / total) * 100), link: '/qc/inspection' },
-      { name: 'Packing & Dispatch', count: dispatch, color: '#10B981', percentage: Math.round((dispatch / total) * 100), link: '/dispatch/manifest' },
+      { name: 'Prepress & Artwork', count: prepress, color: '#0284C7', percentage: total > 0 ? Math.round((prepress / total) * 100) : 0, link: '/prepress/artwork' },
+      { name: 'Press Printing', count: printing, color: '#F59E0B', percentage: total > 0 ? Math.round((printing / total) * 100) : 0, link: '/production/queue' },
+      { name: 'Finishing & Die-Cut', count: finishing, color: '#8B5CF6', percentage: total > 0 ? Math.round((finishing / total) * 100) : 0, link: '/production/queue' },
+      { name: 'Quality Inspection', count: qc, color: '#6366F1', percentage: total > 0 ? Math.round((qc / total) * 100) : 0, link: '/qc/inspection' },
+      { name: 'Packing & Dispatch', count: dispatch, color: '#10B981', percentage: total > 0 ? Math.round((dispatch / total) * 100) : 0, link: '/dispatch/manifest' },
     ];
-  }, [rawOrders, data]);
+  }, [rawOrders]);
 
   const totalPeriodRevenue = chartPoints.reduce((sum, p) => sum + p.revenue, 0);
   const totalPeriodOrders = chartPoints.reduce((sum, p) => sum + p.orders, 0);
@@ -308,6 +342,15 @@ export default function AdminDashboardPage() {
           </Link>
         </div>
       </div>
+
+      {errorMsg && (
+        <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-800 flex items-center justify-between gap-2">
+          <span>{errorMsg}</span>
+          <Button variant="outline" size="xs" onClick={() => fetchDashboardData()}>
+            Retry
+          </Button>
+        </div>
+      )}
 
       {/* 2. Top 5 Manufacturing Health Indicators */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4">
@@ -505,10 +548,22 @@ export default function AdminDashboardPage() {
                   <span className="text-[22px] sm:text-[26px] font-extrabold text-slate-900 font-mono tracking-tight tabular-nums">
                     {metricView === 'REVENUE' ? formatCurrency(totalPeriodRevenue) : `${totalPeriodOrders} Orders`}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                    <TrendingUp className="h-3 w-3 text-emerald-600" />
-                    +14.8% vs prior
-                  </span>
+                  {telemetry?.revenueGrowthPercent !== null && telemetry?.revenueGrowthPercent !== undefined ? (
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                        telemetry.revenueGrowthPercent >= 0
+                          ? 'text-emerald-800 bg-emerald-50 border-emerald-200'
+                          : 'text-rose-800 bg-rose-50 border-rose-200'
+                      }`}
+                    >
+                      <TrendingUp className="h-3 w-3" />
+                      {telemetry.revenueGrowthPercent >= 0 ? `+${telemetry.revenueGrowthPercent}%` : `${telemetry.revenueGrowthPercent}%`} vs prior
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
+                      Growth: N/A
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -717,35 +772,44 @@ export default function AdminDashboardPage() {
                   Shop-Floor Line Utilization & Capacity
                 </h3>
               </div>
-              <span className="text-[10px] font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                BALANCED FLOW
+              <span className="text-[10px] font-mono font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                {(telemetry?.machines?.length || 0) > 0 ? `${telemetry.machines.length} ACTIVE PRESSES` : 'NO MACHINES'}
               </span>
             </div>
 
-            <div className="space-y-3.5">
-              {[
-                { name: 'HP Indigo 12000 (Digital Offset)', current: 4200, capacity: 5000, unit: 'sheets/shift', pct: 84, color: 'bg-amber-500' },
-                { name: 'Heidelberg Speedmaster (Commercial Offset)', current: 18500, capacity: 25000, unit: 'sheets/shift', pct: 74, color: 'bg-blue-600' },
-                { name: 'Mimaki UV & Eco-Solvent (Large Format)', current: 620, capacity: 1000, unit: 'sq.m/day', pct: 62, color: 'bg-purple-600' },
-                { name: 'Autobond Thermal Laminator & Postpress', current: 3800, capacity: 4700, unit: 'sheets/shift', pct: 81, color: 'bg-emerald-600' },
-              ].map((item) => (
-                <div key={item.name} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-800">{item.name}</span>
-                    <span className="font-mono text-[11px] text-slate-500">
-                      <strong className="text-slate-900 font-bold">{item.current.toLocaleString()}</strong> / {item.capacity.toLocaleString()} {item.unit}
-                    </span>
-                  </div>
+            {isLoading ? (
+              <div className="py-8 text-center text-xs text-slate-400">Loading machine work centers...</div>
+            ) : !telemetry?.machines || telemetry.machines.length === 0 ? (
+              <div className="py-8 px-4 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl space-y-1.5">
+                <Printer className="h-7 w-7 text-slate-300 mx-auto" />
+                <p className="text-xs font-semibold text-slate-700">No machines configured</p>
+                <p className="text-[11px] text-slate-500">
+                  Configure active presses in Shop Floor Work Centers to monitor real-time job card utilization.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3.5">
+                {telemetry.machines.map((m: any) => (
+                  <div key={m.id} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-800">{m.name} ({m.type})</span>
+                      <span className="font-mono text-[11px] text-slate-500">
+                        <strong className="text-slate-900 font-bold">{m.activeJobs}</strong> active jobs • {m.hourlyCapacity}/hr cap
+                      </span>
+                    </div>
 
-                  <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden flex items-center">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${item.color}`}
-                      style={{ width: `${item.pct}%` }}
-                    />
+                    <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden flex items-center">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          m.status === 'RUNNING' ? 'bg-amber-500' : m.status === 'QUEUED' ? 'bg-blue-600' : 'bg-slate-300'
+                        }`}
+                        style={{ width: `${m.loadPercent}%` }}
+                      />
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Card 4: Quality & Delivery Turnaround SLA Scorecard */}
@@ -758,7 +822,7 @@ export default function AdminDashboardPage() {
                 </h3>
               </div>
               <span className="text-[10px] font-mono font-bold text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
-                AUDITED KPI
+                POSTGRES TELEMETRY
               </span>
             </div>
 
@@ -767,9 +831,15 @@ export default function AdminDashboardPage() {
                 <span className="text-[10px] font-mono uppercase font-bold text-slate-400 block">
                   FIRST-PASS PREFLIGHT YIELD
                 </span>
-                <div className="text-xl font-black text-slate-900 font-mono">96.8%</div>
-                <p className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
-                  <ArrowUpRight className="h-3 w-3" /> +1.4% vs target
+                <div className="text-xl font-black text-slate-900 font-mono">
+                  {telemetry?.benchmarks?.preflightPassRate !== null && telemetry?.benchmarks?.preflightPassRate !== undefined
+                    ? `${telemetry.benchmarks.preflightPassRate}%`
+                    : 'N/A'}
+                </div>
+                <p className="text-[10px] text-slate-500 font-medium">
+                  {telemetry?.benchmarks?.preflightTotal > 0
+                    ? `${telemetry.benchmarks.preflightTotal} prepress audits`
+                    : 'No measurable records'}
                 </p>
               </div>
 
@@ -777,9 +847,15 @@ export default function AdminDashboardPage() {
                 <span className="text-[10px] font-mono uppercase font-bold text-slate-400 block">
                   ON-TIME DISPATCH SLA
                 </span>
-                <div className="text-xl font-black text-slate-900 font-mono">98.4%</div>
-                <p className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="h-3 w-3" /> Exceeding 98% goal
+                <div className="text-xl font-black text-slate-900 font-mono">
+                  {telemetry?.benchmarks?.dispatchSlaCompliance !== null && telemetry?.benchmarks?.dispatchSlaCompliance !== undefined
+                    ? `${telemetry.benchmarks.dispatchSlaCompliance}%`
+                    : 'N/A'}
+                </div>
+                <p className="text-[10px] text-slate-500 font-medium">
+                  {telemetry?.benchmarks?.slaOrderTotal > 0
+                    ? `${telemetry.benchmarks.slaOrderTotal} tracked orders`
+                    : 'No measurable records'}
                 </p>
               </div>
 
@@ -787,9 +863,15 @@ export default function AdminDashboardPage() {
                 <span className="text-[10px] font-mono uppercase font-bold text-slate-400 block">
                   AVG MANIFEST TURNAROUND
                 </span>
-                <div className="text-xl font-black text-slate-900 font-mono">7.8 Hrs</div>
+                <div className="text-xl font-black text-slate-900 font-mono">
+                  {telemetry?.benchmarks?.avgTurnaroundHours !== null && telemetry?.benchmarks?.avgTurnaroundHours !== undefined
+                    ? `${telemetry.benchmarks.avgTurnaroundHours} Hrs`
+                    : 'N/A'}
+                </div>
                 <p className="text-[10px] text-slate-500 font-medium">
-                  Order checkout to packaging
+                  {telemetry?.benchmarks?.dispatchedTotal > 0
+                    ? `${telemetry.benchmarks.dispatchedTotal} dispatched orders`
+                    : 'No dispatched orders yet'}
                 </p>
               </div>
 
@@ -797,9 +879,15 @@ export default function AdminDashboardPage() {
                 <span className="text-[10px] font-mono uppercase font-bold text-slate-400 block">
                   ZERO-DEFECT QC PASS RATE
                 </span>
-                <div className="text-xl font-black text-slate-900 font-mono">99.2%</div>
-                <p className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
-                  <Sparkles className="h-3 w-3" /> Press precision certified
+                <div className="text-xl font-black text-slate-900 font-mono">
+                  {telemetry?.benchmarks?.finalQcPassRate !== null && telemetry?.benchmarks?.finalQcPassRate !== undefined
+                    ? `${telemetry.benchmarks.finalQcPassRate}%`
+                    : 'N/A'}
+                </div>
+                <p className="text-[10px] text-slate-500 font-medium">
+                  {telemetry?.benchmarks?.finalQcTotal > 0
+                    ? `${telemetry.benchmarks.finalQcTotal} final QC inspections`
+                    : 'No QC inspections yet'}
                 </p>
               </div>
             </div>

@@ -57,63 +57,44 @@ export default function ProofApprovalsCenterPage() {
     }
   }, [isAuthenticated]);
 
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
   const loadCustomerProofs = async () => {
     try {
       setLoading(true);
-      // Fetch orders to inspect proofs
+      setErrorMsg(null);
       const res = await fetchApi<any>('/orders');
-      const orderList = Array.isArray(res) ? res : res?.orders || [];
-      
+      const orderList = Array.isArray(res) ? res : res?.data || res?.orders || [];
+
       const extractedProofs: ProofItem[] = orderList
         .filter((o: any) => o.status === 'CUSTOMER_APPROVAL_REQUIRED' || o.proofRequired)
-        .map((o: any) => ({
-          id: o.id,
-          orderNumber: o.orderNumber,
-          productName: o.items?.[0]?.productName || 'Commercial Printing Job',
-          proofToken: o.orderNumber,
-          createdAt: o.createdAt,
-          dueAt: new Date(Date.now() + 86400000 * 2).toISOString(),
-          status: 'PENDING_CUSTOMER_APPROVAL',
-          quantity: o.items?.[0]?.quantity || 500,
-          totalPrice: o.totalAmount || 1475,
-          specs: '400 GSM Velvet Matte + Raised Spot UV',
-        }));
-
-      if (extractedProofs.length > 0) {
-        setProofs(extractedProofs);
-      } else {
-        // Fallback realistic demo proofs
-        setProofs([
-          {
-            id: 'proof-01',
-            orderNumber: 'PB-2026-0001',
-            productName: 'Premium Visiting Cards (400 GSM Velvet)',
-            proofToken: 'PROOF-PB2026-0001',
-            createdAt: new Date().toISOString(),
-            dueAt: new Date(Date.now() + 86400000).toISOString(),
+        .map((o: any) => {
+          const item = o.items?.[0];
+          const optionSummary = Array.isArray(item?.specifications?.options)
+            ? item.specifications.options
+                .map((opt: any) => `${opt.optionName || opt.fieldLabel || ''}: ${opt.valueName || opt.value || ''}`)
+                .filter((s: string) => s.length > 2)
+                .join(' • ')
+            : '';
+          return {
+            id: o.id,
+            orderNumber: o.orderNumber,
+            productName: item?.productName || 'Custom Printing Job',
+            proofToken: o.orderNumber,
+            createdAt: o.createdAt,
+            dueAt: o.dueAt || o.createdAt,
             status: 'PENDING_CUSTOMER_APPROVAL',
-            quantity: 500,
-            totalPrice: 1475,
-            specs: '400 GSM Velvet Matte + Spot Gloss UV Both Sides',
-          },
-        ]);
-      }
-    } catch (err) {
+            quantity: Number(item?.quantity || 0),
+            totalPrice: Number(o.totalAmount || 0),
+            specs: optionSummary || 'Standard Print Specification',
+          };
+        });
+
+      setProofs(extractedProofs);
+    } catch (err: any) {
       console.error('Failed to load proofs:', err);
-      setProofs([
-        {
-          id: 'proof-01',
-          orderNumber: 'PB-2026-0001',
-          productName: 'Premium Visiting Cards (400 GSM Velvet)',
-          proofToken: 'PROOF-PB2026-0001',
-          createdAt: new Date().toISOString(),
-          dueAt: new Date(Date.now() + 86400000).toISOString(),
-          status: 'PENDING_CUSTOMER_APPROVAL',
-          quantity: 500,
-          totalPrice: 1475,
-          specs: '400 GSM Velvet Matte + Spot Gloss UV Both Sides',
-        },
-      ]);
+      setProofs([]);
+      setErrorMsg(err?.message || 'Unable to load pending proof approvals.');
     } finally {
       setLoading(false);
     }
@@ -202,6 +183,15 @@ export default function ProofApprovalsCenterPage() {
         </div>
 
         {/* Proofs List */}
+        {errorMsg && (
+          <div className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-800 flex items-center justify-between gap-2">
+            <span>{errorMsg}</span>
+            <button type="button" onClick={loadCustomerProofs} className="underline font-bold cursor-pointer">
+              Retry
+            </button>
+          </div>
+        )}
+
         {loading ? (
           <div className="bg-white rounded-xl border border-slate-200 p-12 text-center flex flex-col items-center">
             <div className="h-8 w-8 border-3 border-slate-900 border-t-transparent rounded-full animate-spin mb-3" />

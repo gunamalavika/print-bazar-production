@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
+import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
@@ -183,10 +184,7 @@ export class AuthService {
     }
 
     const isMatch = await bcrypt.compare(dto.password, user.passwordHash);
-    const isAltAdminMatch =
-      user.email === 'admin@printbazzar.com' &&
-      (dto.password === 'Admin@12345' || dto.password === 'Monisha05$$$');
-    if (!isMatch && !isAltAdminMatch) {
+    if (!isMatch) {
       throw new UnauthorizedException('Invalid email/mobile or password');
     }
 
@@ -323,7 +321,7 @@ export class AuthService {
       'operator@printbazzar.com': {
         roles: ['PRODUCTION_OPERATOR', 'FINAL_QC_INSPECTOR'],
         shift: 'Shift A (06:00 - 14:00)',
-        station: 'HP Indigo 12000 Station',
+        station: 'Production Press Station',
       },
       'admin@printbazzar.com': {
         roles: ['ADMIN_MANAGER'],
@@ -368,7 +366,7 @@ export class AuthService {
         roles,
         department: u.department || 'OPERATIONS',
         shift: userMeta.shift || 'General (09:00 - 18:00)',
-        station: userMeta.station || (roles.includes('PRODUCTION_OPERATOR') ? 'HP Indigo 12000 Station' : 'Operations Command Center'),
+        station: userMeta.station || (roles.includes('PRODUCTION_OPERATOR') ? 'Production Press Station' : 'Operations Command Center'),
         status: u.isActive ? 'ACTIVE_ON_FLOOR' : 'OFF_SHIFT',
         isActive: u.isActive,
         loginEnabled: u.isActive,
@@ -385,7 +383,10 @@ export class AuthService {
     const assignedRoles = dto.roles && dto.roles.length > 0 ? dto.roles : (dto.role ? [dto.role] : ['PRODUCTION_OPERATOR']);
     const primaryRole = normalizeRole(assignedRoles[0]);
     const department = normalizeDepartment(dto.department, primaryRole);
-    const password = dto.password || 'Admin@12345';
+    const password =
+      dto.password && dto.password.trim()
+        ? dto.password.trim()
+        : crypto.randomBytes(9).toString('base64url');
 
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(password, salt);
@@ -606,21 +607,26 @@ export class AuthService {
     }
   }
 
-  async resetStaffPassword(id: string, newPassword = 'Admin@12345') {
+  async resetStaffPassword(id: string, newPassword?: string) {
     const existing = await this.prisma.user.findUnique({ where: { id } });
     if (!existing) {
       throw new NotFoundException(`Staff user with ID '${id}' not found`);
     }
 
+    const effectivePassword =
+      newPassword && newPassword.trim()
+        ? newPassword.trim()
+        : crypto.randomBytes(9).toString('base64url');
+
     const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash(newPassword, salt);
+    const passwordHash = await bcrypt.hash(effectivePassword, salt);
 
     await this.prisma.user.update({
       where: { id },
       data: { passwordHash, isActive: true },
     });
 
-    return { success: true, email: existing.email, password: newPassword };
+    return { success: true, email: existing.email, password: effectivePassword };
   }
 
   private generateToken(

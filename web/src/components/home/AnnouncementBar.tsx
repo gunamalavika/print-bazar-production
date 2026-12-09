@@ -22,7 +22,7 @@ export function TopUtilityBar() {
         {/* Right: Quick Operational Links */}
         <div className="flex items-center gap-4 text-slate-300 text-[11px]">
           <Link
-            href="/tracking/PB-2026-0001"
+            href="/tracking"
             className="hover:text-[#FFED00] transition flex items-center gap-1 font-medium"
           >
             <span>Live Order Tracking</span>

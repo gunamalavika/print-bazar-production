@@ -18,57 +18,6 @@ import { formatCurrency } from '@/lib/utils';
 import { api } from '@/lib/api';
 import { Button, Badge, StatusBadge, Input } from '@/components/ui';
 
-const SAMPLE_ORDERS = [
-  {
-    id: 'ord-001',
-    orderNumber: 'PB-2026-0001',
-    customer: { fullName: 'Rohit Singhania', companyName: 'Acme Tech Pvt Ltd', phone: '+919876543210' },
-    status: 'CUSTOMER_APPROVAL_REQUIRED',
-    paymentStatus: 'PAID',
-    priority: 'HIGH',
-    slaStatus: 'ON_TIME',
-    totalAmount: 1475.0,
-    itemSummary: 'Premium Visiting Cards (500 units)',
-    dueAt: 'In 2 days',
-  },
-  {
-    id: 'ord-002',
-    orderNumber: 'PB-2026-0002',
-    customer: { fullName: 'Anand Kumar', companyName: 'Zenith Retail', phone: '+919822334455' },
-    status: 'ARTWORK_APPROVED',
-    paymentStatus: 'PAID',
-    priority: 'URGENT',
-    slaStatus: 'AT_RISK',
-    totalAmount: 2500.0,
-    itemSummary: 'Deluxe Roll-Up Banner Standee (2 units)',
-    dueAt: 'In 8 hours',
-  },
-  {
-    id: 'ord-003',
-    orderNumber: 'PB-2026-0003',
-    customer: { fullName: 'Deepa Menon', companyName: 'Menon Law Chambers', phone: '+919833445566' },
-    status: 'PRINTING',
-    paymentStatus: 'PAID',
-    priority: 'NORMAL',
-    slaStatus: 'ON_TIME',
-    totalAmount: 890.0,
-    itemSummary: 'Executive Letterheads (1000 units)',
-    dueAt: 'In 1 day',
-  },
-  {
-    id: 'ord-004',
-    orderNumber: 'PB-2026-0004',
-    customer: { fullName: 'Sanjay Gupta', companyName: 'Gupta Sweets & Bakers', phone: '+919844556677' },
-    status: 'ON_HOLD',
-    paymentStatus: 'PAID',
-    priority: 'HIGH',
-    slaStatus: 'DELAYED',
-    totalAmount: 4200.0,
-    itemSummary: 'Rigid Mithai Sweet Boxes (200 units)',
-    dueAt: 'Overdue by 4 hours',
-  },
-];
-
 interface SalesOrderCustomer {
   fullName?: string | null;
   companyName?: string | null;
@@ -96,21 +45,28 @@ interface SalesOrder {
 }
 
 export default function AdminOrdersPage() {
-  const [orders, setOrders] = useState<SalesOrder[]>(SAMPLE_ORDERS);
+  const [orders, setOrders] = useState<SalesOrder[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
-  useEffect(() => {
-    async function fetchOrders() {
-      try {
-        const res = (await api.listOrders()) as { data: SalesOrder[] };
-        if (res?.data && res.data.length > 0) {
-          setOrders(res.data);
-        }
-      } catch (e) {
-        console.warn('API list fallback to active demo dataset', e);
-      }
+  const fetchOrders = async () => {
+    setIsLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = (await api.listOrders()) as { data?: SalesOrder[] };
+      const list = Array.isArray(res?.data) ? res.data : [];
+      setOrders(list);
+    } catch (e: any) {
+      setOrders([]);
+      setErrorMsg(e?.message || 'Failed to load orders from API.');
+    } finally {
+      setIsLoading(false);
     }
+  };
+
+  useEffect(() => {
     fetchOrders();
   }, []);
 
@@ -182,12 +138,29 @@ export default function AdminOrdersPage() {
       </div>
 
       {/* Operational Master Table & Mobile Cards */}
+      {errorMsg && (
+        <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-800 flex items-center justify-between gap-2">
+          <span>{errorMsg}</span>
+          <Button variant="outline" size="xs" onClick={fetchOrders}>
+            Retry
+          </Button>
+        </div>
+      )}
+
       <div className="bg-white border border-slate-200/90 rounded-xl shadow-card overflow-hidden">
-        {filteredOrders.length === 0 ? (
+        {isLoading ? (
+          <div className="p-12 text-center text-slate-500 text-sm">Loading orders from PostgreSQL...</div>
+        ) : filteredOrders.length === 0 ? (
           <div className="p-12 text-center text-slate-500 space-y-2">
             <Package className="h-10 w-10 mx-auto text-slate-300" />
-            <p className="text-sm font-semibold text-slate-800">No matching orders found</p>
-            <p className="text-xs text-slate-400">Try modifying your search or filter options.</p>
+            <p className="text-sm font-semibold text-slate-800">
+              {orders.length === 0 ? 'No orders found' : 'No matching orders found'}
+            </p>
+            <p className="text-xs text-slate-400">
+              {orders.length === 0
+                ? 'Orders placed via the storefront or Walk-in POS will appear here.'
+                : 'Try modifying your search or filter options.'}
+            </p>
           </div>
         ) : (
           <>

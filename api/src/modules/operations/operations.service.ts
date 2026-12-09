@@ -2304,4 +2304,199 @@ export class OperationsService {
       releasedBy: user.email,
     };
   }
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // 13. EXECUTIVE TELEMETRY (Authoritative PostgreSQL Aggregations Only)
+  // ═══════════════════════════════════════════════════════════════════════
+
+  async getExecutiveTelemetry(periodDays = 7) {
+    const now = new Date();
+    const days = Math.max(1, Math.min(365, periodDays));
+    const currentStart = new Date(now);
+    currentStart.setHours(0, 0, 0, 0);
+    if (days > 1) {
+      currentStart.setDate(currentStart.getDate() - (days - 1));
+    }
+
+    const priorStart = new Date(currentStart);
+    priorStart.setDate(priorStart.getDate() - days);
+
+    const [
+      currentOrders,
+      priorOrders,
+      machines,
+      activeJobCards,
+      allChecklists,
+      nonCancelledOrdersForSla,
+      dispatchedOrders,
+    ] = await Promise.all([
+      this.prisma.order.findMany({
+        where: {
+          status: { not: OrderStatus.CANCELLED },
+          createdAt: { gte: currentStart },
+        },
+        select: {
+          id: true,
+          totalAmount: true,
+          paidAmount: true,
+          createdAt: true,
+          status: true,
+          slaStatus: true,
+        },
+      }),
+      this.prisma.order.findMany({
+        where: {
+          status: { not: OrderStatus.CANCELLED },
+          createdAt: { gte: priorStart, lt: currentStart },
+        },
+        select: {
+          id: true,
+          totalAmount: true,
+        },
+      }),
+      this.prisma.machineWorkCenter.findMany({
+        where: { isActive: true },
+        orderBy: { name: 'asc' },
+      }),
+      this.prisma.jobCard.findMany({
+        where: {
+          status: {
+            in: [
+              JobCardStatus.QUEUED,
+              JobCardStatus.ASSIGNED,
+              JobCardStatus.PRINTING,
+              JobCardStatus.FINISHING,
+              JobCardStatus.QC_INSPECTION,
+              JobCardStatus.ON_HOLD,
+            ],
+          },
+        },
+        select: {
+          id: true,
+          machineId: true,
+          status: true,
+        },
+      }),
+      this.prisma.qCChecklist.findMany({
+        select: {
+          type: true,
+          outcome: true,
+        },
+      }),
+      this.prisma.order.findMany({
+        where: { status: { not: OrderStatus.CANCELLED } },
+        select: {
+          id: true,
+          slaStatus: true,
+        },
+      }),
+      this.prisma.order.findMany({
+        where: {
+          status: { in: [OrderStatus.OUT_FOR_DELIVERY, OrderStatus.DELIVERED] },
+        },
+        select: {
+          createdAt: true,
+          updatedAt: true,
+        },
+      }),
+    ]);
+
+    const currentRevenue = currentOrders.reduce(
+      (sum, o) => sum + Number(o.totalAmount || 0),
+      0,
+    );
+    const priorRevenue = priorOrders.reduce(
+      (sum, o) => sum + Number(o.totalAmount || 0),
+      0,
+    );
+    const revenueGrowthPercent =
+      priorRevenue > 0 && currentOrders.length > 0
+        ? Math.round(((currentRevenue - priorRevenue) / priorRevenue) * 1000) / 10
+        : null;
+
+    // Machine utilization strictly from MachineWorkCenter + active JobCards
+    const machineUtilization = machines.map((m) => {
+      const activeForMachine = activeJobCards.filter((j) => j.machineId === m.id);
+      const runningCount = activeForMachine.filter(
+        (j) => j.status === JobCardStatus.PRINTING || j.status === JobCardStatus.FINISHING,
+      ).length;
+      const queuedCount = activeForMachine.length;
+      // Utilization ratio computed relative to nominal concurrent queue capacity (e.g. 5 jobs = 100% busy)
+      const loadPct =
+        queuedCount === 0 ? 0 : Math.min(100, Math.round((queuedCount / 5) * 100));
+      return {
+        id: m.id,
+        name: m.name,
+        code: m.code,
+        type: m.type,
+        hourlyCapacity: m.hourlyCapacity,
+        activeJobs: queuedCount,
+        runningJobs: runningCount,
+        loadPercent: loadPct,
+        status: runningCount > 0 ? 'RUNNING' : queuedCount > 0 ? 'QUEUED' : 'IDLE',
+      };
+    });
+
+    // Real QC & Prepress Benchmarks (null when 0 measurable records exist)
+    const prepressChecks = allChecklists.filter((q) => q.type === 'PRE_PRODUCTION');
+    const finalQcChecks = allChecklists.filter((q) => q.type === 'FINAL_QC');
+
+    const preflightPassRate =
+      prepressChecks.length > 0
+        ? Math.round(
+            (prepressChecks.filter((q) => q.outcome === 'PASS').length / prepressChecks.length) *
+              1000,
+          ) / 10
+        : null;
+
+    const finalQcPassRate =
+      finalQcChecks.length > 0
+        ? Math.round(
+            (finalQcChecks.filter((q) => q.outcome === 'PASS').length / finalQcChecks.length) *
+              1000,
+          ) / 10
+        : null;
+
+    const dispatchSlaCompliance =
+      nonCancelledOrdersForSla.length > 0
+        ? Math.round(
+            (nonCancelledOrdersForSla.filter((o) => o.slaStatus === 'ON_TIME').length /
+              nonCancelledOrdersForSla.length) *
+              1000,
+          ) / 10
+        : null;
+
+    const avgTurnaroundHours =
+      dispatchedOrders.length > 0
+        ? Math.round(
+            (dispatchedOrders.reduce(
+              (sum, o) =>
+                sum + Math.max(0, (o.updatedAt.getTime() - o.createdAt.getTime()) / 3600000),
+              0,
+            ) /
+              dispatchedOrders.length) *
+              10,
+          ) / 10
+        : null;
+
+    return {
+      periodDays: days,
+      totalRevenue: Math.round(currentRevenue * 100) / 100,
+      priorRevenue: Math.round(priorRevenue * 100) / 100,
+      orderCount: currentOrders.length,
+      priorOrderCount: priorOrders.length,
+      revenueGrowthPercent,
+      machines: machineUtilization,
+      benchmarks: {
+        preflightPassRate,
+        preflightTotal: prepressChecks.length,
+        dispatchSlaCompliance,
+        slaOrderTotal: nonCancelledOrdersForSla.length,
+        avgTurnaroundHours,
+        dispatchedTotal: dispatchedOrders.length,
+        finalQcPassRate,
+        finalQcTotal: finalQcChecks.length,
+      },
+    };
+  }
 }

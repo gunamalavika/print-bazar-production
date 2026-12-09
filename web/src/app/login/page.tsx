@@ -54,119 +54,9 @@ function GoogleIcon({ className = 'h-4 w-4' }: { className?: string }) {
   );
 }
 
-interface SeedAccount {
-  role: string;
-  title: string;
-  email: string;
-  destination: string;
-  badge: string;
-  badgeColor: string;
-  description: string;
+interface LoginContainerState {
+  email?: string;
 }
-
-const SEED_ACCOUNTS: SeedAccount[] = [
-  {
-    role: 'ADMIN_MANAGER',
-    title: 'Admin / Manager',
-    email: 'admin@printbazzar.com',
-    destination: '/admin/dashboard',
-    badge: 'Executive',
-    badgeColor: 'bg-[#FEFCE8] text-[#854D0E] border-yellow-200',
-    description: 'Full ERP & workflow control',
-  },
-  {
-    role: 'OPERATIONAL_MANAGER',
-    title: 'Operational Coordinator (OE)',
-    email: 'operations@printbazzar.com',
-    destination: '/operations/orders',
-    badge: 'Operations',
-    badgeColor: 'bg-[#FEFCE8] text-[#854D0E] border-yellow-300',
-    description: 'Central order coordination & assignments',
-  },
-  {
-    role: 'PRODUCTION_HEAD',
-    title: 'Production Head',
-    email: 'prodhead@printbazzar.com',
-    destination: '/production/assign',
-    badge: 'Prod Head',
-    badgeColor: 'bg-[#F0FDF4] text-[#166534] border-emerald-300',
-    description: 'Production allocation & operator assignments',
-  },
-  {
-    role: 'PRODUCTION_OPERATOR',
-    title: 'Production Operator',
-    email: 'operator@printbazzar.com',
-    destination: '/production/queue',
-    badge: 'Shop Floor',
-    badgeColor: 'bg-[#F0F9FF] text-[#075985] border-sky-200',
-    description: 'Machine queue & job execution',
-  },
-  {
-    role: 'DESIGNER_PREPRESS',
-    title: 'Prepress Designer',
-    email: 'prepress@printbazzar.com',
-    destination: '/prepress/artwork',
-    badge: 'Prepress',
-    badgeColor: 'bg-[#FAF5FF] text-[#6B21A8] border-purple-200',
-    description: 'Artwork proofs & preflight check',
-  },
-  {
-    role: 'FINAL_QC_INSPECTOR',
-    title: 'Final QC Inspector',
-    email: 'finalqc@printbazzar.com',
-    destination: '/qc/inspection',
-    badge: 'Final QC',
-    badgeColor: 'bg-[#F0FDF4] text-[#166534] border-green-200',
-    description: 'Finished goods quality clearance',
-  },
-  {
-    role: 'PACKING_OPERATOR',
-    title: 'Packing Specialist',
-    email: 'packing@printbazzar.com',
-    destination: '/packing/station',
-    badge: 'Fulfillment',
-    badgeColor: 'bg-[#EEF2FF] text-[#3730A3] border-indigo-200',
-    description: 'Boxing, barcode scan & labels',
-  },
-  {
-    role: 'DISPATCH_LOGISTICS',
-    title: 'Logistics / Dispatch',
-    email: 'dispatch@printbazzar.com',
-    destination: '/dispatch/manifest',
-    badge: 'Shipping',
-    badgeColor: 'bg-[#F0F9FF] text-[#075985] border-sky-200',
-    description: 'Carrier manifest & tracking',
-  },
-  {
-    role: 'SALES_OFFICE',
-    title: 'Sales Office',
-    email: 'sales@printbazzar.com',
-    destination: '/sales/orders',
-    badge: 'Commercial',
-    badgeColor: 'bg-[#F0FDF4] text-[#166534] border-green-200',
-    description: 'Quotes, custom pricing & orders',
-  },
-  {
-    role: 'ACCOUNTS',
-    title: 'Finance / Accounts',
-    email: 'accounts@printbazzar.com',
-    destination: '/finance/payments',
-    badge: 'Finance',
-    badgeColor: 'bg-[#F0FDF4] text-[#166534] border-green-200',
-    description: 'Invoices, ledger & payments',
-  },
-  {
-    role: 'CUSTOMER',
-    title: 'Customer (B2B Buyer)',
-    email: 'customer@acme.com',
-    destination: '/account',
-    badge: 'Client Portal',
-    badgeColor: 'bg-[#F5F5F5] text-[#525252] border-[#E5E5E5]',
-    description: 'Direct self-service orders & tracking',
-  },
-];
-
-const DEFAULT_DEV_PASSWORD = 'Admin@12345';
 
 function AuthContainer() {
   const router = useRouter();
@@ -207,32 +97,6 @@ function AuthContainer() {
       }
     }
   }, [authLoading, isAuthenticated, user, returnTo, router, getRoleDestination]);
-
-  // Execute Auto-Login for a given role account
-  const handleAutoLogin = async (acc: SeedAccount) => {
-    if (isSubmitting) return;
-
-    setIdentifier(acc.email);
-    setPassword(DEFAULT_DEV_PASSWORD);
-    setErrorMessage('');
-    setSuccessMessage('');
-    setShowGoogleNotice(false);
-    setIsSubmitting(true);
-    setSubmittingAction(`role-${acc.email}`);
-
-    try {
-      const authenticatedUser = await login(acc.email, DEFAULT_DEV_PASSWORD);
-      if (isSafeReturnUrl(returnTo)) {
-        router.push(returnTo!);
-      } else {
-        router.push(getRoleDestination(authenticatedUser.role));
-      }
-    } catch {
-      setErrorMessage(`Failed to auto-login as ${acc.email}. Please verify credentials.`);
-      setIsSubmitting(false);
-      setSubmittingAction(null);
-    }
-  };
 
   // Sign in with Email / Mobile
   const handleSignIn = async (e: React.FormEvent) => {
@@ -320,9 +184,9 @@ function AuthContainer() {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      {/* Left Column: Traditional Auth Form (Sign In & Register) */}
-      <div className="lg:col-span-5 space-y-6">
+    <div className="mx-auto max-w-md w-full">
+      {/* Traditional Auth Form (Sign In & Register) */}
+      <div className="space-y-6">
         <div className="bg-white border border-[#E5E5E5] rounded-[8px] p-6 sm:p-8 shadow-xs">
           {/* Navigation Tabs (Sign In / Register) */}
           <div className="flex rounded-[8px] bg-[#F5F5F5] p-1 mb-6">
@@ -376,7 +240,7 @@ function AuthContainer() {
               <div className="space-y-1">
                 <span className="font-semibold block">Google OAuth Ready</span>
                 <p className="text-[12px] text-[#854D0E] leading-relaxed">
-                  Google Client credentials can be configured in your environment. For testing right now, please sign in with email/password or use the 1-Click Role Switcher on the right.
+                  Google Client credentials can be configured in your environment. Please sign in using your registered email or mobile number and password below.
                 </p>
               </div>
             </div>
@@ -461,7 +325,7 @@ function AuthContainer() {
                     href="#forgot-password"
                     onClick={(e) => {
                       e.preventDefault();
-                      alert('Default seeded account password is: Admin@12345');
+                      setErrorMessage('Please contact your Operations Administrator to reset your staff password, or use Create Account for a new customer account.');
                     }}
                     className="text-[12px] font-medium text-[#525252] hover:text-black hover:underline"
                   >
@@ -673,103 +537,6 @@ function AuthContainer() {
           <span>
             Enterprise role-based permissions are enforced automatically upon login.
           </span>
-        </div>
-      </div>
-
-      {/* Right Column: Quick Login Role Switcher (Seeded Accounts) */}
-      <div className="lg:col-span-7">
-        <div className="bg-white border border-[#E5E5E5] rounded-[8px] p-6 sm:p-7 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 pb-4 border-b border-[#E5E5E5]">
-            <div>
-              <div className="flex items-center gap-2">
-                <div className="p-1 rounded bg-[#FEFCE8] text-[#854D0E]">
-                  <Zap className="h-4 w-4 fill-[#F4C41C] text-black" />
-                </div>
-                <h3 className="text-[16px] font-semibold tracking-tight text-black font-sans">
-                  Quick Login Role Switcher
-                </h3>
-              </div>
-              <p className="text-[13px] text-[#525252] mt-1">
-                Click any role card below to <span className="font-semibold text-black">instantly auto-login</span> into that department's console.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-1.5 bg-[#F5F5F5] px-2.5 py-1 rounded-[6px] text-[11px] font-mono text-[#525252] self-start sm:self-auto border border-[#E5E5E5]">
-              <Sparkles className="h-3 w-3 text-[#854D0E]" />
-              <span>1-Click Auto Login</span>
-            </div>
-          </div>
-
-          {/* Seeded Accounts Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {SEED_ACCOUNTS.map((acc) => {
-              const isCurrentLoggingIn = isSubmitting && submittingAction === `role-${acc.email}`;
-              const isSelected = identifier === acc.email;
-
-              return (
-                <button
-                  key={acc.role}
-                  type="button"
-                  disabled={isSubmitting}
-                  onClick={() => handleAutoLogin(acc)}
-                  className={`group relative p-3 rounded-[8px] border text-left transition-all duration-150 flex flex-col justify-between ${
-                    isCurrentLoggingIn
-                      ? 'border-black bg-[#FEFCE8] ring-1 ring-black shadow-xs'
-                      : isSelected
-                      ? 'border-black bg-[#F5F5F5] ring-1 ring-black'
-                      : 'border-[#E5E5E5] bg-white hover:border-black hover:bg-[#F5F5F5] hover:shadow-xs'
-                  } ${isSubmitting && !isCurrentLoggingIn ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-1 mb-1">
-                      <span className="font-semibold text-[13px] text-black group-hover:text-black truncate">
-                        {acc.title}
-                      </span>
-                      <span
-                        className={`text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded border uppercase tracking-wider ${acc.badgeColor}`}
-                      >
-                        {acc.badge}
-                      </span>
-                    </div>
-
-                    <p className="text-[12px] text-[#525252] line-clamp-1 mb-2">
-                      {acc.description}
-                    </p>
-                  </div>
-
-                  <div className="pt-2 border-t border-[#E5E5E5] flex items-center justify-between gap-2 mt-auto">
-                    <span className="text-[11px] font-mono text-[#737373] truncate">
-                      {acc.email}
-                    </span>
-
-                    <div className="flex items-center gap-1 text-[11px] font-medium text-black flex-shrink-0">
-                      {isCurrentLoggingIn ? (
-                        <span className="flex items-center gap-1 text-[#854D0E]">
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                          <span>Logging in...</span>
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-1 group-hover:translate-x-0.5 transition-transform text-[#525252] group-hover:text-black">
-                          <span>Login</span>
-                          <ArrowRight className="h-3 w-3" />
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="mt-4 pt-3.5 border-t border-[#E5E5E5] flex items-center justify-between text-[12px] text-[#525252]">
-            <div className="flex items-center gap-1.5">
-              <Compass className="h-3.5 w-3.5 text-[#737373]" />
-              <span>Default Dev Password: <code className="font-mono bg-[#F5F5F5] border border-[#E5E5E5] px-1.5 py-0.5 rounded text-black font-semibold">{DEFAULT_DEV_PASSWORD}</code></span>
-            </div>
-            <span className="hidden sm:inline text-[#737373] font-mono text-[10px]">
-              Ready for immediate testing
-            </span>
-          </div>
         </div>
       </div>
     </div>

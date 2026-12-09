@@ -136,62 +136,6 @@ function cleanOptionLabel(text?: string | null): string {
     .trim();
 }
 
-// Fallback options for common option groups when DB options are not yet seeded
-const FALLBACK_GROUP_OPTIONS: Record<string, Array<{ id: string; title: string; subtitle?: string; isExcluded?: boolean }>> = {
-  box_style: [
-    { id: 'lid_base', title: 'Lid & Base', subtitle: '(2-Piece)' },
-    { id: 'neck_shoulder', title: 'Neck & Shoulder', subtitle: '(3-Piece)' },
-    { id: 'book_style', title: 'Book-Style', subtitle: '(Magnetic Flap)' },
-    { id: 'drawer', title: 'Slide-Out Drawer', subtitle: '(Matchbox)' },
-  ],
-  board_thickness: [
-    { id: '1000gsm', title: '1000 GSM', subtitle: '(1.5 mm)' },
-    { id: '1200gsm', title: '1200 GSM', subtitle: '(2.0 mm)' },
-    { id: '1500gsm', title: '1500 GSM', subtitle: '(2.5 mm)' },
-    { id: '1800gsm', title: '1800 GSM', subtitle: '(3.0 mm)' },
-  ],
-  outer_wrap: [
-    { id: 'coated_art', title: 'Coated Art Paper', subtitle: '(157 GSM)' },
-    { id: 'wibalin_linen', title: 'Wibalin Linen', subtitle: '(Textured)' },
-    { id: 'kraft_paper', title: 'Kraft Paper', subtitle: '(Natural)' },
-    { id: 'pearl_metallic', title: 'Pearl Metallic', subtitle: '(Shimmer)' },
-    { id: 'soft_touch', title: 'Soft Touch', subtitle: '(Luxury Matte)' },
-  ],
-  standee_size: [
-    { id: '2.5x6', title: '2.5 × 6 Feet', subtitle: '(Standard Exhibition)' },
-    { id: '2x5', title: '2.0 × 5 Feet', subtitle: '(Compact Retail)' },
-    { id: '3x6', title: '3.0 × 6 Feet', subtitle: '(Wide Backdrop)' },
-  ],
-  media_type: [
-    { id: 'star_flex', title: 'Star Flex (Matte)', subtitle: '(Anti-Glare Fabric)' },
-    { id: 'grey_back', title: 'Grey Back Poly', subtitle: '(100% Non-Curl Opaque)' },
-    { id: 'backlit_satin', title: 'Satin High-Gloss', subtitle: '(Vibrant Photo Media)' },
-  ],
-  paper_type: [
-    { id: '350_matte', title: '350 GSM Matte', subtitle: '(Smooth Calendered)' },
-    { id: '350_gloss', title: '350 GSM Gloss', subtitle: '(High Sheen Finish)' },
-    { id: '400_velvet', title: '400 GSM Velvet Card', subtitle: '(Ultra-Thick Luxury)' },
-  ],
-  finishing: [
-    { id: 'none', title: 'None' },
-    { id: 'hot_foil', title: 'Hot Foil Stamping', subtitle: '(Gold / Silver)' },
-    { id: 'embossing', title: 'Embossing', subtitle: '(3D Raised)' },
-    { id: 'spot_uv', title: 'Spot Gloss UV', subtitle: '(High-Luster Accent)' },
-    { id: 'matte_lam', title: 'Matte Lamination', subtitle: '(Velvet Touch)' },
-    { id: 'gloss_lam', title: 'Gloss Lamination', subtitle: '(Crystal Clear)' },
-  ],
-  cutting_style: [
-    { id: 'square_cut', title: 'Standard Square Cut', subtitle: '(90° Crisp Corners)' },
-    { id: 'round_corners', title: 'Die-Cut Rounded', subtitle: '(6mm Radius Corners)' },
-  ],
-  insert: [
-    { id: 'none', title: 'None' },
-    { id: 'foam', title: 'Foam Insert', subtitle: '(High Density)' },
-    { id: 'velvet_foam', title: 'Velvet Foam', subtitle: '(Luxury Flocked)' },
-    { id: 'cardboard_divider', title: 'Cardboard Divider', subtitle: '(Die-Cut Partitions)' },
-  ],
-};
-
 interface DynamicProductViewProps {
   product: DynamicProduct;
 }
@@ -242,45 +186,22 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       }));
     }
 
-    if (product.slug === 'custom-rigid-box') {
-      return [
-        {
-          url: 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=1000&q=85',
-          alt: 'Custom Luxury Rigid Box - Angled View with Gold Interior',
-        },
-        {
-          url: 'https://images.unsplash.com/photo-1584824486509-112e4181ff6b?auto=format&fit=crop&w=1000&q=85',
-          alt: 'Custom Rigid Box - Open Lid View with Gold Foil Monogram',
-        },
-        {
-          url: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=1000&q=85',
-          alt: 'Custom Rigid Box - Closed Box with Luxury Ribbon Accent',
-        },
-        {
-          url: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1000&q=85',
-          alt: 'Custom Rigid Box - Matchbox Slide Out Drawer Style',
-        },
-        {
-          url: 'https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&w=1000&q=85',
-          alt: 'Custom Rigid Box - Hot Foil Stamped Logo Close-Up',
-        },
-      ];
-    }
-
-    return [
-      {
-        url: product.category?.image || 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=1000&q=85',
-        alt: product.name,
-      },
-    ];
-  }, [product.images, product.name, product.slug, product.category]);
+    return product.category?.image
+      ? [
+          {
+            url: resolveImageUrl(product.category.image),
+            alt: product.name,
+          },
+        ]
+      : [];
+  }, [product.images, product.name, product.category]);
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [isDesignerModalOpen, setIsDesignerModalOpen] = useState(false);
 
   // -------------------------------------------------------------
-  // 1. OPTION GROUPS RESOLUTION (Strictly Connected Groups Only)
+  // 1. OPTION GROUPS RESOLUTION (Strictly Connected DB Groups Only)
   // -------------------------------------------------------------
   const effectiveOptionGroups = useMemo(() => {
     const raw = product.optionGroups && product.optionGroups.length > 0 ? product.optionGroups : [];
@@ -290,108 +211,12 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       (g) => !['box_length_mm', 'box_width_mm', 'box_height_mm', 'length_mm', 'width_mm', 'height_mm'].includes(g.code)
     );
 
-    // If product has option groups configured in DB, sort and return ONLY those!
     if (filtered.length > 0) {
       return [...filtered].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
     }
 
-    // ONLY for custom-rigid-box showcase product if DB groups are empty
-    if (product.slug === 'custom-rigid-box') {
-      return [
-        {
-          id: 'box_style',
-          name: 'Box Style',
-          code: 'box_style',
-          inputType: 'SELECT',
-          description: 'Select structural architecture',
-          isRequired: true,
-          isCustomerVisible: true,
-          sortOrder: 1,
-          isActive: true,
-          options: FALLBACK_GROUP_OPTIONS.box_style.map((o) => ({
-            id: o.id,
-            groupId: 'box_style',
-            label: o.title,
-            value: o.id,
-            priceModifierType: 'FIXED',
-            priceModifier: 0,
-            sortOrder: 1,
-            isDefault: o.id === 'lid_base',
-            isActive: true,
-          })),
-        },
-        {
-          id: 'board_thickness',
-          name: 'Board Thickness',
-          code: 'board_thickness',
-          inputType: 'SELECT',
-          description: 'Rigid greyboard core density',
-          isRequired: true,
-          isCustomerVisible: true,
-          sortOrder: 2,
-          isActive: true,
-          options: FALLBACK_GROUP_OPTIONS.board_thickness.map((o) => ({
-            id: o.id,
-            groupId: 'board_thickness',
-            label: o.title,
-            value: o.id,
-            priceModifierType: 'FIXED',
-            priceModifier: 0,
-            sortOrder: 1,
-            isDefault: o.id === '1000gsm',
-            isActive: true,
-          })),
-        },
-        {
-          id: 'outer_wrap',
-          name: 'Outer Wrap Material',
-          code: 'outer_wrap',
-          inputType: 'SELECT',
-          description: 'Exterior specialty paper wrap',
-          isRequired: true,
-          isCustomerVisible: true,
-          sortOrder: 3,
-          isActive: true,
-          options: FALLBACK_GROUP_OPTIONS.outer_wrap.map((o) => ({
-            id: o.id,
-            groupId: 'outer_wrap',
-            label: o.title,
-            value: o.id,
-            priceModifierType: 'FIXED',
-            priceModifier: 0,
-            sortOrder: 1,
-            isDefault: o.id === 'coated_art',
-            isActive: true,
-          })),
-        },
-        {
-          id: 'finishing',
-          name: 'Finishing Options',
-          code: 'finishing',
-          inputType: 'SELECT',
-          description: 'Foil stamping, lamination & embossing',
-          isRequired: false,
-          isCustomerVisible: true,
-          sortOrder: 4,
-          isActive: true,
-          options: FALLBACK_GROUP_OPTIONS.finishing.map((o) => ({
-            id: o.id,
-            groupId: 'finishing',
-            label: o.title,
-            value: o.id,
-            priceModifierType: 'FIXED',
-            priceModifier: 0,
-            sortOrder: 1,
-            isDefault: o.id === 'none',
-            isActive: true,
-          })),
-        },
-      ] as ProductOptionGroup[];
-    }
-
-    // STRICT: No unwanted options! Only return connected option groups.
     return [];
-  }, [product.optionGroups, product.slug]);
+  }, [product.optionGroups]);
 
   // Selections state (single values or multi-select arrays)
   const [selectedOptions, setSelectedOptions] = useState<Record<string, any>>(() => {
@@ -403,11 +228,6 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       } else if (group.options && group.options.length > 0) {
         const def = group.options.find((o) => o.isDefault) || group.options[0];
         initial[group.code] = def.value;
-      } else {
-        const fallbacks = FALLBACK_GROUP_OPTIONS[group.code];
-        if (fallbacks && fallbacks.length > 0) {
-          initial[group.code] = fallbacks[0].id;
-        }
       }
     }
     return initial;
@@ -1538,8 +1358,7 @@ function detectIsDesignServiceSelected(
           });
         } else {
           const optMatch = group.options?.find((o) => o.value === selectedVal);
-          const fallbackMatch = FALLBACK_GROUP_OPTIONS[group.code]?.find((o) => o.id === selectedVal);
-          const displayLabel = optMatch?.label || fallbackMatch?.title || selectedVal;
+          const displayLabel = optMatch?.label || selectedVal;
 
           if (displayLabel) {
             selectedOptionsSummary.push({
@@ -2225,12 +2044,12 @@ function detectIsDesignServiceSelected(
                         return {
                           id: o.value,
                           title: cleanOptionLabel(o.label),
-                          subtitle: undefined,
+                          subtitle: undefined as string | undefined,
                           isExcluded: addonCharge?.isExcluded || isRuleDisabled,
                           disabledReason: ruleReason,
                         };
                       })
-                    : FALLBACK_GROUP_OPTIONS[group.code] || [];
+                    : [];
 
                 const currentVal = selectedOptions[group.code];
                 const groupStepNum = (hasDimensionalInputs ? 1 : 0) + groupIdx + 1;

@@ -1459,4 +1459,105 @@ export class OrdersService {
       canCancel: this.isOrderCancellable(order),
     };
   }
+
+  /**
+   * List customers aggregated strictly from real PostgreSQL Customer + Order rows.
+   */
+  async listCustomers(filters?: { search?: string; segment?: string }) {
+    const search = filters?.search?.trim() || '';
+    const where: Prisma.CustomerWhereInput = search
+      ? {
+          OR: [
+            { fullName: { contains: search, mode: 'insensitive' } },
+            { email: { contains: search, mode: 'insensitive' } },
+            { phone: { contains: search, mode: 'insensitive' } },
+            { companyName: { contains: search, mode: 'insensitive' } },
+            { gstin: { contains: search, mode: 'insensitive' } },
+          ],
+        }
+      : {};
+
+    const customers = await this.prisma.customer.findMany({
+      where,
+      include: {
+        addresses: {
+          orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
+          take: 1,
+        },
+        orders: {
+          where: { status: { not: OrderStatus.CANCELLED } },
+          select: {
+            id: true,
+            orderNumber: true,
+            status: true,
+            totalAmount: true,
+            paidAmount: true,
+            balanceAmount: true,
+            paymentStatus: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const mapped = customers
+      .map((cust) => {
+        const segment = cust.companyName || cust.gstin ? 'CORPORATE' : 'RETAIL';
+        const totalOrders = cust.orders.length;
+        const activeOrders = cust.orders.filter(
+          (o) => o.status !== OrderStatus.DELIVERED && o.status !== OrderStatus.CANCELLED,
+        ).length;
+        const totalBilling = cust.orders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+        const totalPaid = cust.orders.reduce((s, o) => s + Number(o.paidAmount || 0), 0);
+        const pendingBalance = cust.orders.reduce((s, o) => s + Number(o.balanceAmount || 0), 0);
+        const primaryAddress = cust.addresses[0];
+
+        return {
+          id: cust.id,
+          name: cust.fullName,
+          fullName: cust.fullName,
+          company: cust.companyName || cust.fullName,
+          companyName: cust.companyName || null,
+          email: cust.email,
+          phone: cust.phone,
+          gstin: cust.gstin || null,
+          city: primaryAddress ? `${primaryAddress.city}, ${primaryAddress.state}` : null,
+          segment,
+          totalOrders,
+          activeOrders,
+          totalBilling: Math.round(totalBilling * 100) / 100,
+          totalPaid: Math.round(totalPaid * 100) / 100,
+          pendingBalance: Math.round(pendingBalance * 100) / 100,
+          lastOrderAt: cust.orders[0]?.createdAt || null,
+          lastOrderNumber: cust.orders[0]?.orderNumber || null,
+          createdAt: cust.createdAt,
+        };
+      })
+      .filter((c) => {
+        if (!filters?.segment || filters.segment === 'ALL') return true;
+        return c.segment === filters.segment;
+      });
+
+    const totalCustomers = mapped.length;
+    const corporateCustomers = mapped.filter((c) => c.segment === 'CORPORATE').length;
+    const totalBillingAll = mapped.reduce((s, c) => s + c.totalBilling, 0);
+    const totalPaidAll = mapped.reduce((s, c) => s + c.totalPaid, 0);
+    const totalReceivable = mapped.reduce((s, c) => s + c.pendingBalance, 0);
+    const collectionRatePercent =
+      totalBillingAll > 0 ? Math.round((totalPaidAll / totalBillingAll) * 1000) / 10 : null;
+
+    return {
+      data: mapped,
+      metrics: {
+        totalCustomers,
+        corporateCustomers,
+        totalBilling: Math.round(totalBillingAll * 100) / 100,
+        totalPaid: Math.round(totalPaidAll * 100) / 100,
+        totalReceivable: Math.round(totalReceivable * 100) / 100,
+        collectionRatePercent,
+      },
+    };
+  }
 }

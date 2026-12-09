@@ -3,8 +3,8 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtService } from '@nestjs/jwt';
 import { OrdersService, CreateOrderDto, OrderQueryFilters } from './orders.service';
 import { JwtAuthGuard, RolesGuard } from '../../common/guards/auth.guard';
-import { CurrentUser } from '../../common/decorators/auth.decorator';
-import { JwtPayload } from '../../common/types/roles';
+import { CurrentUser, Roles } from '../../common/decorators/auth.decorator';
+import { JwtPayload, UserRole } from '../../common/types/roles';
 
 @ApiTags('orders')
 @Controller('orders')
@@ -57,6 +57,15 @@ export class OrdersController {
   @ApiOperation({ summary: 'List and filter orders for ERP control center or Customer Portal' })
   async listOrders(@Query() query: OrderQueryFilters, @CurrentUser() user: JwtPayload) {
     return this.ordersService.listOrders(query, user);
+  }
+
+  @Get('customers')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER, UserRole.SALES_OFFICE, UserRole.ACCOUNTS)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List customers with aggregated PostgreSQL order and billing ledger metrics' })
+  async listCustomers(@Query('search') search?: string, @Query('segment') segment?: string) {
+    return this.ordersService.listCustomers({ search, segment });
   }
 
   @Get(':id')

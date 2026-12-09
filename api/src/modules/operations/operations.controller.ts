@@ -38,6 +38,19 @@ export class OperationsController {
     return this.operationsService.getDashboardMetrics();
   }
 
+  @Get('executive-telemetry')
+  @Roles(
+    UserRole.ADMIN_MANAGER,
+    UserRole.OPERATIONAL_MANAGER,
+    UserRole.SALES_OFFICE,
+    UserRole.ACCOUNTS,
+  )
+  @ApiOperation({ summary: 'Get executive dashboard real database telemetry (revenue growth, machines, SLA & QC)' })
+  async getExecutiveTelemetry(@Query('days') days?: string) {
+    const parsedDays = Math.min(365, Math.max(1, parseInt(days || '7', 10) || 7));
+    return this.operationsService.getExecutiveTelemetry(parsedDays);
+  }
+
   // ─── Operational Order List ────────────────────────────────────────────
 
   @Get('orders')

@@ -59,29 +59,8 @@ export default function OrderTrackingPage() {
   const params = useParams();
   const orderNumber = params.orderNumber as string;
 
-  const [order, setOrder] = useState<any>({
-    id: 'ord-mock-01',
-    orderNumber,
-    status: 'CONFIRMED',
-    currentStatus: 'CONFIRMED',
-    workflowRoute: 'CUSTOMER_ARTWORK',
-    totalAmount: 1475,
-    paidAmount: 1475,
-    paymentStatus: 'PAID',
-    priority: 'HIGH',
-    deliveryMethod: 'COURIER',
-    packages: [],
-    statusHistory: [],
-    items: [
-      {
-        id: 'item-01',
-        productName: 'Premium Visiting Cards',
-        quantity: 500,
-        artworkSource: 'CUSTOMER',
-      },
-    ],
-  });
-
+  const [order, setOrder] = useState<any>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [declarationChecked, setDeclarationChecked] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
@@ -91,13 +70,18 @@ export default function OrderTrackingPage() {
 
   const loadOrder = useCallback(async () => {
     setIsLoading(true);
+    setErrorMsg(null);
     try {
       const data = await api.getOrder(orderNumber);
       if (data) {
         setOrder(data);
+      } else {
+        setOrder(null);
+        setErrorMsg(`No order found for tracking number "${orderNumber}".`);
       }
-    } catch (e) {
-      console.warn('API lookup fallback for tracking', e);
+    } catch (e: any) {
+      setOrder(null);
+      setErrorMsg(e?.message || `Unable to look up order "${orderNumber}".`);
     } finally {
       setIsLoading(false);
     }
@@ -106,6 +90,32 @@ export default function OrderTrackingPage() {
   useEffect(() => {
     loadOrder();
   }, [loadOrder]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 text-xs font-mono text-slate-500">
+        Loading live tracking timeline for #{orderNumber}...
+      </div>
+    );
+  }
+
+  if (errorMsg || !order) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-3 shadow-card">
+          <AlertTriangle className="h-10 w-10 text-rose-500 mx-auto" />
+          <h2 className="text-base font-bold text-slate-900">Order Tracking Unavailable</h2>
+          <p className="text-xs text-slate-600">{errorMsg || 'Order not found.'}</p>
+          <div className="pt-2 flex items-center justify-center gap-2">
+            <Link href="/tracking">
+              <Button variant="outline" size="sm">Track Another Order</Button>
+            </Link>
+            <Button variant="primary" size="sm" onClick={loadOrder}>Retry</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const item = order.items?.[0];
   const isDesignRoute =

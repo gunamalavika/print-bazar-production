@@ -21,22 +21,6 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 function enrichUserWithRoles(userData: AuthenticatedUser | null): AuthenticatedUser | null {
   if (!userData) return null;
   let userRoles = Array.isArray(userData.roles) && userData.roles.length > 0 ? [...userData.roles] : [];
-  if (userRoles.length === 0 && typeof window !== 'undefined') {
-    try {
-      const savedRoster = localStorage.getItem('printbazzar_staff_roster_v3');
-      if (savedRoster) {
-        const parsed = JSON.parse(savedRoster);
-        if (Array.isArray(parsed)) {
-          const matched = parsed.find(
-            (p: any) => p.email?.toLowerCase() === userData.email?.toLowerCase() || p.id === userData.id
-          );
-          if (matched && Array.isArray(matched.roles) && matched.roles.length > 0) {
-            userRoles = matched.roles;
-          }
-        }
-      }
-    } catch {}
-  }
   if (userRoles.length === 0 && userData.role) {
     userRoles = [userData.role];
   }

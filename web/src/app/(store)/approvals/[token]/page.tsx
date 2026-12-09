@@ -1,22 +1,17 @@
 'use client';
 
-import React, { use, useState } from 'react';
+import React, { use, useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   CheckCircle2,
   AlertCircle,
-  FileCheck,
-  ShieldCheck,
-  ZoomIn,
-  ZoomOut,
-  RotateCw,
   Printer,
-  ArrowRight,
   MessageSquare,
-  Lock,
+  FileText,
+  ExternalLink,
 } from 'lucide-react';
-import { formatCurrency } from '@/lib/utils';
-import { Button, Badge } from '@/components/ui';
+import { Button } from '@/components/ui';
+import { api, resolveImageUrl } from '@/lib/api';
 
 export default function ProofApprovalWorkspacePage({
   params,
@@ -24,34 +19,136 @@ export default function ProofApprovalWorkspacePage({
   params: Promise<{ token: string }>;
 }) {
   const resolvedParams = use(params);
-  const token = resolvedParams.token || 'PROOF-SECURE-9921';
+  const token = decodeURIComponent(resolvedParams.token || '');
 
+  const [order, setOrder] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [approved, setApproved] = useState(false);
   const [revisionRequested, setRevisionRequested] = useState(false);
   const [revisionReason, setRevisionReason] = useState('');
   const [declarationChecked, setDeclarationChecked] = useState(false);
-  const [activeTab, setActiveTab] = useState<'front' | 'back'>('front');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleApprove = () => {
+  useEffect(() => {
+    let active = true;
+    async function loadProofOrder() {
+      if (!token) {
+        setErrorMsg('Missing proof reference token.');
+        setIsLoading(false);
+        return;
+      }
+      setIsLoading(true);
+      setErrorMsg(null);
+      try {
+        const data = await api.getOrder(token);
+        if (!active) return;
+        if (data) {
+          setOrder(data);
+        } else {
+          setErrorMsg(`No order or digital proof found for "${token}".`);
+        }
+      } catch (err: any) {
+        if (!active) return;
+        setErrorMsg(err?.message || `Unable to load digital proof "${token}".`);
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    }
+    loadProofOrder();
+    return () => {
+      active = false;
+    };
+  }, [token]);
+
+  const primaryItem = order?.items?.[0];
+  const latestArtwork =
+    primaryItem?.artworkVersions?.[0] ||
+    primaryItem?.specifications?.artworkFile ||
+    null;
+  const proofUrl = resolveImageUrl(
+    latestArtwork?.proofUrl ||
+      latestArtwork?.fileUrl ||
+      latestArtwork?.storageKey ||
+      primaryItem?.specifications?.artworkUrl ||
+      '',
+  );
+
+  const handleApprove = async () => {
     if (!declarationChecked) {
       alert('Please check the confirmation declaration before approving.');
       return;
     }
-    setApproved(true);
+    if (!order || !primaryItem) return;
+    setIsSubmitting(true);
+    try {
+      if (latestArtwork?.id) {
+        await api.approveProof({
+          orderItemId: primaryItem.id,
+          artworkVersionId: latestArtwork.id,
+        });
+      } else {
+        await api.transitionWorkflow({
+          orderId: order.id,
+          targetStatus: 'ARTWORK_APPROVED',
+          notes: 'Customer digitally approved proof via Storefront Portal',
+        });
+      }
+      setApproved(true);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to record proof approval.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleRevisionSubmit = (e: React.FormEvent) => {
+  const handleRevisionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!revisionReason.trim()) {
       alert('Please specify the defects or revisions needed.');
       return;
     }
-    setRevisionRequested(true);
+    if (!order || !primaryItem) return;
+    setIsSubmitting(true);
+    try {
+      await api.requestRevision({
+        orderItemId: primaryItem.id,
+        artworkVersionId: latestArtwork?.id,
+        revisionFeedback: revisionReason.trim(),
+      });
+      setRevisionRequested(true);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to submit revision request.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 text-xs font-mono text-slate-500">
+        Loading digital soft proof...
+      </div>
+    );
+  }
+
+  if (errorMsg || !order) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-rose-200 rounded-2xl p-8 text-center space-y-3 shadow-card">
+          <AlertCircle className="h-10 w-10 text-rose-500 mx-auto" />
+          <h2 className="text-base font-bold text-slate-900">Digital Proof Unavailable</h2>
+          <p className="text-xs text-slate-600">{errorMsg || 'Proof not found.'}</p>
+          <Link href="/approvals" className="inline-block pt-2">
+            <Button variant="outline" size="sm">Back to Proof Approvals</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-24">
-      {/* 1. White-First Clean Header */}
       <div className="bg-white text-slate-900 py-6 px-4 sm:px-8 border-b border-slate-200 blueprint-grid">
         <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -62,94 +159,68 @@ export default function ProofApprovalWorkspacePage({
               <div className="flex items-center gap-2">
                 <h1 className="text-lg font-black text-slate-900 font-display">Digital Proof Approval Workspace</h1>
                 <span className="text-[10px] font-mono bg-slate-100 text-slate-800 px-2 py-0.5 rounded border border-slate-200">
-                  TOKEN: {token}
+                  ORDER: #{order.orderNumber}
                 </span>
               </div>
               <p className="text-xs text-slate-500">
-                Calibrated 1:1 Soft Proof Inspection prior to Pre-Production Press Plate Release
+                {primaryItem?.productName || 'Print Job'} • Qty: {primaryItem?.quantity || 0} units
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-xs font-mono text-slate-500">ORDER: <strong>#PB-2026-0001</strong></span>
+            <span className="text-xs font-mono text-slate-500">
+              CUSTOMER: <strong>{order.customer?.fullName || 'Customer'}</strong>
+            </span>
             <span className="text-xs font-mono bg-amber-50 text-amber-900 px-2.5 py-1 rounded border border-amber-300 font-bold">
-              STATUS: AWAITING SIGN-OFF
+              {order.status}
             </span>
           </div>
         </div>
       </div>
 
-      {/* 2. Main Proof Inspection Grid */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column: Proof Canvas */}
           <div className="lg:col-span-8 space-y-4">
-            {/* Canvas Toolbar */}
-            <div className="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between shadow-card">
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setActiveTab('front')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    activeTab === 'front'
-                      ? 'bg-slate-900 text-[#FFED00] shadow-xs'
-                      : 'bg-slate-50 text-slate-600 hover:text-slate-900 border border-slate-200'
-                  }`}
-                >
-                  Front Side (CMYK + Raised Spot UV)
-                </button>
-                <button
-                  onClick={() => setActiveTab('back')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    activeTab === 'back'
-                      ? 'bg-slate-900 text-[#FFED00] shadow-xs'
-                      : 'bg-slate-50 text-slate-600 hover:text-slate-900 border border-slate-200'
-                  }`}
-                >
-                  Back Side (Full Bleed CMYK)
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2 text-xs font-mono text-slate-500">
-                <span>ZOOM: 100% (1:1)</span>
-              </div>
-            </div>
-
-            {/* Simulated High-Res Proof Card Preview */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-8 shadow-card flex flex-col items-center justify-center min-h-[420px] relative overflow-hidden">
-              {/* Bleed Safety Guide Lines */}
-              <div className="absolute top-4 left-4 text-[10px] font-mono text-rose-500 font-bold flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-rose-500" />
-                <span>3.0 mm Red Safety Bleed Line</span>
-              </div>
-
-              <div className="w-full max-w-md aspect-[1.75/1] bg-gradient-to-br from-slate-900 to-slate-950 rounded-xl p-6 text-white shadow-2xl relative border-2 border-dashed border-rose-400">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <span className="text-[10px] font-mono tracking-widest text-[#FFED00] uppercase font-bold">
-                      ACME LOGISTICS CORP
-                    </span>
-                    <h3 className="text-lg font-black text-white mt-1 font-display">Vikram Sharma</h3>
-                    <p className="text-xs text-slate-300">Chief Operating Officer</p>
-                  </div>
-                  <div className="h-8 w-8 rounded bg-[#FFED00] text-slate-950 flex items-center justify-center font-black text-xs">
-                    AL
-                  </div>
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-8 shadow-card flex flex-col items-center justify-center min-h-[420px]">
+              {proofUrl ? (
+                <div className="w-full space-y-4 text-center">
+                  {/\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(proofUrl) ? (
+                    <img
+                      src={proofUrl}
+                      alt={latestArtwork?.originalFileName || 'Proof artwork'}
+                      className="max-h-[480px] mx-auto rounded-lg border border-slate-200 object-contain"
+                    />
+                  ) : (
+                    <div className="p-8 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                      <FileText className="h-12 w-12 text-slate-400 mx-auto" />
+                      <p className="text-sm font-semibold text-slate-800">
+                        {latestArtwork?.originalFileName || 'Production Proof Document'}
+                      </p>
+                      <a
+                        href={proofUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 underline"
+                      >
+                        <span>Open / Download Soft Proof File</span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  )}
                 </div>
-
-                <div className="mt-8 pt-3 border-t border-slate-800 text-[10px] font-mono text-slate-400 space-y-0.5">
-                  <p>vikram.sharma@acmelogistics.in</p>
-                  <p>+91 (022) 8940-2100 • BKC Tower 4, Mumbai</p>
+              ) : (
+                <div className="text-center space-y-2 text-slate-500">
+                  <FileText className="h-10 w-10 mx-auto text-slate-300" />
+                  <p className="text-sm font-semibold text-slate-700">No soft proof file uploaded yet</p>
+                  <p className="text-xs text-slate-400">
+                    Prepress has not attached a proof file to this order item yet.
+                  </p>
                 </div>
-              </div>
-
-              <div className="mt-6 text-center text-xs text-slate-500 font-mono">
-                Proof Calibrated: FOGRA39 Coated CMYK • 300 DPI High-Density Raster
-              </div>
+              )}
             </div>
           </div>
 
-          {/* Right Column: Sign-off Controls */}
           <div className="lg:col-span-4 space-y-4">
             <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-elevated space-y-4">
               <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 font-display border-b border-slate-100 pb-3">
@@ -178,7 +249,8 @@ export default function ProofApprovalWorkspacePage({
                     variant="primary"
                     size="lg"
                     className="w-full shadow-brand"
-                    disabled={!declarationChecked}
+                    disabled={!declarationChecked || isSubmitting}
+                    isLoading={isSubmitting}
                     onClick={handleApprove}
                   >
                     <span>Approve & Authorize Production</span>
@@ -198,6 +270,7 @@ export default function ProofApprovalWorkspacePage({
                       variant="outline"
                       size="sm"
                       className="w-full mt-2"
+                      disabled={isSubmitting}
                       onClick={handleRevisionSubmit}
                     >
                       <MessageSquare className="h-3.5 w-3.5 mr-1.5" />
@@ -210,9 +283,9 @@ export default function ProofApprovalWorkspacePage({
                   <CheckCircle2 className="h-8 w-8 text-emerald-600 mx-auto" />
                   <h4 className="text-sm font-black text-emerald-950 font-display">Proof Sign-Off Recorded!</h4>
                   <p className="text-xs text-emerald-800">
-                    Your authorization has been recorded in the Plant Job Card. Press run scheduled immediately.
+                    Your authorization has been recorded for Order #{order.orderNumber}.
                   </p>
-                  <Link href="/tracking/PB-2026-0001" className="inline-block pt-2">
+                  <Link href={`/tracking/${encodeURIComponent(order.orderNumber)}`} className="inline-block pt-2">
                     <Button variant="primary" size="sm">
                       <span>View Live Order Progress</span>
                     </Button>
@@ -223,7 +296,7 @@ export default function ProofApprovalWorkspacePage({
                   <AlertCircle className="h-8 w-8 text-amber-600 mx-auto" />
                   <h4 className="text-sm font-black text-amber-950 font-display">Revision Submitted</h4>
                   <p className="text-xs text-amber-900">
-                    Our prepress team is modifying the proof. You will be notified via SMS/email with revision v2.
+                    Our prepress team has received your revision request for Order #{order.orderNumber}.
                   </p>
                 </div>
               )}
