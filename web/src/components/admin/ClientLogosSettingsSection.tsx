@@ -77,15 +77,11 @@ export function ClientLogosSettingsSection({
   };
 
   const uploadSingleAsset = async (file: File): Promise<string> => {
-    try {
-      const uploaded = await api.uploadMedia(file, 'branding');
-      if (uploaded?.url) {
-        return uploaded.url;
-      }
-    } catch {
-      // Fallback to base64 data URL if media upload fails
+    const uploaded = await api.uploadMedia(file, 'branding');
+    if (!uploaded?.url) {
+      throw new Error('Client logo upload to S3 failed.');
     }
-    return readFileAsDataUrl(file);
+    return uploaded.url;
   };
 
   const handleMultiUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

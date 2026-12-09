@@ -677,11 +677,16 @@ function extractS3KeyFromInput(input?: string | null): string | null {
 
 export function resolveImageUrl(url?: string | null): string {
   if (!url || !url.trim()) {
-    return 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=600&auto=format&fit=crop&q=80';
+    return '';
   }
   const trimmed = url.trim();
 
-  // Absolute external URLs (S3 presigned URLs, Unsplash, CDNs), data URIs, and blob previews
+  // Reject unmigrated legacy local /uploads/ references so Vercel never requests missing 404 paths
+  if (trimmed.startsWith('/uploads/') || trimmed.startsWith('uploads/')) {
+    return '';
+  }
+
+  // Absolute external URLs (S3 presigned URLs, CDNs), data URIs, and blob previews
   if (
     trimmed.startsWith('http://') ||
     trimmed.startsWith('https://') ||
@@ -1290,6 +1295,7 @@ export const api = {
     const formData = new FormData();
     formData.append('file', file);
     if (folder) formData.append('folder', folder);
+    const qs = folder ? `?folder=${encodeURIComponent(folder)}` : '';
     return fetchApi<{
       url: string;
       storageKey?: string;
@@ -1297,7 +1303,7 @@ export const api = {
       originalName: string;
       size: number;
       mimetype: string;
-    }>('/admin/catalogue/upload-media', { method: 'POST', body: formData });
+    }>(`/admin/catalogue/upload-media${qs}`, { method: 'POST', body: formData });
   },
   adminAddProductImage: (productId: string, data: any) =>
     fetchApi<ProductImageItem>(`/admin/catalogue/products/${productId}/images`, { method: 'POST', body: JSON.stringify(data) }),

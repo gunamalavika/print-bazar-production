@@ -284,24 +284,31 @@ function ProductsCatalogueContent() {
         {/* 1. CATALOGUE / DEDICATED CATEGORY BANNER */}
         {activeCategory ? (
           activeCategory.banner?.isEnabled &&
-          (activeCategory.banner.desktopImageUrl || activeCategory.banner.mobileImageUrl) ? (
+          (resolveImageUrl(activeCategory.banner.desktopImageUrl) ||
+            resolveImageUrl(activeCategory.banner.mobileImageUrl)) ? (
             <div className="mb-4 sm:mb-7 overflow-hidden rounded-[14px] sm:rounded-2xl border border-neutral-200/80 bg-white shadow-xs">
-              {activeCategory.banner.mobileImageUrl && (
+              {resolveImageUrl(activeCategory.banner.mobileImageUrl) && (
                 <img
                   src={resolveImageUrl(activeCategory.banner.mobileImageUrl)}
                   alt={activeCategory.name}
                   className="w-full h-auto max-h-[260px] object-cover block sm:hidden"
                 />
               )}
-              <img
-                src={resolveImageUrl(
-                  activeCategory.banner.desktopImageUrl || activeCategory.banner.mobileImageUrl
-                )}
-                alt={activeCategory.name}
-                className={`w-full h-auto max-h-[240px] sm:max-h-[320px] lg:max-h-[360px] object-cover ${
-                  activeCategory.banner.mobileImageUrl ? 'hidden sm:block' : 'block'
-                }`}
-              />
+              {(resolveImageUrl(activeCategory.banner.desktopImageUrl) ||
+                resolveImageUrl(activeCategory.banner.mobileImageUrl)) && (
+                <img
+                  src={
+                    resolveImageUrl(activeCategory.banner.desktopImageUrl) ||
+                    resolveImageUrl(activeCategory.banner.mobileImageUrl)
+                  }
+                  alt={activeCategory.name}
+                  className={`w-full h-auto max-h-[240px] sm:max-h-[320px] lg:max-h-[360px] object-cover ${
+                    resolveImageUrl(activeCategory.banner.mobileImageUrl)
+                      ? 'hidden sm:block'
+                      : 'block'
+                  }`}
+                />
+              )}
             </div>
           ) : null
         ) : (

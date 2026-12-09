@@ -37,7 +37,7 @@ import {
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { Button } from '@/components/ui';
-import { api, getApiHost } from '@/lib/api';
+import { api, downloadFile } from '@/lib/api';
 import { formatDateTime, resolveArtworkUrl } from '@/lib/utils';
 
 // Helper to sanitize specification values & auto-hide non-applicable/empty specs
@@ -296,41 +296,12 @@ export default function ShopFloorJobCardPage({
 
   const downloadArtworkAsset = async (art: any, index = 1) => {
     const rawUrl = art?.storageKey || art?.fileUrl || art?.proofUrl;
-    if (!rawUrl) return;
-    const apiBase = getApiHost();
-    let targetPath = String(rawUrl);
-    if (!targetPath.startsWith('http')) {
-      if (targetPath.startsWith('/uploads')) {
-        targetPath = `${apiBase}${targetPath}`;
-      } else if (targetPath.startsWith('uploads/')) {
-        targetPath = `${apiBase}/${targetPath}`;
-      } else if (targetPath.startsWith('artwork/')) {
-        targetPath = `${apiBase}/uploads/${targetPath}`;
-      } else if (targetPath.startsWith('/')) {
-        targetPath = `${apiBase}${targetPath}`;
-      } else {
-        targetPath = `${apiBase}/uploads/artwork/${targetPath}`;
-      }
-    }
+    if (!rawUrl && !art?.storageKey) return;
     const fileName =
       art?.originalFileName ||
       `${jobData?.jobNumber || order?.orderNumber || 'Job'}_Approved_Artwork_V${art?.versionNumber || index}.pdf`;
 
-    try {
-      const res = await fetch(targetPath);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const blob = await res.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(blobUrl);
-    } catch {
-      window.open(targetPath, '_blank');
-    }
+    await downloadFile(rawUrl, fileName, art?.storageKey);
   };
 
   const handleDownloadAllApprovedArtworks = async () => {

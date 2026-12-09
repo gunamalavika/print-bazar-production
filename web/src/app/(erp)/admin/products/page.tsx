@@ -553,7 +553,7 @@ export default function AdminProductsPage() {
                     <div className="flex items-center gap-2.5">
                       {/* Compact Thumbnail (40x40) */}
                       <div className="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200/80 overflow-hidden shrink-0 flex items-center justify-center">
-                        {primaryImg ? (
+                        {primaryImg && resolveImageUrl(primaryImg.url) ? (
                           <img
                             src={resolveImageUrl(primaryImg.url)}
                             alt={prod.name}
@@ -759,7 +759,7 @@ export default function AdminProductsPage() {
                         <td className="py-4 px-4 align-middle">
                           <div className="flex items-center gap-3.5 min-w-0">
                             <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200/80 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs group-hover:border-slate-300 transition-colors">
-                              {primaryImg ? (
+                              {primaryImg && resolveImageUrl(primaryImg.url) ? (
                                 <img
                                   src={resolveImageUrl(primaryImg.url)}
                                   alt={prod.name}

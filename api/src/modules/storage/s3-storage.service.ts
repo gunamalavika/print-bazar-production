@@ -880,4 +880,100 @@ export class S3StorageService implements OnModuleInit {
     const signed = await this.getPresignedGetUrl(key, options);
     return signed.url;
   }
+
+  /**
+   * Persist a small JSON document at an exact normalized S3 key (e.g. branding/site-settings.json).
+   */
+  async putJsonObject(rawKey: string, payload: unknown): Promise<void> {
+    const key = this.normalizeAndValidateKey(rawKey);
+    const body = Buffer.from(JSON.stringify(payload, null, 2), 'utf-8');
+    try {
+      await this.s3Client.send(
+        new PutObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          Body: body,
+          ContentType: 'application/json',
+          ContentLength: body.length,
+        }),
+      );
+    } catch (err) {
+      this.mapAwsError(err, 'putJsonObject', key);
+    }
+  }
+
+  /**
+   * Read and parse a JSON document from S3; returns null when the object does not exist.
+   */
+  async getJsonObject<T>(rawKey: string): Promise<T | null> {
+    const key = this.normalizeAndValidateKey(rawKey);
+    try {
+      const obj = await this.getObjectStream(key);
+      const chunks: Buffer[] = [];
+      for await (const chunk of obj.stream) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      }
+      const raw = Buffer.concat(chunks).toString('utf-8');
+      return JSON.parse(raw) as T;
+    } catch (err: any) {
+      if (err instanceof NotFoundException) {
+        return null;
+      }
+      this.mapAwsError(err, 'getJsonObject', key);
+    }
+  }
+
+  /**
+   * Validates legacy `/uploads/...` URLs against AWS S3 before emitting URLs:
+   * - Static Next.js public paths (`/images/...`, `/brand-logo...`, `/logo...`, `/favicon...`) pass through unchanged.
+   * - Valid managed S3 URLs/keys pass through cleanly.
+   * - Legacy `/uploads/<rest>` paths are promoted to `/api/v1/storage/...` ONLY when the matching object
+   *   actually exists in S3; missing legacy files return `null` so invalid S3 URLs are never generated.
+   */
+  async resolveLegacyUploadReference(
+    rawUrl?: string | null,
+    fallbackFolder: S3StorageFolder = 'products',
+  ): Promise<string | null> {
+    if (!rawUrl || !rawUrl.trim()) return null;
+    const trimmed = rawUrl.trim();
+
+    if (
+      trimmed.startsWith('/images/') ||
+      trimmed.startsWith('/brand-logo') ||
+      trimmed.startsWith('/logo') ||
+      trimmed.startsWith('/favicon')
+    ) {
+      return trimmed;
+    }
+
+    const directKey = this.extractS3Key(trimmed);
+    if (directKey) {
+      return this.buildStableMediaUrl(directKey);
+    }
+
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+
+    if (trimmed.startsWith('/uploads/') || trimmed.startsWith('uploads/')) {
+      const relative = trimmed.replace(/^\/?uploads\/+/, '');
+      const candidates = [relative];
+      if (!relative.includes('/')) {
+        candidates.push(`${fallbackFolder}/${relative}`);
+      }
+      for (const candidate of candidates) {
+        try {
+          const normalized = this.normalizeAndValidateKey(candidate);
+          if (await this.exists(normalized)) {
+            return this.buildStableMediaUrl(normalized);
+          }
+        } catch {
+          // Ignore invalid candidate keys or unreachable local S3 checks
+        }
+      }
+      return null;
+    }
+
+    return trimmed;
+  }
 }

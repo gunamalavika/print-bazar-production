@@ -368,7 +368,7 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                       />
                     ) : (
                       <>
-                        {howToOrder.thumbnailUrl ? (
+                        {resolveImageUrl(howToOrder.thumbnailUrl) ? (
                           <img
                             src={resolveImageUrl(howToOrder.thumbnailUrl)}
                             alt={howToOrder.heading || `${product.name} instructional video`}

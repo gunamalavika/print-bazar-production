@@ -201,7 +201,7 @@ export function WatchAndBuySection({ initialSettings }: WatchAndBuySectionProps)
                 >
                   {/* Video 9:16 Thumbnail Area */}
                   <div className="relative aspect-[9/16] w-full bg-neutral-900 rounded-t-xl overflow-hidden">
-                    {video.thumbnailUrl ? (
+                    {resolveImageUrl(video.thumbnailUrl) ? (
                       <img
                         src={resolveImageUrl(video.thumbnailUrl)}
                         alt={video.title || prod?.name || 'Watch & Buy Video'}
@@ -253,7 +253,7 @@ export function WatchAndBuySection({ initialSettings }: WatchAndBuySectionProps)
                       className="p-2.5 sm:p-3 flex items-center gap-2.5 bg-white hover:bg-neutral-50 transition-colors border-t border-neutral-100 mt-auto"
                     >
                       <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg bg-neutral-50 border border-neutral-200/80 overflow-hidden shrink-0 flex items-center justify-center">
-                        {prod.imageUrl ? (
+                        {resolveImageUrl(prod.imageUrl) ? (
                           <img
                             src={resolveImageUrl(prod.imageUrl)}
                             alt={prod.name}
@@ -379,7 +379,7 @@ export function WatchAndBuySection({ initialSettings }: WatchAndBuySectionProps)
                   className="flex items-center gap-2.5 min-w-0 flex-1 group/prod"
                 >
                   <div className="w-9 h-9 rounded-lg bg-white overflow-hidden shrink-0">
-                    {activeVideo.product.imageUrl && (
+                    {resolveImageUrl(activeVideo.product.imageUrl) && (
                       <img
                         src={resolveImageUrl(activeVideo.product.imageUrl)}
                         alt={activeVideo.product.name}

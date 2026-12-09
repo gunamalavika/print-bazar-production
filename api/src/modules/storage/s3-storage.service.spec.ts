@@ -309,5 +309,42 @@ describe('S3StorageService', () => {
       expect(putRes.storageKey).toMatch(/^customer-artworks\/\d{4}\/\d{2}\/.+\.pdf$/);
       expect(putRes.fileUrl).toBe(`/api/v1/storage/private/${putRes.storageKey}`);
     });
+
+    it('resolves legacy /uploads paths only when present in S3 and preserves static public assets', async () => {
+      const service = new S3StorageService();
+
+      expect(await service.resolveLegacyUploadReference('/images/home/hero-products.jpg')).toBe(
+        '/images/home/hero-products.jpg',
+      );
+      expect(await service.resolveLegacyUploadReference('/brand-logo.png')).toBe('/brand-logo.png');
+
+      mockSend.mockRejectedValueOnce({ name: 'NotFound', $metadata: { httpStatusCode: 404 } });
+      expect(
+        await service.resolveLegacyUploadReference(
+          '/uploads/products/Modern_Warehouse_Storage_Aisles_1793731996649.webp',
+        ),
+      ).toBeNull();
+
+      mockSend.mockResolvedValueOnce({});
+      expect(
+        await service.resolveLegacyUploadReference('/uploads/products/existing-card.webp'),
+      ).toBe('/api/v1/storage/public/products/existing-card.webp');
+    });
+
+    it('persists and reads JSON settings documents from S3 and returns null on missing key', async () => {
+      const service = new S3StorageService();
+      await service.putJsonObject('branding/site-settings.json', { siteName: 'PRINT BAZZAR' });
+      expect(mockSend).toHaveBeenCalledTimes(1);
+
+      mockSend.mockResolvedValueOnce({
+        Body: Readable.from([Buffer.from(JSON.stringify({ siteName: 'PRINT BAZZAR' }))]),
+        ContentType: 'application/json',
+      });
+      const loaded = await service.getJsonObject<{ siteName: string }>('branding/site-settings.json');
+      expect(loaded).toEqual({ siteName: 'PRINT BAZZAR' });
+
+      mockSend.mockRejectedValueOnce({ name: 'NoSuchKey', $metadata: { httpStatusCode: 404 } });
+      expect(await service.getJsonObject('branding/missing.json')).toBeNull();
+    });
   });
 });

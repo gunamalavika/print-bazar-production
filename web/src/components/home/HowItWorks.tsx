@@ -49,12 +49,8 @@ export function HowItWorks() {
               <div className="rounded-xl overflow-hidden bg-slate-100 aspect-[4/3] relative">
                 <img
                   src="/images/home/press-machine.jpg"
-                  alt="Industrial Heidelberg & HP Indigo Press Operations"
+                  alt="Commercial Printing Press Operations"
                   className="w-full h-full object-cover object-center"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src =
-                      'https://images.unsplash.com/photo-1563986768609-322da13575f3?w=800&auto=format&fit=crop&q=80';
-                  }}
                 />
                 <div className="absolute bottom-3 left-3 right-3 bg-slate-900/90 backdrop-blur-xs text-white p-3 rounded-lg border border-slate-700/60 text-xs">
                   <div className="flex items-center justify-between font-mono font-bold text-[11px] text-[#FFED00]">

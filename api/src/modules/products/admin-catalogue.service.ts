@@ -386,7 +386,6 @@ export class AdminCatalogueService {
     }
     if (
       trimmed.startsWith('/api/v1/storage/public/') ||
-      trimmed.startsWith('/uploads/') ||
       trimmed.startsWith('http://') ||
       trimmed.startsWith('https://')
     ) {

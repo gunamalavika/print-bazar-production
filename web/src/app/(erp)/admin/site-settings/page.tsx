@@ -193,19 +193,8 @@ export default function AdminSiteSettingsPage() {
 
     setIsUploading(true);
     try {
-      let uploadedUrl = '';
-      try {
-        const res = await api.uploadMedia(file);
-        uploadedUrl = res.url;
-      } catch {
-        // Fallback to Data URL if backend media endpoint is unreachable
-        uploadedUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-      }
+      const res = await api.uploadMedia(file, 'branding');
+      const uploadedUrl = res.url;
 
       const newSlide: SiteHeroImage = {
         id: `hero-${Date.now()}`,
@@ -262,20 +251,9 @@ export default function AdminSiteSettingsPage() {
 
     setIsUploading(true);
     try {
-      let uploadedUrl = '';
-      try {
-        const res = await api.uploadMedia(file);
-        uploadedUrl = res.url;
-      } catch {
-        uploadedUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-      }
-      setNewHeroMobileUrl(uploadedUrl);
-      showToast('Dedicated mobile banner uploaded! Click "Add Banner" or "Upload Desktop Banner" to save.');
+      const res = await api.uploadMedia(file, 'branding');
+      setNewHeroMobileUrl(res.url);
+      showToast('Dedicated mobile banner uploaded to S3! Click "Add Banner" to save.');
     } catch (err: any) {
       alert(err?.message || 'Failed to upload mobile banner');
     } finally {
@@ -293,20 +271,9 @@ export default function AdminSiteSettingsPage() {
 
     setIsUploading(true);
     try {
-      let uploadedUrl = '';
-      try {
-        const res = await api.uploadMedia(file);
-        uploadedUrl = res.url;
-      } catch {
-        uploadedUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-      }
-      handleUpdateHeroSlide(targetSlideIdForMobileUpload, { mobileImageUrl: uploadedUrl });
-      showToast('Dedicated mobile banner updated for this slide!');
+      const res = await api.uploadMedia(file, 'branding');
+      handleUpdateHeroSlide(targetSlideIdForMobileUpload, { mobileImageUrl: res.url });
+      showToast('Dedicated mobile banner updated in S3 for this slide!');
     } catch (err: any) {
       alert(err?.message || 'Failed to upload mobile banner');
     } finally {
@@ -1199,8 +1166,11 @@ export default function AdminSiteSettingsPage() {
                       alt={slide?.altText || settings.heroAltText}
                       className="w-full h-full object-cover object-center"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src =
-                          'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=1600&auto=format&fit=crop&q=80';
+                        const el = e.target as HTMLImageElement;
+                        if (!el.dataset.fallbackApplied) {
+                          el.dataset.fallbackApplied = '1';
+                          el.src = '/images/home/hero-products.jpg';
+                        }
                       }}
                     />
                   </div>
@@ -1398,8 +1368,11 @@ export default function AdminSiteSettingsPage() {
                             alt={slide?.altText || settings.heroAltText}
                             className="w-full h-full object-cover object-center"
                             onError={(e) => {
-                              (e.target as HTMLImageElement).src =
-                                'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=800&auto=format&fit=crop&q=80';
+                              const el = e.target as HTMLImageElement;
+                              if (!el.dataset.fallbackApplied) {
+                                el.dataset.fallbackApplied = '1';
+                                el.src = '/images/home/hero-products.jpg';
+                              }
                             }}
                           />
                           {/* Banner source indicator */}
@@ -2484,8 +2457,11 @@ export default function AdminSiteSettingsPage() {
                           alt={slide.altText || 'Hero Banner'}
                           className="w-full h-full object-cover"
                           onError={(e) => {
-                            (e.target as HTMLImageElement).src =
-                              'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=800&auto=format&fit=crop&q=80';
+                            const el = e.target as HTMLImageElement;
+                            if (!el.dataset.fallbackApplied) {
+                              el.dataset.fallbackApplied = '1';
+                              el.src = '/images/home/hero-products.jpg';
+                            }
                           }}
                         />
                         <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/75 text-[#F4C41C] font-mono text-[9px] font-bold">
@@ -2506,8 +2482,11 @@ export default function AdminSiteSettingsPage() {
                               alt={slide.altText || 'Mobile Hero Banner'}
                               className="w-full h-full object-cover"
                               onError={(e) => {
-                                (e.target as HTMLImageElement).src =
-                                  'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=800&auto=format&fit=crop&q=80';
+                                const el = e.target as HTMLImageElement;
+                                if (!el.dataset.fallbackApplied) {
+                                  el.dataset.fallbackApplied = '1';
+                                  el.src = '/images/home/hero-products.jpg';
+                                }
                               }}
                             />
                             <button

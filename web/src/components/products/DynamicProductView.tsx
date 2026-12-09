@@ -94,8 +94,8 @@ function getOptionAdditionalTierCharge(
     (ap) =>
       ap.groupCode === groupCode &&
       (ap.optionValue === optionValue ||
-       norm(ap.optionValue) === target ||
-       String(ap.optionValue).toLowerCase().trim() === String(optionValue).toLowerCase().trim())
+        norm(ap.optionValue) === target ||
+        String(ap.optionValue).toLowerCase().trim() === String(optionValue).toLowerCase().trim())
   );
   if (groupRows.length === 0) return null;
 
@@ -174,7 +174,7 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
   const productBanner = product.banner;
   const hasEnabledBanner = Boolean(
     productBanner?.isEnabled &&
-      (productBanner.desktopImageUrl || productBanner.mobileImageUrl)
+    (productBanner.desktopImageUrl || productBanner.mobileImageUrl)
   );
 
   // Curated Images: only use pink rigid box showcase for custom-rigid-box
@@ -188,11 +188,11 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
 
     return product.category?.image
       ? [
-          {
-            url: resolveImageUrl(product.category.image),
-            alt: product.name,
-          },
-        ]
+        {
+          url: resolveImageUrl(product.category.image),
+          alt: product.name,
+        },
+      ]
       : [];
   }, [product.images, product.name, product.category]);
 
@@ -251,7 +251,7 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       api
         .getPublicPersonalizationTemplate(product.personalizationTemplateId)
         .then((tmpl) => setPersonalizationTemplate(tmpl))
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => setIsLoadingPersonalization(false));
     }
   }, [product.personalizationTemplate, product.personalizationTemplateId, personalizationTemplate]);
@@ -876,81 +876,81 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
     );
   }, [product, selectedOptions]);
 
-// Helper to detect if user selections, configuration rules, or product settings mandate design service
-function detectIsDesignServiceSelected(
-  selectedOptions: Record<string, any>,
-  optionGroups: ProductOptionGroup[],
-  resolvedArtwork: { designFee?: number; designServiceRequirement?: string; artworkStatus?: string },
-  productDesignReq?: string
-): boolean {
-  // Check user selections
-  for (const [key, val] of Object.entries(selectedOptions || {})) {
-    if (val === undefined || val === null) continue;
-    const normKey = String(key).toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (normKey.includes('design') || normKey.includes('artworkservice') || normKey.includes('hireservice')) {
-      const strVal = String(val).toLowerCase().trim();
-      if (strVal === 'no' || strVal === 'false' || strVal === 'none' || strVal.includes('upload') || strVal.includes('own_file')) {
-        return false;
-      }
-      if (strVal === 'yes' || strVal === 'true' || strVal === 'required' || strVal.includes('hire') || strVal.includes('assist') || strVal.includes('need') || strVal.includes('yes_please')) {
-        return true;
-      }
-    }
-  }
-
-  // Check group names/codes
-  for (const grp of optionGroups || []) {
-    const normName = String(grp.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const normCode = String(grp.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (
-      normName.includes('design') ||
-      normCode.includes('design') ||
-      normName.includes('artwork') ||
-      normCode.includes('artwork') ||
-      normName.includes('designer')
-    ) {
-      const val = selectedOptions[grp.code] ?? selectedOptions[grp.id];
-      if (val !== undefined && val !== null) {
-        const opt = grp.options?.find((o) => o.value === val || (o as any).id === val);
-        const rawVal = opt?.label || opt?.value || val;
-        const strVal = String(rawVal).toLowerCase().trim();
-        if (
-          strVal === 'no' ||
-          strVal === 'false' ||
-          strVal === 'none' ||
-          strVal.includes('upload') ||
-          strVal.includes('own_file') ||
-          strVal.includes('self') ||
-          strVal.includes('provide_own') ||
-          strVal.includes('skip')
-        ) {
+  // Helper to detect if user selections, configuration rules, or product settings mandate design service
+  function detectIsDesignServiceSelected(
+    selectedOptions: Record<string, any>,
+    optionGroups: ProductOptionGroup[],
+    resolvedArtwork: { designFee?: number; designServiceRequirement?: string; artworkStatus?: string },
+    productDesignReq?: string
+  ): boolean {
+    // Check user selections
+    for (const [key, val] of Object.entries(selectedOptions || {})) {
+      if (val === undefined || val === null) continue;
+      const normKey = String(key).toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (normKey.includes('design') || normKey.includes('artworkservice') || normKey.includes('hireservice')) {
+        const strVal = String(val).toLowerCase().trim();
+        if (strVal === 'no' || strVal === 'false' || strVal === 'none' || strVal.includes('upload') || strVal.includes('own_file')) {
           return false;
         }
-        if (
-          strVal === 'yes' ||
-          strVal === 'true' ||
-          strVal === 'required' ||
-          strVal.includes('hire') ||
-          strVal.includes('assist') ||
-          strVal.includes('need') ||
-          strVal.includes('yes_please')
-        ) {
+        if (strVal === 'yes' || strVal === 'true' || strVal === 'required' || strVal.includes('hire') || strVal.includes('assist') || strVal.includes('need') || strVal.includes('yes_please')) {
           return true;
         }
       }
     }
-  }
 
-  // Check rule outcome or product requirement
-  if (resolvedArtwork.designServiceRequirement === 'REQUIRED' || productDesignReq === 'REQUIRED') {
-    return true;
-  }
-  if (resolvedArtwork.designFee !== undefined && Number(resolvedArtwork.designFee) > 0 && resolvedArtwork.artworkStatus === 'DISABLED') {
-    return true;
-  }
+    // Check group names/codes
+    for (const grp of optionGroups || []) {
+      const normName = String(grp.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const normCode = String(grp.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (
+        normName.includes('design') ||
+        normCode.includes('design') ||
+        normName.includes('artwork') ||
+        normCode.includes('artwork') ||
+        normName.includes('designer')
+      ) {
+        const val = selectedOptions[grp.code] ?? selectedOptions[grp.id];
+        if (val !== undefined && val !== null) {
+          const opt = grp.options?.find((o) => o.value === val || (o as any).id === val);
+          const rawVal = opt?.label || opt?.value || val;
+          const strVal = String(rawVal).toLowerCase().trim();
+          if (
+            strVal === 'no' ||
+            strVal === 'false' ||
+            strVal === 'none' ||
+            strVal.includes('upload') ||
+            strVal.includes('own_file') ||
+            strVal.includes('self') ||
+            strVal.includes('provide_own') ||
+            strVal.includes('skip')
+          ) {
+            return false;
+          }
+          if (
+            strVal === 'yes' ||
+            strVal === 'true' ||
+            strVal === 'required' ||
+            strVal.includes('hire') ||
+            strVal.includes('assist') ||
+            strVal.includes('need') ||
+            strVal.includes('yes_please')
+          ) {
+            return true;
+          }
+        }
+      }
+    }
 
-  return false;
-}
+    // Check rule outcome or product requirement
+    if (resolvedArtwork.designServiceRequirement === 'REQUIRED' || productDesignReq === 'REQUIRED') {
+      return true;
+    }
+    if (resolvedArtwork.designFee !== undefined && Number(resolvedArtwork.designFee) > 0 && resolvedArtwork.artworkStatus === 'DISABLED') {
+      return true;
+    }
+
+    return false;
+  }
 
   // Real-time authoritative computation of active design fee and production totals
   const isDesignServiceSelected = useMemo(() => {
@@ -968,8 +968,8 @@ function detectIsDesignServiceSelected(
       resolvedArtwork.designFee !== undefined && Number(resolvedArtwork.designFee) > 0
         ? Number(resolvedArtwork.designFee)
         : Number((product as any).designServiceFee ?? (product as any).designServicePrice) > 0
-        ? Number((product as any).designServiceFee ?? (product as any).designServicePrice)
-        : 150
+          ? Number((product as any).designServiceFee ?? (product as any).designServicePrice)
+          : 150
     );
   }, [isDesignServiceSelected, resolvedArtwork.designFee, product]);
 
@@ -982,8 +982,8 @@ function detectIsDesignServiceSelected(
     shippingQuote?.finalShippingAmount !== undefined && shippingQuote?.finalShippingAmount !== null
       ? Number(shippingQuote.finalShippingAmount)
       : shippingQuote?.isFreeShippingApplied
-      ? 0
-      : productCourier;
+        ? 0
+        : productCourier;
 
   const totalDesignCharge = Math.round((activeDesignFee + rawArtworkPrice) * 100) / 100;
   // Effective production subtotal including design service fee and artwork fee
@@ -1245,17 +1245,17 @@ function detectIsDesignServiceSelected(
       serverSubtotal > 0
         ? serverSubtotal
         : matched
-        ? (matched.isRange || selectedQuantity !== matched.quantity
+          ? (matched.isRange || selectedQuantity !== matched.quantity
             ? Math.round(matched.unitPrice * selectedQuantity)
             : matched.totalPrice)
-        : baseRate;
+          : baseRate;
 
     const finalUnitPrice =
       serverUnitPrice > 0
         ? serverUnitPrice
         : selectedQuantity > 0
-        ? Math.round((finalSubtotal / selectedQuantity) * 10000) / 10000
-        : matched?.unitPrice || 0;
+          ? Math.round((finalSubtotal / selectedQuantity) * 10000) / 10000
+          : matched?.unitPrice || 0;
 
     const finalTax =
       serverTax > 0 ? serverTax : Math.round(finalSubtotal * 0.18 * 100) / 100;
@@ -1406,8 +1406,8 @@ function detectIsDesignServiceSelected(
 
     const rawDesignFee = isDesignApplicable
       ? (resolvedArtwork.designFee !== undefined && Number(resolvedArtwork.designFee) > 0
-          ? Number(resolvedArtwork.designFee)
-          : Number((product as any).designServiceFee ?? (product as any).designServicePrice) > 0
+        ? Number(resolvedArtwork.designFee)
+        : Number((product as any).designServiceFee ?? (product as any).designServicePrice) > 0
           ? Number((product as any).designServiceFee ?? (product as any).designServicePrice)
           : 150)
       : 0;
@@ -1421,8 +1421,8 @@ function detectIsDesignServiceSelected(
       shippingQuote?.finalShippingAmount !== undefined && shippingQuote?.finalShippingAmount !== null
         ? Number(shippingQuote.finalShippingAmount)
         : shippingQuote?.isFreeShippingApplied
-        ? 0
-        : productCourier;
+          ? 0
+          : productCourier;
     const taxableAmount = Math.round((computedSubtotal + finalShippingFee) * 100) / 100;
     const computedTax = Math.round(taxableAmount * 0.18 * 100) / 100;
     const computedGrandTotal = Math.round((taxableAmount + computedTax) * 100) / 100;
@@ -1486,8 +1486,8 @@ function detectIsDesignServiceSelected(
           hasDesignService
             ? 'REQUIRED'
             : (resolvedArtwork.designServiceRequirement && resolvedArtwork.designServiceRequirement !== 'DISABLED'
-                ? resolvedArtwork.designServiceRequirement
-                : product.designServiceRequirement === 'REQUIRED'
+              ? resolvedArtwork.designServiceRequirement
+              : product.designServiceRequirement === 'REQUIRED'
                 ? 'REQUIRED'
                 : 'DISABLED'),
         designServiceFee: isDesignApplicable ? rawDesignFee : 0,
@@ -1597,8 +1597,8 @@ function detectIsDesignServiceSelected(
           targetIdx >= 0
             ? targetIdx
             : editingCartItemRef.current?.index !== undefined
-            ? editingCartItemRef.current.index
-            : -1;
+              ? editingCartItemRef.current.index
+              : -1;
         if (fallbackIdx >= 0 && fallbackIdx < cart.length) {
           cart[fallbackIdx] = item;
         } else {
@@ -1626,25 +1626,31 @@ function detectIsDesignServiceSelected(
   return (
     <div className="min-h-screen bg-white pb-24 lg:pb-16">
       {/* Separate Backend Product Banner (No Text) */}
-      {hasEnabledBanner && productBanner && (
+      {hasEnabledBanner &&
+        productBanner &&
+        (resolveImageUrl(productBanner.desktopImageUrl) ||
+          resolveImageUrl(productBanner.mobileImageUrl)) && (
         <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6">
           <div className="overflow-hidden rounded-[14px] sm:rounded-2xl border border-neutral-200/80 bg-white shadow-xs">
-            {productBanner.mobileImageUrl && (
+            {resolveImageUrl(productBanner.mobileImageUrl) && (
               <img
                 src={resolveImageUrl(productBanner.mobileImageUrl)}
                 alt={product.name}
                 className="w-full h-auto max-h-[260px] object-cover block sm:hidden"
               />
             )}
-            <img
-              src={resolveImageUrl(
-                productBanner.desktopImageUrl || productBanner.mobileImageUrl
-              )}
-              alt={product.name}
-              className={`w-full h-auto max-h-[240px] sm:max-h-[320px] lg:max-h-[380px] object-cover ${
-                productBanner.mobileImageUrl ? 'hidden sm:block' : 'block'
-              }`}
-            />
+            {(resolveImageUrl(productBanner.desktopImageUrl) ||
+              resolveImageUrl(productBanner.mobileImageUrl)) && (
+              <img
+                src={
+                  resolveImageUrl(productBanner.desktopImageUrl) ||
+                  resolveImageUrl(productBanner.mobileImageUrl)
+                }
+                alt={product.name}
+                className={`w-full h-auto max-h-[240px] sm:max-h-[320px] lg:max-h-[380px] object-cover ${resolveImageUrl(productBanner.mobileImageUrl) ? 'hidden sm:block' : 'block'
+                  }`}
+              />
+            )}
           </div>
         </div>
       )}
@@ -1660,11 +1666,10 @@ function detectIsDesignServiceSelected(
           <div className="lg:col-span-5 lg:sticky lg:top-20 self-start space-y-2.5 sm:space-y-3">
             {/* Main Product Showcase Box */}
             <div
-              className={`relative rounded-2xl overflow-hidden bg-[#EAE8E4] border border-slate-200/90 shadow-sm flex items-center justify-center group transition-all duration-300 ease-in-out ${
-                isScrolled
-                  ? 'h-[240px] sm:h-[280px] lg:h-[290px]'
-                  : 'h-[280px] sm:h-[340px] lg:h-[340px]'
-              }`}
+              className={`relative rounded-2xl overflow-hidden bg-[#EAE8E4] border border-slate-200/90 shadow-sm flex items-center justify-center group transition-all duration-300 ease-in-out ${isScrolled
+                ? 'h-[240px] sm:h-[280px] lg:h-[290px]'
+                : 'h-[280px] sm:h-[340px] lg:h-[340px]'
+                }`}
             >
               <img
                 src={galleryImages[activeImageIdx]?.url || galleryImages[0]?.url}
@@ -1718,11 +1723,10 @@ function detectIsDesignServiceSelected(
                     key={idx}
                     type="button"
                     onClick={() => setActiveImageIdx(idx)}
-                    className={`rounded-lg overflow-hidden h-12 sm:h-14 border-2 transition-all cursor-pointer bg-slate-100 ${
-                      activeImageIdx === idx
-                        ? 'border-[#F4C41C] shadow-sm scale-98'
-                        : 'border-slate-200/80 hover:border-slate-400 opacity-80 hover:opacity-100'
-                    }`}
+                    className={`rounded-lg overflow-hidden h-12 sm:h-14 border-2 transition-all cursor-pointer bg-slate-100 ${activeImageIdx === idx
+                      ? 'border-[#F4C41C] shadow-sm scale-98'
+                      : 'border-slate-200/80 hover:border-slate-400 opacity-80 hover:opacity-100'
+                      }`}
                   >
                     <img src={img.url} alt={img.alt} className="w-full h-full object-contain p-1" />
                   </button>
@@ -1765,21 +1769,20 @@ function detectIsDesignServiceSelected(
                   type="button"
                   onClick={handleAddToCart}
                   disabled={isCalculatingPrice || !isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0}
-                  className={`h-11 sm:h-12 font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs flex items-center justify-center gap-1.5 sm:gap-2 transition-transform active:scale-[0.99] ${
-                    (!isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0)
-                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      : 'bg-[#F4C41C] hover:bg-[#E0B212] text-black cursor-pointer'
-                  }`}
+                  className={`h-11 sm:h-12 font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs flex items-center justify-center gap-1.5 sm:gap-2 transition-transform active:scale-[0.99] ${(!isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0)
+                    ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                    : 'bg-[#F4C41C] hover:bg-[#E0B212] text-black cursor-pointer'
+                    }`}
                 >
                   <RiShoppingCart2Line className="w-4 h-4 sm:w-4.5 sm:h-4.5 shrink-0" />
                   <span className="truncate">
                     {rulesEvaluation.invalidCombinations.length > 0
                       ? 'Rule Conflict'
                       : !isVariantAllocationValid
-                      ? `Allocate (${totalVariantAllocated}/${selectedQuantity})`
-                      : isEditCartMode
-                      ? 'Update Cart'
-                      : 'Add to Cart'}
+                        ? `Allocate (${totalVariantAllocated}/${selectedQuantity})`
+                        : isEditCartMode
+                          ? 'Update Cart'
+                          : 'Add to Cart'}
                   </span>
                 </button>
 
@@ -1822,11 +1825,10 @@ function detectIsDesignServiceSelected(
                   type="button"
                   onClick={() => toggleWishlist(product.id, product.slug)}
                   aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-                  className={`p-2 sm:px-3 sm:py-1.5 rounded-xl border transition-all cursor-pointer shrink-0 shadow-2xs active:scale-95 flex items-center gap-1.5 ${
-                    wishlisted
-                      ? 'bg-rose-50 border-rose-200 text-rose-600'
-                      : 'bg-white border-slate-200 text-slate-500 hover:text-black hover:border-slate-300'
-                  }`}
+                  className={`p-2 sm:px-3 sm:py-1.5 rounded-xl border transition-all cursor-pointer shrink-0 shadow-2xs active:scale-95 flex items-center gap-1.5 ${wishlisted
+                    ? 'bg-rose-50 border-rose-200 text-rose-600'
+                    : 'bg-white border-slate-200 text-slate-500 hover:text-black hover:border-slate-300'
+                    }`}
                   title={wishlisted ? 'Saved in wishlist' : 'Save to wishlist'}
                 >
                   <RiHeartFill className={`w-4 h-4 sm:w-4.5 sm:h-4.5 ${wishlisted ? 'text-rose-500' : 'text-slate-400'}`} />
@@ -1967,11 +1969,10 @@ function detectIsDesignServiceSelected(
                         key={preset.id}
                         type="button"
                         onClick={() => handleSelectPreset(preset)}
-                        className={`px-3 py-1 text-xs rounded-lg transition-colors cursor-pointer font-medium ${
-                          isSelected
-                            ? 'bg-[#F4C41C] text-black font-bold border border-amber-300 shadow-2xs'
-                            : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200'
-                        }`}
+                        className={`px-3 py-1 text-xs rounded-lg transition-colors cursor-pointer font-medium ${isSelected
+                          ? 'bg-[#F4C41C] text-black font-bold border border-amber-300 shadow-2xs'
+                          : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200'
+                          }`}
                       >
                         {preset.name}
                       </button>
@@ -2009,12 +2010,12 @@ function detectIsDesignServiceSelected(
               return effectiveOptionGroups
                 .filter((group) => group.isCustomerVisible !== false && rulesEvaluation.groupStatus?.[group.code]?.isVisible !== false)
                 .map((group, groupIdx) => {
-                const isMulti = group.inputType === 'MULTI_SELECT' || group.selectionBehavior === 'MULTIPLE';
-                const isInputText = ['TEXT', 'TEXTAREA', 'NUMBER', 'DATE'].includes((group.inputType || '').toUpperCase());
+                  const isMulti = group.inputType === 'MULTI_SELECT' || group.selectionBehavior === 'MULTIPLE';
+                  const isInputText = ['TEXT', 'TEXTAREA', 'NUMBER', 'DATE'].includes((group.inputType || '').toUpperCase());
 
-                const options =
-                  group.options && group.options.length > 0
-                    ? group.options.map((o) => {
+                  const options =
+                    group.options && group.options.length > 0
+                      ? group.options.map((o) => {
                         let modifierText = '';
                         const addonCharge = getOptionAdditionalTierCharge(
                           product.additionalPricings,
@@ -2049,463 +2050,519 @@ function detectIsDesignServiceSelected(
                           disabledReason: ruleReason,
                         };
                       })
-                    : [];
+                      : [];
 
-                const currentVal = selectedOptions[group.code];
-                const groupStepNum = (hasDimensionalInputs ? 1 : 0) + groupIdx + 1;
+                  const currentVal = selectedOptions[group.code];
+                  const groupStepNum = (hasDimensionalInputs ? 1 : 0) + groupIdx + 1;
 
-                // ======================================================
-                // CASE 1: COMBINED VARIANT MATRIX (e.g. Colors x Size)
-                // ======================================================
-                const isDimOfCombined = Boolean(
-                  combinedDimensions &&
-                  (group.code.toLowerCase() === combinedDimensions.dim1.code.toLowerCase() ||
-                   group.code.toLowerCase() === combinedDimensions.dim2.code.toLowerCase())
-                );
+                  // ======================================================
+                  // CASE 1: COMBINED VARIANT MATRIX (e.g. Colors x Size)
+                  // ======================================================
+                  const isDimOfCombined = Boolean(
+                    combinedDimensions &&
+                    (group.code.toLowerCase() === combinedDimensions.dim1.code.toLowerCase() ||
+                      group.code.toLowerCase() === combinedDimensions.dim2.code.toLowerCase())
+                  );
 
-                if (group.selectionBehavior === 'VARIANT_WISE') {
-                  if (isCombinedVariantMatrix && isDimOfCombined) {
-                    if (hasRenderedCombinedMatrix) {
-                      // Already rendered the combined matrix table for this group set
-                      return null;
-                    }
-                    if (combinedDimensions) {
-                      hasRenderedCombinedMatrix = true;
-                      const { dim1, dim2 } = combinedDimensions;
+                  if (group.selectionBehavior === 'VARIANT_WISE') {
+                    if (isCombinedVariantMatrix && isDimOfCombined) {
+                      if (hasRenderedCombinedMatrix) {
+                        // Already rendered the combined matrix table for this group set
+                        return null;
+                      }
+                      if (combinedDimensions) {
+                        hasRenderedCombinedMatrix = true;
+                        const { dim1, dim2 } = combinedDimensions;
 
-                      return (
-                        <div key="combined-variant-matrix" className="space-y-3 p-4 bg-white border border-slate-200/90 rounded-2xl shadow-xs">
-                          {/* Header with Title and Live Counter */}
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <h4 className="font-bold text-slate-900 text-sm">
-                                  {groupStepNum}. {dim1.name} × {dim2.name} Breakdown
-                                </h4>
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
-                                  Combined Matrix
-                                </span>
-                              </div>
-                              <p className="text-[11px] text-slate-500 mt-0.5">
-                                Specify quantities for each size and color combination. Total must equal {selectedQuantity.toLocaleString()} units.
-                              </p>
-                            </div>
-
-                            {/* Live Allocation Status Pill */}
-                            <div className="flex items-center gap-2">
-                              <span
-                                className={`text-xs font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 transition-colors ${
-                                  totalVariantAllocated === selectedQuantity
-                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                                    : totalVariantAllocated < selectedQuantity
-                                    ? 'bg-amber-50 text-amber-800 border-amber-300'
-                                    : 'bg-rose-50 text-rose-800 border-rose-300'
-                                }`}
-                              >
-                                <span
-                                  className={`w-2 h-2 rounded-full ${
-                                    totalVariantAllocated === selectedQuantity
-                                      ? 'bg-emerald-500 animate-pulse'
-                                      : totalVariantAllocated < selectedQuantity
-                                      ? 'bg-amber-500'
-                                      : 'bg-rose-500'
-                                  }`}
-                                />
-                                {totalVariantAllocated === selectedQuantity
-                                  ? `${totalVariantAllocated} / ${selectedQuantity} Allocated (Complete)`
-                                  : totalVariantAllocated < selectedQuantity
-                                  ? `${totalVariantAllocated} / ${selectedQuantity} Allocated (${remainingVariantQty} Remaining)`
-                                  : `${totalVariantAllocated} / ${selectedQuantity} (Over by ${totalVariantAllocated - selectedQuantity})`}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Desktop / Tablet Matrix Table */}
-                          <div className="hidden sm:block overflow-x-auto">
-                            <table className="w-full text-left text-xs border-collapse">
-                              <thead>
-                                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                                  <th className="py-2.5 px-3">{dim1.name} \ {dim2.name}</th>
-                                  {dim2.options.map((colOpt) => (
-                                    <th key={colOpt.value} className="py-2.5 px-3 text-center">
-                                      <div>{colOpt.label}</div>
-                                    </th>
-                                  ))}
-                                  <th className="py-2.5 px-3 text-right">Row Total</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-slate-100">
-                                {dim1.options.map((rowOpt) => {
-                                  let rowTotal = 0;
-                                  return (
-                                    <tr key={rowOpt.value} className="hover:bg-slate-50/60 transition-colors">
-                                      <td className="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">
-                                        <span className="flex items-center gap-1.5">
-                                          <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
-                                          <span>{rowOpt.label}</span>
-                                        </span>
-                                      </td>
-                                      {dim2.options.map((colOpt) => {
-                                        const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
-                                        const isCellDisabled =
-                                          rowOpt.isActive === false ||
-                                          colOpt.isActive === false ||
-                                          Boolean(rulesEvaluation.optionStatus?.[`${dim1.code}:${rowOpt.value}`]?.isDisabled) ||
-                                          Boolean(rulesEvaluation.optionStatus?.[`${dim2.code}:${colOpt.value}`]?.isDisabled);
-                                        const cellQty = isCellDisabled ? 0 : Number(variantQuantities[cellKey]) || 0;
-                                        rowTotal += cellQty;
-
-                                        return (
-                                          <td key={colOpt.value} className="py-2 px-2 text-center">
-                                            <div
-                                              title={isCellDisabled ? 'Unavailable or disabled combination' : undefined}
-                                              className={`inline-flex items-center border rounded-lg transition-all ${
-                                                isCellDisabled
-                                                  ? 'border-slate-200 bg-slate-100 opacity-40 cursor-not-allowed'
-                                                  : cellQty > 0
-                                                  ? 'border-slate-900 bg-amber-50/30 shadow-2xs'
-                                                  : 'border-slate-200 bg-white'
-                                              }`}
-                                            >
-                                              <button
-                                                type="button"
-                                                onClick={() => {
-                                                  if (isCellDisabled) return;
-                                                  const next = Math.max(0, cellQty - 1);
-                                                  setVariantQuantities((prev) => ({ ...prev, [cellKey]: next }));
-                                                }}
-                                                disabled={isCellDisabled || cellQty <= 0}
-                                                className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent rounded-l-lg cursor-pointer disabled:cursor-not-allowed"
-                                              >
-                                                -
-                                              </button>
-                                              <input
-                                                type="number"
-                                                min={0}
-                                                value={cellQty}
-                                                disabled={isCellDisabled}
-                                                onChange={(e) => {
-                                                  if (isCellDisabled) return;
-                                                  const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                                                  setVariantQuantities((prev) => ({ ...prev, [cellKey]: val }));
-                                                }}
-                                                className="w-10 text-center text-xs font-bold bg-transparent border-none focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none text-slate-900 disabled:text-slate-400"
-                                              />
-                                              <button
-                                                type="button"
-                                                onClick={() => {
-                                                  if (isCellDisabled) return;
-                                                  setVariantQuantities((prev) => ({ ...prev, [cellKey]: cellQty + 1 }));
-                                                }}
-                                                disabled={isCellDisabled}
-                                                className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent rounded-r-lg cursor-pointer disabled:cursor-not-allowed"
-                                              >
-                                                +
-                                              </button>
-                                            </div>
-                                          </td>
-                                        );
-                                      })}
-                                      <td className="py-3 px-3 text-right font-mono font-bold text-slate-700">
-                                        {rowTotal}
-                                      </td>
-                                    </tr>
-                                  );
-                                })}
-                              </tbody>
-                              <tfoot>
-                                <tr className="bg-slate-50 border-t border-slate-200 font-bold text-slate-800">
-                                  <td className="py-2.5 px-3">Column Totals</td>
-                                  {dim2.options.map((colOpt) => {
-                                    const colTotal = dim1.options.reduce((sum, rowOpt) => {
-                                      const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
-                                      return sum + (Number(variantQuantities[cellKey]) || 0);
-                                    }, 0);
-                                    return (
-                                      <td key={colOpt.value} className="py-2.5 px-3 text-center font-mono">
-                                        {colTotal}
-                                      </td>
-                                    );
-                                  })}
-                                  <td className="py-2.5 px-3 text-right font-mono text-amber-900 bg-amber-100/50">
-                                    {totalVariantAllocated}
-                                  </td>
-                                </tr>
-                              </tfoot>
-                            </table>
-                          </div>
-
-                          {/* Mobile View (Cards per Dim1) */}
-                          <div className="sm:hidden space-y-3">
-                            {dim1.options.map((rowOpt) => (
-                              <div key={rowOpt.value} className="border border-slate-200 rounded-xl p-3 bg-slate-50/50">
-                                <div className="font-bold text-xs text-slate-900 mb-2 flex items-center justify-between">
-                                  <span>{rowOpt.label}</span>
-                                  <span className="text-[11px] font-mono font-semibold text-slate-500">
-                                    {dim2.options.reduce((sum, colOpt) => {
-                                      const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
-                                      return sum + (Number(variantQuantities[cellKey]) || 0);
-                                    }, 0)} units
+                        return (
+                          <div key="combined-variant-matrix" className="space-y-3 p-4 bg-white border border-slate-200/90 rounded-2xl shadow-xs">
+                            {/* Header with Title and Live Counter */}
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <h4 className="font-bold text-slate-900 text-sm">
+                                    {groupStepNum}. {dim1.name} × {dim2.name} Breakdown
+                                  </h4>
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                                    Combined Matrix
                                   </span>
                                 </div>
-                                <div className="grid grid-cols-2 gap-2">
-                                  {dim2.options.map((colOpt) => {
-                                    const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
-                                    const isCellDisabled =
-                                      rowOpt.isActive === false ||
-                                      colOpt.isActive === false ||
-                                      Boolean(rulesEvaluation.optionStatus?.[`${dim1.code}:${rowOpt.value}`]?.isDisabled) ||
-                                      Boolean(rulesEvaluation.optionStatus?.[`${dim2.code}:${colOpt.value}`]?.isDisabled);
-                                    const cellQty = isCellDisabled ? 0 : Number(variantQuantities[cellKey]) || 0;
+                                <p className="text-[11px] text-slate-500 mt-0.5">
+                                  Specify quantities for each size and color combination. Total must equal {selectedQuantity.toLocaleString()} units.
+                                </p>
+                              </div>
+
+                              {/* Live Allocation Status Pill */}
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`text-xs font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 transition-colors ${totalVariantAllocated === selectedQuantity
+                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                                    : totalVariantAllocated < selectedQuantity
+                                      ? 'bg-amber-50 text-amber-800 border-amber-300'
+                                      : 'bg-rose-50 text-rose-800 border-rose-300'
+                                    }`}
+                                >
+                                  <span
+                                    className={`w-2 h-2 rounded-full ${totalVariantAllocated === selectedQuantity
+                                      ? 'bg-emerald-500 animate-pulse'
+                                      : totalVariantAllocated < selectedQuantity
+                                        ? 'bg-amber-500'
+                                        : 'bg-rose-500'
+                                      }`}
+                                  />
+                                  {totalVariantAllocated === selectedQuantity
+                                    ? `${totalVariantAllocated} / ${selectedQuantity} Allocated (Complete)`
+                                    : totalVariantAllocated < selectedQuantity
+                                      ? `${totalVariantAllocated} / ${selectedQuantity} Allocated (${remainingVariantQty} Remaining)`
+                                      : `${totalVariantAllocated} / ${selectedQuantity} (Over by ${totalVariantAllocated - selectedQuantity})`}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Desktop / Tablet Matrix Table */}
+                            <div className="hidden sm:block overflow-x-auto">
+                              <table className="w-full text-left text-xs border-collapse">
+                                <thead>
+                                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                                    <th className="py-2.5 px-3">{dim1.name} \ {dim2.name}</th>
+                                    {dim2.options.map((colOpt) => (
+                                      <th key={colOpt.value} className="py-2.5 px-3 text-center">
+                                        <div>{colOpt.label}</div>
+                                      </th>
+                                    ))}
+                                    <th className="py-2.5 px-3 text-right">Row Total</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                  {dim1.options.map((rowOpt) => {
+                                    let rowTotal = 0;
                                     return (
-                                      <div
-                                        key={colOpt.value}
-                                        title={isCellDisabled ? 'Unavailable or disabled combination' : undefined}
-                                        className={`p-2 rounded-lg border flex items-center justify-between ${
-                                          isCellDisabled
-                                            ? 'bg-slate-100 opacity-40 border-slate-200 cursor-not-allowed'
-                                            : 'bg-white border-slate-200'
-                                        }`}
-                                      >
-                                        <span className="text-xs font-semibold">{colOpt.label}</span>
-                                        <div className="flex items-center border border-slate-200 rounded">
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              if (isCellDisabled) return;
-                                              const next = Math.max(0, cellQty - 1);
-                                              setVariantQuantities((prev) => ({ ...prev, [cellKey]: next }));
-                                            }}
-                                            disabled={isCellDisabled || cellQty <= 0}
-                                            className="w-6 h-6 flex items-center justify-center text-xs disabled:opacity-30 disabled:cursor-not-allowed"
-                                          >-</button>
-                                          <input
-                                            type="number"
-                                            min={0}
-                                            value={cellQty}
-                                            disabled={isCellDisabled}
-                                            onChange={(e) => {
-                                              if (isCellDisabled) return;
-                                              const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                                              setVariantQuantities((prev) => ({ ...prev, [cellKey]: val }));
-                                            }}
-                                            className="w-8 text-center text-xs font-bold border-none disabled:text-slate-400"
-                                          />
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              if (isCellDisabled) return;
-                                              setVariantQuantities((prev) => ({ ...prev, [cellKey]: cellQty + 1 }));
-                                            }}
-                                            disabled={isCellDisabled}
-                                            className="w-6 h-6 flex items-center justify-center text-xs disabled:opacity-30 disabled:cursor-not-allowed"
-                                          >+</button>
-                                        </div>
-                                      </div>
+                                      <tr key={rowOpt.value} className="hover:bg-slate-50/60 transition-colors">
+                                        <td className="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">
+                                          <span className="flex items-center gap-1.5">
+                                            <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
+                                            <span>{rowOpt.label}</span>
+                                          </span>
+                                        </td>
+                                        {dim2.options.map((colOpt) => {
+                                          const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
+                                          const isCellDisabled =
+                                            rowOpt.isActive === false ||
+                                            colOpt.isActive === false ||
+                                            Boolean(rulesEvaluation.optionStatus?.[`${dim1.code}:${rowOpt.value}`]?.isDisabled) ||
+                                            Boolean(rulesEvaluation.optionStatus?.[`${dim2.code}:${colOpt.value}`]?.isDisabled);
+                                          const cellQty = isCellDisabled ? 0 : Number(variantQuantities[cellKey]) || 0;
+                                          rowTotal += cellQty;
+
+                                          return (
+                                            <td key={colOpt.value} className="py-2 px-2 text-center">
+                                              <div
+                                                title={isCellDisabled ? 'Unavailable or disabled combination' : undefined}
+                                                className={`inline-flex items-center border rounded-lg transition-all ${isCellDisabled
+                                                  ? 'border-slate-200 bg-slate-100 opacity-40 cursor-not-allowed'
+                                                  : cellQty > 0
+                                                    ? 'border-slate-900 bg-amber-50/30 shadow-2xs'
+                                                    : 'border-slate-200 bg-white'
+                                                  }`}
+                                              >
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    if (isCellDisabled) return;
+                                                    const next = Math.max(0, cellQty - 1);
+                                                    setVariantQuantities((prev) => ({ ...prev, [cellKey]: next }));
+                                                  }}
+                                                  disabled={isCellDisabled || cellQty <= 0}
+                                                  className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent rounded-l-lg cursor-pointer disabled:cursor-not-allowed"
+                                                >
+                                                  -
+                                                </button>
+                                                <input
+                                                  type="number"
+                                                  min={0}
+                                                  value={cellQty}
+                                                  disabled={isCellDisabled}
+                                                  onChange={(e) => {
+                                                    if (isCellDisabled) return;
+                                                    const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+                                                    setVariantQuantities((prev) => ({ ...prev, [cellKey]: val }));
+                                                  }}
+                                                  className="w-10 text-center text-xs font-bold bg-transparent border-none focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none text-slate-900 disabled:text-slate-400"
+                                                />
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    if (isCellDisabled) return;
+                                                    setVariantQuantities((prev) => ({ ...prev, [cellKey]: cellQty + 1 }));
+                                                  }}
+                                                  disabled={isCellDisabled}
+                                                  className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent rounded-r-lg cursor-pointer disabled:cursor-not-allowed"
+                                                >
+                                                  +
+                                                </button>
+                                              </div>
+                                            </td>
+                                          );
+                                        })}
+                                        <td className="py-3 px-3 text-right font-mono font-bold text-slate-700">
+                                          {rowTotal}
+                                        </td>
+                                      </tr>
                                     );
                                   })}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
+                                </tbody>
+                                <tfoot>
+                                  <tr className="bg-slate-50 border-t border-slate-200 font-bold text-slate-800">
+                                    <td className="py-2.5 px-3">Column Totals</td>
+                                    {dim2.options.map((colOpt) => {
+                                      const colTotal = dim1.options.reduce((sum, rowOpt) => {
+                                        const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
+                                        return sum + (Number(variantQuantities[cellKey]) || 0);
+                                      }, 0);
+                                      return (
+                                        <td key={colOpt.value} className="py-2.5 px-3 text-center font-mono">
+                                          {colTotal}
+                                        </td>
+                                      );
+                                    })}
+                                    <td className="py-2.5 px-3 text-right font-mono text-amber-900 bg-amber-100/50">
+                                      {totalVariantAllocated}
+                                    </td>
+                                  </tr>
+                                </tfoot>
+                              </table>
+                            </div>
 
-                          {/* Inline Validation Alert */}
-                          {totalVariantAllocated !== selectedQuantity && (
-                            <div className={`p-3 rounded-xl text-xs flex items-center gap-2 border ${
-                              totalVariantAllocated < selectedQuantity
+                            {/* Mobile View (Cards per Dim1) */}
+                            <div className="sm:hidden space-y-3">
+                              {dim1.options.map((rowOpt) => (
+                                <div key={rowOpt.value} className="border border-slate-200 rounded-xl p-3 bg-slate-50/50">
+                                  <div className="font-bold text-xs text-slate-900 mb-2 flex items-center justify-between">
+                                    <span>{rowOpt.label}</span>
+                                    <span className="text-[11px] font-mono font-semibold text-slate-500">
+                                      {dim2.options.reduce((sum, colOpt) => {
+                                        const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
+                                        return sum + (Number(variantQuantities[cellKey]) || 0);
+                                      }, 0)} units
+                                    </span>
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-2">
+                                    {dim2.options.map((colOpt) => {
+                                      const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
+                                      const isCellDisabled =
+                                        rowOpt.isActive === false ||
+                                        colOpt.isActive === false ||
+                                        Boolean(rulesEvaluation.optionStatus?.[`${dim1.code}:${rowOpt.value}`]?.isDisabled) ||
+                                        Boolean(rulesEvaluation.optionStatus?.[`${dim2.code}:${colOpt.value}`]?.isDisabled);
+                                      const cellQty = isCellDisabled ? 0 : Number(variantQuantities[cellKey]) || 0;
+                                      return (
+                                        <div
+                                          key={colOpt.value}
+                                          title={isCellDisabled ? 'Unavailable or disabled combination' : undefined}
+                                          className={`p-2 rounded-lg border flex items-center justify-between ${isCellDisabled
+                                            ? 'bg-slate-100 opacity-40 border-slate-200 cursor-not-allowed'
+                                            : 'bg-white border-slate-200'
+                                            }`}
+                                        >
+                                          <span className="text-xs font-semibold">{colOpt.label}</span>
+                                          <div className="flex items-center border border-slate-200 rounded">
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                if (isCellDisabled) return;
+                                                const next = Math.max(0, cellQty - 1);
+                                                setVariantQuantities((prev) => ({ ...prev, [cellKey]: next }));
+                                              }}
+                                              disabled={isCellDisabled || cellQty <= 0}
+                                              className="w-6 h-6 flex items-center justify-center text-xs disabled:opacity-30 disabled:cursor-not-allowed"
+                                            >-</button>
+                                            <input
+                                              type="number"
+                                              min={0}
+                                              value={cellQty}
+                                              disabled={isCellDisabled}
+                                              onChange={(e) => {
+                                                if (isCellDisabled) return;
+                                                const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+                                                setVariantQuantities((prev) => ({ ...prev, [cellKey]: val }));
+                                              }}
+                                              className="w-8 text-center text-xs font-bold border-none disabled:text-slate-400"
+                                            />
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                if (isCellDisabled) return;
+                                                setVariantQuantities((prev) => ({ ...prev, [cellKey]: cellQty + 1 }));
+                                              }}
+                                              disabled={isCellDisabled}
+                                              className="w-6 h-6 flex items-center justify-center text-xs disabled:opacity-30 disabled:cursor-not-allowed"
+                                            >+</button>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+
+                            {/* Inline Validation Alert */}
+                            {totalVariantAllocated !== selectedQuantity && (
+                              <div className={`p-3 rounded-xl text-xs flex items-center gap-2 border ${totalVariantAllocated < selectedQuantity
                                 ? 'bg-amber-50 text-amber-900 border-amber-200'
                                 : 'bg-rose-50 text-rose-900 border-rose-200'
-                            }`}>
-                              <RiErrorWarningLine className="w-4 h-4 shrink-0" />
-                              <span>
-                                {totalVariantAllocated < selectedQuantity
-                                  ? `Please distribute ${remainingVariantQty} more units across sizes and colors to match your total order quantity of ${selectedQuantity}.`
-                                  : `Total variant quantity (${totalVariantAllocated}) exceeds your order quantity of ${selectedQuantity} by ${totalVariantAllocated - selectedQuantity}. Please reduce allocated quantities.`}
+                                }`}>
+                                <RiErrorWarningLine className="w-4 h-4 shrink-0" />
+                                <span>
+                                  {totalVariantAllocated < selectedQuantity
+                                    ? `Please distribute ${remainingVariantQty} more units across sizes and colors to match your total order quantity of ${selectedQuantity}.`
+                                    : `Total variant quantity (${totalVariantAllocated}) exceeds your order quantity of ${selectedQuantity} by ${totalVariantAllocated - selectedQuantity}. Please reduce allocated quantities.`}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
+                    }
+
+                    // Single 1D Variant Group
+                    const groupSum = (group.options || []).reduce(
+                      (sum, o) => sum + (Number(variantQuantities[o.value]) || 0),
+                      0
+                    );
+                    const isValid = groupSum === selectedQuantity;
+
+                    return (
+                      <div key={group.id || group.code} className="space-y-1.5">
+                        <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+                          <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex justify-between items-center">
+                            <div className="flex items-center gap-2">
+                              <h4 className="font-bold text-slate-800 text-sm">
+                                {groupStepNum}. {group.name}
+                              </h4>
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 uppercase tracking-wider">
+                                Variant-Wise
                               </span>
+                            </div>
+                            <span
+                              className={`text-xs font-bold px-2.5 py-1 rounded-full ${isValid
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : 'bg-amber-100 text-amber-800'
+                                }`}
+                            >
+                              {isValid ? `${groupSum} / ${selectedQuantity} Allocated` : `${groupSum} / ${selectedQuantity} Allocated`}
+                            </span>
+                          </div>
+
+                          <div className="p-3 bg-white">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                              {(group.options && group.options.length > 0 ? group.options : []).map((opt) => {
+                                const currentQty = Number(variantQuantities[opt.value]) || 0;
+                                const isSelected = currentQty > 0;
+
+                                return (
+                                  <div
+                                    key={opt.id || opt.value}
+                                    className={`p-3 rounded-xl border transition-all flex flex-col justify-between items-center text-center ${isSelected
+                                      ? 'border-slate-900 bg-amber-50/20 shadow-xs'
+                                      : 'border-slate-200 bg-white hover:border-slate-300'
+                                      }`}
+                                  >
+                                    <div className="mb-2 w-full">
+                                      <span className="text-xs font-bold text-slate-800 block truncate">
+                                        {opt.label}
+                                      </span>
+                                    </div>
+
+                                    <div className="flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setVariantQuantities((prev) => ({
+                                            ...prev,
+                                            [opt.value]: Math.max(0, currentQty - 1),
+                                          }));
+                                        }}
+                                        disabled={currentQty <= 0}
+                                        className="w-7 h-7 rounded-full border border-slate-300 flex items-center justify-center hover:bg-slate-100 transition-colors text-slate-700 font-bold disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-xs"
+                                      >
+                                        -
+                                      </button>
+                                      <input
+                                        type="number"
+                                        min={0}
+                                        value={currentQty}
+                                        onChange={(e) => {
+                                          const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+                                          setVariantQuantities((prev) => ({ ...prev, [opt.value]: val }));
+                                        }}
+                                        className="w-10 text-center font-bold text-xs border-none bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none text-slate-900"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setVariantQuantities((prev) => ({ ...prev, [opt.value]: currentQty + 1 }));
+                                        }}
+                                        className="w-7 h-7 rounded-full border border-slate-300 flex items-center justify-center hover:bg-slate-100 transition-colors text-slate-700 font-bold cursor-pointer text-xs"
+                                      >
+                                        +
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          <div className="bg-slate-50 px-4 py-2.5 border-t border-slate-200 text-xs text-slate-600">
+                            <span>
+                              Total {group.name} Allocated: <strong className="text-slate-900 font-bold">{groupSum}</strong> of <strong className="text-slate-900 font-bold">{selectedQuantity}</strong>
+                            </span>
+                          </div>
+                        </div>
+
+                        {!isValid && (
+                          <p className="text-rose-600 text-xs mt-1.5 font-medium flex items-center gap-1.5">
+                            <RiErrorWarningLine className="w-4 h-4 shrink-0" />
+                            <span>Please adjust quantities to match the total order quantity of {selectedQuantity} (Current: {groupSum}).</span>
+                          </p>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  // ======================================================
+                  // CASE 2: DIRECT TEXT / NUMBER / DATE INPUT GROUPS
+                  // ======================================================
+                  if (isInputText) {
+                    return (
+                      <div key={group.id || group.code} className="space-y-2">
+                        <label className="text-xs font-bold text-slate-900 flex items-center justify-between">
+                          <span className="flex items-center gap-1.5">
+                            <span>{groupStepNum}. {group.name}</span>
+                            {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
+                          </span>
+                          {group.description && <span className="text-[10px] text-slate-400 font-normal">{group.description}</span>}
+                        </label>
+
+                        {group.inputType === 'TEXTAREA' ? (
+                          <textarea
+                            rows={2}
+                            value={currentVal || ''}
+                            onChange={(e) => setSelectedOptions((prev) => ({ ...prev, [group.code]: e.target.value }))}
+                            placeholder={group.description || `Enter ${group.name}...`}
+                            className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 shadow-2xs"
+                          />
+                        ) : (
+                          <input
+                            type={group.inputType === 'NUMBER' ? 'number' : group.inputType === 'DATE' ? 'date' : 'text'}
+                            value={currentVal || ''}
+                            onChange={(e) => setSelectedOptions((prev) => ({ ...prev, [group.code]: e.target.value }))}
+                            placeholder={group.description || `Enter ${group.name}...`}
+                            className="w-full h-10 px-3 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 shadow-2xs"
+                          />
+                        )}
+                      </div>
+                    );
+                  }
+
+                  // ======================================================
+                  // CASE 3: DROPDOWN (inputType === 'SELECT')
+                  // ======================================================
+                  if (group.inputType === 'SELECT') {
+                    if (isMulti) {
+                      const currentArr: string[] = Array.isArray(currentVal) ? currentVal : [];
+                      return (
+                        <div key={group.id || group.code} className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                              <span>{groupStepNum}. {group.name}</span>
+                              {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
+                              <span className="text-[10px] text-amber-700 font-medium">(Multi-Select)</span>
+                            </label>
+                            {group.description && <span className="text-[10px] text-slate-400 font-normal">{group.description}</span>}
+                          </div>
+
+                          <div className="relative">
+                            <select
+                              value=""
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                if (val && !currentArr.includes(val)) {
+                                  setSelectedOptions((prev) => ({ ...prev, [group.code]: [...currentArr, val] }));
+                                }
+                              }}
+                              className="w-full h-11 pl-3.5 pr-10 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 shadow-2xs cursor-pointer appearance-none"
+                            >
+                              <option value="">+ Add {group.name} option...</option>
+                              {options.map((opt) => (
+                                <option
+                                  key={opt.id}
+                                  value={opt.id}
+                                  disabled={opt.isExcluded || currentArr.includes(opt.id)}
+                                >
+                                  {cleanOptionLabel(opt.title)} {opt.isExcluded ? '(Unavailable)' : ''}
+                                </option>
+                              ))}
+                            </select>
+                            <RiArrowDownSLine className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                          </div>
+
+                          {/* Removable Selected Pills */}
+                          {currentArr.length > 0 && (
+                            <div className="flex flex-wrap gap-2 pt-1">
+                              {currentArr.map((val) => {
+                                const matched = options.find((o) => o.id === val);
+                                return (
+                                  <span
+                                    key={val}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 border border-amber-300 text-amber-950 rounded-xl text-xs font-semibold shadow-2xs"
+                                  >
+                                    <span>{cleanOptionLabel(matched?.title || val)}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedOptions((prev) => ({
+                                          ...prev,
+                                          [group.code]: currentArr.filter((item) => item !== val),
+                                        }));
+                                      }}
+                                      className="p-0.5 hover:bg-amber-200/60 rounded-full transition-colors cursor-pointer"
+                                    >
+                                      <RiCloseLine className="w-3.5 h-3.5 text-amber-900" />
+                                    </button>
+                                  </span>
+                                );
+                              })}
                             </div>
                           )}
                         </div>
                       );
                     }
-                  }
 
-                  // Single 1D Variant Group
-                  const groupSum = (group.options || []).reduce(
-                    (sum, o) => sum + (Number(variantQuantities[o.value]) || 0),
-                    0
-                  );
-                  const isValid = groupSum === selectedQuantity;
-
-                  return (
-                    <div key={group.id || group.code} className="space-y-1.5">
-                      <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
-                        <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex justify-between items-center">
-                          <div className="flex items-center gap-2">
-                            <h4 className="font-bold text-slate-800 text-sm">
-                              {groupStepNum}. {group.name}
-                            </h4>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 uppercase tracking-wider">
-                              Variant-Wise
-                            </span>
-                          </div>
-                          <span
-                            className={`text-xs font-bold px-2.5 py-1 rounded-full ${
-                              isValid
-                                ? 'bg-emerald-100 text-emerald-700'
-                                : 'bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {isValid ? `${groupSum} / ${selectedQuantity} Allocated` : `${groupSum} / ${selectedQuantity} Allocated`}
-                          </span>
-                        </div>
-
-                        <div className="p-3 bg-white">
-                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-                            {(group.options && group.options.length > 0 ? group.options : []).map((opt) => {
-                              const currentQty = Number(variantQuantities[opt.value]) || 0;
-                              const isSelected = currentQty > 0;
-
-                              return (
-                                <div
-                                  key={opt.id || opt.value}
-                                  className={`p-3 rounded-xl border transition-all flex flex-col justify-between items-center text-center ${
-                                    isSelected
-                                      ? 'border-slate-900 bg-amber-50/20 shadow-xs'
-                                      : 'border-slate-200 bg-white hover:border-slate-300'
-                                  }`}
-                                >
-                                  <div className="mb-2 w-full">
-                                    <span className="text-xs font-bold text-slate-800 block truncate">
-                                      {opt.label}
-                                    </span>
-                                  </div>
-
-                                  <div className="flex items-center gap-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setVariantQuantities((prev) => ({
-                                          ...prev,
-                                          [opt.value]: Math.max(0, currentQty - 1),
-                                        }));
-                                      }}
-                                      disabled={currentQty <= 0}
-                                      className="w-7 h-7 rounded-full border border-slate-300 flex items-center justify-center hover:bg-slate-100 transition-colors text-slate-700 font-bold disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-xs"
-                                    >
-                                      -
-                                    </button>
-                                    <input
-                                      type="number"
-                                      min={0}
-                                      value={currentQty}
-                                      onChange={(e) => {
-                                        const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                                        setVariantQuantities((prev) => ({ ...prev, [opt.value]: val }));
-                                      }}
-                                      className="w-10 text-center font-bold text-xs border-none bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none text-slate-900"
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setVariantQuantities((prev) => ({ ...prev, [opt.value]: currentQty + 1 }));
-                                      }}
-                                      className="w-7 h-7 rounded-full border border-slate-300 flex items-center justify-center hover:bg-slate-100 transition-colors text-slate-700 font-bold cursor-pointer text-xs"
-                                    >
-                                      +
-                                    </button>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        <div className="bg-slate-50 px-4 py-2.5 border-t border-slate-200 text-xs text-slate-600">
-                          <span>
-                            Total {group.name} Allocated: <strong className="text-slate-900 font-bold">{groupSum}</strong> of <strong className="text-slate-900 font-bold">{selectedQuantity}</strong>
-                          </span>
-                        </div>
-                      </div>
-
-                      {!isValid && (
-                        <p className="text-rose-600 text-xs mt-1.5 font-medium flex items-center gap-1.5">
-                          <RiErrorWarningLine className="w-4 h-4 shrink-0" />
-                          <span>Please adjust quantities to match the total order quantity of {selectedQuantity} (Current: {groupSum}).</span>
-                        </p>
-                      )}
-                    </div>
-                  );
-                }
-
-                // ======================================================
-                // CASE 2: DIRECT TEXT / NUMBER / DATE INPUT GROUPS
-                // ======================================================
-                if (isInputText) {
-                  return (
-                    <div key={group.id || group.code} className="space-y-2">
-                      <label className="text-xs font-bold text-slate-900 flex items-center justify-between">
-                        <span className="flex items-center gap-1.5">
-                          <span>{groupStepNum}. {group.name}</span>
-                          {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
-                        </span>
-                        {group.description && <span className="text-[10px] text-slate-400 font-normal">{group.description}</span>}
-                      </label>
-
-                      {group.inputType === 'TEXTAREA' ? (
-                        <textarea
-                          rows={2}
-                          value={currentVal || ''}
-                          onChange={(e) => setSelectedOptions((prev) => ({ ...prev, [group.code]: e.target.value }))}
-                          placeholder={group.description || `Enter ${group.name}...`}
-                          className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 shadow-2xs"
-                        />
-                      ) : (
-                        <input
-                          type={group.inputType === 'NUMBER' ? 'number' : group.inputType === 'DATE' ? 'date' : 'text'}
-                          value={currentVal || ''}
-                          onChange={(e) => setSelectedOptions((prev) => ({ ...prev, [group.code]: e.target.value }))}
-                          placeholder={group.description || `Enter ${group.name}...`}
-                          className="w-full h-10 px-3 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 shadow-2xs"
-                        />
-                      )}
-                    </div>
-                  );
-                }
-
-                // ======================================================
-                // CASE 3: DROPDOWN (inputType === 'SELECT')
-                // ======================================================
-                if (group.inputType === 'SELECT') {
-                  if (isMulti) {
-                    const currentArr: string[] = Array.isArray(currentVal) ? currentVal : [];
+                    // Single Select Dropdown
                     return (
                       <div key={group.id || group.code} className="space-y-2">
                         <div className="flex items-center justify-between">
                           <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                             <span>{groupStepNum}. {group.name}</span>
                             {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
-                            <span className="text-[10px] text-amber-700 font-medium">(Multi-Select)</span>
                           </label>
                           {group.description && <span className="text-[10px] text-slate-400 font-normal">{group.description}</span>}
                         </div>
 
                         <div className="relative">
                           <select
-                            value=""
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              if (val && !currentArr.includes(val)) {
-                                setSelectedOptions((prev) => ({ ...prev, [group.code]: [...currentArr, val] }));
-                              }
-                            }}
+                            value={currentVal || ''}
+                            onChange={(e) => setSelectedOptions((prev) => ({ ...prev, [group.code]: e.target.value }))}
                             className="w-full h-11 pl-3.5 pr-10 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 shadow-2xs cursor-pointer appearance-none"
                           >
-                            <option value="">+ Add {group.name} option...</option>
+                            <option value="" disabled>Select {group.name}...</option>
                             {options.map((opt) => (
                               <option
                                 key={opt.id}
                                 value={opt.id}
-                                disabled={opt.isExcluded || currentArr.includes(opt.id)}
+                                disabled={opt.isExcluded}
                               >
                                 {cleanOptionLabel(opt.title)} {opt.isExcluded ? '(Unavailable)' : ''}
                               </option>
@@ -2513,77 +2570,120 @@ function detectIsDesignServiceSelected(
                           </select>
                           <RiArrowDownSLine className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                         </div>
-
-                        {/* Removable Selected Pills */}
-                        {currentArr.length > 0 && (
-                          <div className="flex flex-wrap gap-2 pt-1">
-                            {currentArr.map((val) => {
-                              const matched = options.find((o) => o.id === val);
-                              return (
-                                <span
-                                  key={val}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 border border-amber-300 text-amber-950 rounded-xl text-xs font-semibold shadow-2xs"
-                                >
-                                  <span>{cleanOptionLabel(matched?.title || val)}</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setSelectedOptions((prev) => ({
-                                        ...prev,
-                                        [group.code]: currentArr.filter((item) => item !== val),
-                                      }));
-                                    }}
-                                    className="p-0.5 hover:bg-amber-200/60 rounded-full transition-colors cursor-pointer"
-                                  >
-                                    <RiCloseLine className="w-3.5 h-3.5 text-amber-900" />
-                                  </button>
-                                </span>
-                              );
-                            })}
-                          </div>
-                        )}
                       </div>
                     );
                   }
 
-                  // Single Select Dropdown
-                  return (
-                    <div key={group.id || group.code} className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                          <span>{groupStepNum}. {group.name}</span>
-                          {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
-                        </label>
-                        {group.description && <span className="text-[10px] text-slate-400 font-normal">{group.description}</span>}
-                      </div>
+                  // ======================================================
+                  // CASE 4: CHECKBOX GROUP (inputType === 'CHECKBOX')
+                  // ======================================================
+                  if (group.inputType === 'CHECKBOX') {
+                    return (
+                      <div key={group.id || group.code} className="space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                            <span>{groupStepNum}. {group.name}</span>
+                            {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
+                            {isMulti && <span className="text-[10px] text-amber-700 font-medium">(Select Multiple)</span>}
+                          </label>
+                          {group.description && <span className="text-[10px] text-slate-400 font-normal">{group.description}</span>}
+                        </div>
 
-                      <div className="relative">
-                        <select
-                          value={currentVal || ''}
-                          onChange={(e) => setSelectedOptions((prev) => ({ ...prev, [group.code]: e.target.value }))}
-                          className="w-full h-11 pl-3.5 pr-10 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 shadow-2xs cursor-pointer appearance-none"
+                        <div className="space-y-2">
+                          {options.map((opt) => {
+                            const isChecked = isMulti
+                              ? Array.isArray(currentVal) && currentVal.includes(opt.id)
+                              : currentVal === opt.id;
+
+                            const toggleCheck = () => {
+                              if (opt.isExcluded) return;
+                              if (isMulti) {
+                                const cur = Array.isArray(currentVal) ? [...currentVal] : [];
+                                const next = isChecked ? cur.filter((x) => x !== opt.id) : [...cur, opt.id];
+                                setSelectedOptions((prev) => ({ ...prev, [group.code]: next }));
+                              } else {
+                                setSelectedOptions((prev) => ({ ...prev, [group.code]: isChecked ? '' : opt.id }));
+                              }
+                            };
+
+                            return (
+                              <div
+                                key={opt.id}
+                                onClick={toggleCheck}
+                                className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${opt.isExcluded
+                                  ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
+                                  : isChecked
+                                    ? 'border-slate-900 bg-amber-50/20 shadow-2xs'
+                                    : 'border-slate-200 bg-white hover:border-slate-300'
+                                  }`}
+                              >
+                                <div className="flex items-center gap-2.5">
+                                  {isChecked ? (
+                                    <RiCheckboxCircleFill className="w-5 h-5 text-slate-900 shrink-0" />
+                                  ) : (
+                                    <RiCheckboxBlankCircleLine className="w-5 h-5 text-slate-400 shrink-0" />
+                                  )}
+                                  <div>
+                                    <span className="text-xs font-bold text-slate-900">{cleanOptionLabel(opt.title)}</span>
+                                    {opt.isExcluded && (
+                                      <span className="text-[10px] text-rose-500 block font-medium">Unavailable</span>
+                                    )}
+                                  </div>
+                                </div>
+                                {opt.subtitle && !opt.subtitle.includes('₹') && !opt.subtitle.includes('+') && (
+                                  <span className="text-xs font-medium text-slate-500 font-mono">
+                                    {opt.subtitle}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  // ======================================================
+                  // CASE 5: TOGGLE SWITCH (inputType === 'TOGGLE')
+                  // ======================================================
+                  if (group.inputType === 'TOGGLE') {
+                    const activeVal = options[0]?.id || 'true';
+                    const isCurrentlyOn = currentVal === activeVal || currentVal === true || currentVal === 'yes';
+
+                    return (
+                      <div key={group.id || group.code} className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 bg-white shadow-2xs">
+                        <div>
+                          <span className="text-xs font-bold text-slate-900 block">{groupStepNum}. {group.name}</span>
+                          {group.description && <span className="text-[11px] text-slate-500 block mt-0.5">{group.description}</span>}
+                          {options[0]?.subtitle && !options[0].subtitle.includes('₹') && !options[0].subtitle.includes('+') && (
+                            <span className="text-[11px] font-medium text-slate-500 font-mono mt-0.5 block">
+                              {options[0].subtitle}
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedOptions((prev) => ({
+                              ...prev,
+                              [group.code]: isCurrentlyOn ? (options[1]?.id || '') : activeVal,
+                            }));
+                          }}
+                          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${isCurrentlyOn ? 'bg-slate-900' : 'bg-slate-200'
+                            }`}
                         >
-                          <option value="" disabled>Select {group.name}...</option>
-                          {options.map((opt) => (
-                            <option
-                              key={opt.id}
-                              value={opt.id}
-                              disabled={opt.isExcluded}
-                            >
-                              {cleanOptionLabel(opt.title)} {opt.isExcluded ? '(Unavailable)' : ''}
-                            </option>
-                          ))}
-                        </select>
-                        <RiArrowDownSLine className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                          <span
+                            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${isCurrentlyOn ? 'translate-x-5' : 'translate-x-0'
+                              }`}
+                          />
+                        </button>
                       </div>
-                    </div>
-                  );
-                }
+                    );
+                  }
 
-                // ======================================================
-                // CASE 4: CHECKBOX GROUP (inputType === 'CHECKBOX')
-                // ======================================================
-                if (group.inputType === 'CHECKBOX') {
+                  // ======================================================
+                  // CASE 6: RADIO CARDS (inputType === 'RADIO' or default)
+                  // ======================================================
                   return (
                     <div key={group.id || group.code} className="space-y-2.5">
                       <div className="flex items-center justify-between">
@@ -2595,186 +2695,75 @@ function detectIsDesignServiceSelected(
                         {group.description && <span className="text-[10px] text-slate-400 font-normal">{group.description}</span>}
                       </div>
 
-                      <div className="space-y-2">
-                        {options.map((opt) => {
-                          const isChecked = isMulti
+                      <div
+                        className={`grid gap-2.5 ${options.length <= 4
+                          ? 'grid-cols-2 sm:grid-cols-4'
+                          : options.length <= 5
+                            ? 'grid-cols-2 sm:grid-cols-5'
+                            : 'grid-cols-3 sm:grid-cols-6'
+                          }`}
+                      >
+                        {options.map((opt, optIdx) => {
+                          const isSelected = isMulti
                             ? Array.isArray(currentVal) && currentVal.includes(opt.id)
-                            : currentVal === opt.id;
+                            : (currentVal || options[0]?.id) === opt.id;
 
-                          const toggleCheck = () => {
+                          const handleCardClick = () => {
                             if (opt.isExcluded) return;
                             if (isMulti) {
-                              const cur = Array.isArray(currentVal) ? [...currentVal] : [];
-                              const next = isChecked ? cur.filter((x) => x !== opt.id) : [...cur, opt.id];
-                              setSelectedOptions((prev) => ({ ...prev, [group.code]: next }));
+                              const currentArr = Array.isArray(currentVal) ? [...currentVal] : [];
+                              const nextArr = isSelected
+                                ? currentArr.filter((item) => item !== opt.id)
+                                : [...currentArr, opt.id];
+                              setSelectedOptions((prev) => ({
+                                ...prev,
+                                [group.code]: nextArr,
+                              }));
                             } else {
-                              setSelectedOptions((prev) => ({ ...prev, [group.code]: isChecked ? '' : opt.id }));
+                              setSelectedOptions((prev) => ({
+                                ...prev,
+                                [group.code]: opt.id,
+                              }));
                             }
                           };
 
                           return (
-                            <div
-                              key={opt.id}
-                              onClick={toggleCheck}
-                              className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${
-                                opt.isExcluded
-                                  ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
-                                  : isChecked
-                                  ? 'border-slate-900 bg-amber-50/20 shadow-2xs'
+                            <button
+                              key={`${group.code}-${opt.id || optIdx}`}
+                              type="button"
+                              disabled={opt.isExcluded}
+                              onClick={handleCardClick}
+                              className={`relative p-3 rounded-xl border text-center transition-all cursor-pointer ${opt.isExcluded
+                                ? 'border-slate-200 bg-slate-100 opacity-60 cursor-not-allowed'
+                                : isSelected
+                                  ? 'border-neutral-900 bg-amber-50/20 shadow-xs'
                                   : 'border-slate-200 bg-white hover:border-slate-300'
-                              }`}
+                                }`}
                             >
-                              <div className="flex items-center gap-2.5">
-                                {isChecked ? (
-                                  <RiCheckboxCircleFill className="w-5 h-5 text-slate-900 shrink-0" />
-                                ) : (
-                                  <RiCheckboxBlankCircleLine className="w-5 h-5 text-slate-400 shrink-0" />
-                                )}
-                                <div>
-                                  <span className="text-xs font-bold text-slate-900">{cleanOptionLabel(opt.title)}</span>
-                                  {opt.isExcluded && (
-                                    <span className="text-[10px] text-rose-500 block font-medium">Unavailable</span>
-                                  )}
+                              {isSelected && !opt.isExcluded && (
+                                <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#F4C41C] text-black flex items-center justify-center">
+                                  <RiCheckLine className="w-3 h-3 stroke-[2.5]" />
                                 </div>
-                              </div>
-                              {opt.subtitle && !opt.subtitle.includes('₹') && !opt.subtitle.includes('+') && (
-                                <span className="text-xs font-medium text-slate-500 font-mono">
+                              )}
+                              <span className="text-xs font-bold text-slate-900 block">
+                                {cleanOptionLabel(opt.title)}
+                              </span>
+                              {opt.isExcluded ? (
+                                <span className="text-[10px] text-rose-500 block mt-0.5 font-medium">
+                                  Unavailable
+                                </span>
+                              ) : opt.subtitle && !opt.subtitle.includes('₹') && !opt.subtitle.includes('+') ? (
+                                <span className="text-[11px] text-slate-500 font-medium block mt-0.5 font-mono">
                                   {opt.subtitle}
                                 </span>
-                              )}
-                            </div>
+                              ) : null}
+                            </button>
                           );
                         })}
                       </div>
                     </div>
                   );
-                }
-
-                // ======================================================
-                // CASE 5: TOGGLE SWITCH (inputType === 'TOGGLE')
-                // ======================================================
-                if (group.inputType === 'TOGGLE') {
-                  const activeVal = options[0]?.id || 'true';
-                  const isCurrentlyOn = currentVal === activeVal || currentVal === true || currentVal === 'yes';
-
-                  return (
-                    <div key={group.id || group.code} className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 bg-white shadow-2xs">
-                      <div>
-                        <span className="text-xs font-bold text-slate-900 block">{groupStepNum}. {group.name}</span>
-                        {group.description && <span className="text-[11px] text-slate-500 block mt-0.5">{group.description}</span>}
-                        {options[0]?.subtitle && !options[0].subtitle.includes('₹') && !options[0].subtitle.includes('+') && (
-                          <span className="text-[11px] font-medium text-slate-500 font-mono mt-0.5 block">
-                            {options[0].subtitle}
-                          </span>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedOptions((prev) => ({
-                            ...prev,
-                            [group.code]: isCurrentlyOn ? (options[1]?.id || '') : activeVal,
-                          }));
-                        }}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                          isCurrentlyOn ? 'bg-slate-900' : 'bg-slate-200'
-                        }`}
-                      >
-                        <span
-                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                            isCurrentlyOn ? 'translate-x-5' : 'translate-x-0'
-                          }`}
-                        />
-                      </button>
-                    </div>
-                  );
-                }
-
-                // ======================================================
-                // CASE 6: RADIO CARDS (inputType === 'RADIO' or default)
-                // ======================================================
-                return (
-                  <div key={group.id || group.code} className="space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                        <span>{groupStepNum}. {group.name}</span>
-                        {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
-                        {isMulti && <span className="text-[10px] text-amber-700 font-medium">(Select Multiple)</span>}
-                      </label>
-                      {group.description && <span className="text-[10px] text-slate-400 font-normal">{group.description}</span>}
-                    </div>
-
-                    <div
-                      className={`grid gap-2.5 ${
-                        options.length <= 4
-                          ? 'grid-cols-2 sm:grid-cols-4'
-                          : options.length <= 5
-                          ? 'grid-cols-2 sm:grid-cols-5'
-                          : 'grid-cols-3 sm:grid-cols-6'
-                      }`}
-                    >
-                      {options.map((opt, optIdx) => {
-                        const isSelected = isMulti
-                          ? Array.isArray(currentVal) && currentVal.includes(opt.id)
-                          : (currentVal || options[0]?.id) === opt.id;
-
-                        const handleCardClick = () => {
-                          if (opt.isExcluded) return;
-                          if (isMulti) {
-                            const currentArr = Array.isArray(currentVal) ? [...currentVal] : [];
-                            const nextArr = isSelected
-                              ? currentArr.filter((item) => item !== opt.id)
-                              : [...currentArr, opt.id];
-                            setSelectedOptions((prev) => ({
-                              ...prev,
-                              [group.code]: nextArr,
-                            }));
-                          } else {
-                            setSelectedOptions((prev) => ({
-                              ...prev,
-                              [group.code]: opt.id,
-                            }));
-                          }
-                        };
-
-                        return (
-                          <button
-                            key={`${group.code}-${opt.id || optIdx}`}
-                            type="button"
-                            disabled={opt.isExcluded}
-                            onClick={handleCardClick}
-                            className={`relative p-3 rounded-xl border text-center transition-all cursor-pointer ${
-                              opt.isExcluded
-                                ? 'border-slate-200 bg-slate-100 opacity-60 cursor-not-allowed'
-                                : isSelected
-                                ? 'border-neutral-900 bg-amber-50/20 shadow-xs'
-                                : 'border-slate-200 bg-white hover:border-slate-300'
-                            }`}
-                          >
-                            {isSelected && !opt.isExcluded && (
-                              <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#F4C41C] text-black flex items-center justify-center">
-                                <RiCheckLine className="w-3 h-3 stroke-[2.5]" />
-                              </div>
-                            )}
-                            <span className="text-xs font-bold text-slate-900 block">
-                              {cleanOptionLabel(opt.title)}
-                            </span>
-                            {opt.isExcluded ? (
-                              <span className="text-[10px] text-rose-500 block mt-0.5 font-medium">
-                                Unavailable
-                              </span>
-                            ) : opt.subtitle && !opt.subtitle.includes('₹') && !opt.subtitle.includes('+') ? (
-                              <span className="text-[11px] text-slate-500 font-medium block mt-0.5 font-mono">
-                                {opt.subtitle}
-                              </span>
-                            ) : null}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              });
+                });
             })()}
 
             {/* ====================================================== */}
@@ -2846,9 +2835,8 @@ function detectIsDesignServiceSelected(
                                       });
                                     }
                                   }}
-                                  className={`w-full h-9 px-3 text-xs bg-slate-50 border rounded-lg focus:outline-none focus:bg-white ${
-                                    err ? 'border-rose-400 bg-rose-50' : 'border-slate-200'
-                                  }`}
+                                  className={`w-full h-9 px-3 text-xs bg-slate-50 border rounded-lg focus:outline-none focus:bg-white ${err ? 'border-rose-400 bg-rose-50' : 'border-slate-200'
+                                    }`}
                                 >
                                   <option value="">Select {field.name}...</option>
                                   {field.options.map((opt) => (
@@ -2875,9 +2863,8 @@ function detectIsDesignServiceSelected(
                                       });
                                     }
                                   }}
-                                  className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-lg focus:outline-none focus:bg-white ${
-                                    err ? 'border-rose-400 bg-rose-50' : 'border-slate-200'
-                                  }`}
+                                  className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-lg focus:outline-none focus:bg-white ${err ? 'border-rose-400 bg-rose-50' : 'border-slate-200'
+                                    }`}
                                 />
                               ) : (
                                 <input
@@ -2897,9 +2884,8 @@ function detectIsDesignServiceSelected(
                                       });
                                     }
                                   }}
-                                  className={`w-full h-9 px-3 text-xs bg-slate-50 border rounded-lg focus:outline-none focus:bg-white ${
-                                    err ? 'border-rose-400 bg-rose-50' : 'border-slate-200'
-                                  }`}
+                                  className={`w-full h-9 px-3 text-xs bg-slate-50 border rounded-lg focus:outline-none focus:bg-white ${err ? 'border-rose-400 bg-rose-50' : 'border-slate-200'
+                                    }`}
                                 />
                               )}
                               {err && <p className="text-[10px] text-rose-500 font-semibold">{err}</p>}
@@ -2968,9 +2954,8 @@ function detectIsDesignServiceSelected(
                                             });
                                           }
                                         }}
-                                        className={`w-full h-8 px-2.5 text-xs bg-white border rounded-md focus:outline-none focus:border-purple-500 ${
-                                          err ? 'border-rose-400 bg-rose-50' : 'border-slate-300'
-                                        }`}
+                                        className={`w-full h-8 px-2.5 text-xs bg-white border rounded-md focus:outline-none focus:border-purple-500 ${err ? 'border-rose-400 bg-rose-50' : 'border-slate-300'
+                                          }`}
                                       />
                                       {err && <p className="text-[9px] text-rose-500 font-medium">{err}</p>}
                                     </div>
@@ -3265,8 +3250,8 @@ function detectIsDesignServiceSelected(
                     {Number(shippingQuote.finalShippingAmount) > 0
                       ? formatCurrency(shippingQuote.finalShippingAmount)
                       : shippingQuote.isFreeShippingApplied || Number(shippingQuote.finalShippingAmount) === 0
-                      ? 'FREE Delivery'
-                      : 'Pending Quote'}
+                        ? 'FREE Delivery'
+                        : 'Pending Quote'}
                   </span>
                 </div>
               ) : (
@@ -3572,11 +3557,10 @@ function detectIsDesignServiceSelected(
       {/* MOBILE STICKY BOTTOM ACTION BAR (Appears at Price Sec)    */}
       {/* ======================================================== */}
       <div
-        className={`lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.12)] px-4 py-2.5 transition-all duration-300 ease-in-out ${
-          showMobileStickyBar
-            ? 'translate-y-0 opacity-100 pointer-events-auto'
-            : 'translate-y-full opacity-0 pointer-events-none'
-        }`}
+        className={`lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.12)] px-4 py-2.5 transition-all duration-300 ease-in-out ${showMobileStickyBar
+          ? 'translate-y-0 opacity-100 pointer-events-auto'
+          : 'translate-y-full opacity-0 pointer-events-none'
+          }`}
         style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom, 0.625rem))' }}
       >
         <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
@@ -3600,21 +3584,20 @@ function detectIsDesignServiceSelected(
             type="button"
             onClick={handleAddToCart}
             disabled={isCalculatingPrice || !isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0}
-            className={`h-11 px-5 sm:px-6 font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs flex items-center justify-center gap-1.5 shrink-0 transition-transform active:scale-95 ${
-              (!isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0)
-                ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                : 'bg-[#F4C41C] hover:bg-[#E0B212] text-black cursor-pointer'
-            }`}
+            className={`h-11 px-5 sm:px-6 font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs flex items-center justify-center gap-1.5 shrink-0 transition-transform active:scale-95 ${(!isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0)
+              ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+              : 'bg-[#F4C41C] hover:bg-[#E0B212] text-black cursor-pointer'
+              }`}
           >
             <RiShoppingCart2Line className="w-4 h-4 shrink-0" />
             <span>
               {rulesEvaluation.invalidCombinations.length > 0
                 ? 'Conflict'
                 : !isVariantAllocationValid
-                ? 'Allocate'
-                : isEditCartMode
-                ? 'Update Cart'
-                : 'Add to Cart'}
+                  ? 'Allocate'
+                  : isEditCartMode
+                    ? 'Update Cart'
+                    : 'Add to Cart'}
             </span>
           </button>
         </div>

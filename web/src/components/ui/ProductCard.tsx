@@ -37,7 +37,8 @@ const resolveProductCardImage = (url?: string | null): string | null => {
   if (!url || !url.trim()) return null;
   const trimmed = url.trim();
   if (trimmed.startsWith('/images/')) return trimmed;
-  return resolveImageUrl(trimmed);
+  const resolved = resolveImageUrl(trimmed);
+  return resolved || null;
 };
 
 export function ProductCard({

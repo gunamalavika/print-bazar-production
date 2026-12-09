@@ -27,7 +27,7 @@ import {
   RiPaletteLine,
   RiCompass3Line,
 } from 'react-icons/ri';
-import { api, DynamicProduct } from '@/lib/api';
+import { api, DynamicProduct, resolveImageUrl } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
 import { CartDrawer, CartDrawerItem } from '@/components/cart/CartDrawer';
 import { CustomerAuthModal } from '@/components/auth/CustomerAuthModal';
@@ -102,29 +102,6 @@ const QUANTITY_TIERS: QuantityTier[] = [
   { quantity: 1000, unitPrice: 40.0, totalPrice: 40000 },
 ];
 
-const PRODUCT_IMAGES = [
-  {
-    url: 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=1000&q=85',
-    alt: 'Custom Luxury Rigid Box - Angled View with Gold Interior',
-  },
-  {
-    url: 'https://images.unsplash.com/photo-1584824486509-112e4181ff6b?auto=format&fit=crop&w=1000&q=85',
-    alt: 'Custom Rigid Box - Open Lid View with Gold Foil Monogram',
-  },
-  {
-    url: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=1000&q=85',
-    alt: 'Custom Rigid Box - Closed Box with Luxury Ribbon Accent',
-  },
-  {
-    url: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1000&q=85',
-    alt: 'Custom Rigid Box - Matchbox Slide Out Drawer Style',
-  },
-  {
-    url: 'https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&w=1000&q=85',
-    alt: 'Custom Rigid Box - Hot Foil Stamped Logo Close-Up',
-  },
-];
-
 interface RigidBoxProductViewProps {
   product: DynamicProduct;
 }
@@ -133,6 +110,17 @@ export function RigidBoxProductView({ product }: RigidBoxProductViewProps) {
   const router = useRouter();
   const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const galleryImages = useMemo(
+    () =>
+      (product.images || [])
+        .map((img) => ({
+          url: resolveImageUrl(img.url),
+          alt: img.altText || product.name || 'Custom Rigid Box',
+        }))
+        .filter((img) => Boolean(img.url)),
+    [product.images, product.name],
+  );
 
   // Gallery State
   const [activeImageIdx, setActiveImageIdx] = useState(0);
@@ -432,34 +420,45 @@ export function RigidBoxProductView({ product }: RigidBoxProductViewProps) {
             {/* Main Product Showcase Box */}
             <div className="relative rounded-2xl overflow-hidden bg-[#EAE8E4] border border-slate-200/90 shadow-sm aspect-square flex items-center justify-center group">
               {/* Product Image */}
-              <img
-                src={PRODUCT_IMAGES[activeImageIdx].url}
-                alt={PRODUCT_IMAGES[activeImageIdx].alt}
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-102"
-              />
+              {galleryImages.length > 0 ? (
+                <img
+                  src={galleryImages[activeImageIdx]?.url || galleryImages[0].url}
+                  alt={galleryImages[activeImageIdx]?.alt || product.name}
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-102"
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center text-slate-400 gap-2 p-6 text-center">
+                  <RiBox3Line className="w-12 h-12 text-slate-300" />
+                  <span className="text-xs font-semibold text-slate-500">Product image unavailable</span>
+                </div>
+              )}
 
               {/* Prev / Next Carousel Arrows */}
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveImageIdx((prev) => (prev > 0 ? prev - 1 : PRODUCT_IMAGES.length - 1))
-                }
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-transparent hover:bg-black/10 text-slate-700 hover:text-black flex items-center justify-center transition-all cursor-pointer"
-                aria-label="Previous image"
-              >
-                <RiArrowLeftSLine className="w-6 h-6" />
-              </button>
+              {galleryImages.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveImageIdx((prev) => (prev > 0 ? prev - 1 : galleryImages.length - 1))
+                    }
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-transparent hover:bg-black/10 text-slate-700 hover:text-black flex items-center justify-center transition-all cursor-pointer"
+                    aria-label="Previous image"
+                  >
+                    <RiArrowLeftSLine className="w-6 h-6" />
+                  </button>
 
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveImageIdx((prev) => (prev < PRODUCT_IMAGES.length - 1 ? prev + 1 : 0))
-                }
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-transparent hover:bg-black/10 text-slate-700 hover:text-black flex items-center justify-center transition-all cursor-pointer"
-                aria-label="Next image"
-              >
-                <RiArrowRightSLine className="w-6 h-6" />
-              </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveImageIdx((prev) => (prev < galleryImages.length - 1 ? prev + 1 : 0))
+                    }
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-transparent hover:bg-black/10 text-slate-700 hover:text-black flex items-center justify-center transition-all cursor-pointer"
+                    aria-label="Next image"
+                  >
+                    <RiArrowRightSLine className="w-6 h-6" />
+                  </button>
+                </>
+              )}
 
               {/* View 3D Button */}
               <button
@@ -472,23 +471,25 @@ export function RigidBoxProductView({ product }: RigidBoxProductViewProps) {
               </button>
             </div>
 
-            {/* 5 Thumbnails Row */}
-            <div className="grid grid-cols-5 gap-3">
-              {PRODUCT_IMAGES.map((img, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setActiveImageIdx(idx)}
-                  className={`rounded-xl overflow-hidden aspect-square border-2 transition-all cursor-pointer bg-slate-100 ${
-                    activeImageIdx === idx
-                      ? 'border-[#FFED00] shadow-sm scale-98'
-                      : 'border-slate-200/80 hover:border-slate-400 opacity-80 hover:opacity-100'
-                  }`}
-                >
-                  <img src={img.url} alt={img.alt} className="w-full h-full object-cover" />
-                </button>
-              ))}
-            </div>
+            {/* Thumbnails Row */}
+            {galleryImages.length > 1 && (
+              <div className="grid grid-cols-5 gap-3">
+                {galleryImages.map((img, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveImageIdx(idx)}
+                    className={`rounded-xl overflow-hidden aspect-square border-2 transition-all cursor-pointer bg-slate-100 ${
+                      activeImageIdx === idx
+                        ? 'border-[#FFED00] shadow-sm scale-98'
+                        : 'border-slate-200/80 hover:border-slate-400 opacity-80 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={img.url} alt={img.alt} className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Feature Highlights Block */}
             <div className="space-y-4 pt-2">
@@ -565,13 +566,9 @@ export function RigidBoxProductView({ product }: RigidBoxProductViewProps) {
                 </div>
               </div>
 
-              {/* Decorative Right Image */}
-              <div className="w-28 h-28 flex-shrink-0 relative opacity-95">
-                <img
-                  src="https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=300&q=80"
-                  alt="Packaging Support"
-                  className="w-full h-full object-cover rounded-xl shadow-xs"
-                />
+              {/* Decorative Right Badge */}
+              <div className="w-24 h-24 flex-shrink-0 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-center">
+                <RiPaletteLine className="w-10 h-10 text-amber-600" />
               </div>
             </div>
 
@@ -581,39 +578,27 @@ export function RigidBoxProductView({ product }: RigidBoxProductViewProps) {
                 Product Highlights
               </h3>
               <div className="grid grid-cols-3 gap-3">
-                <div className="space-y-1.5 text-center">
-                  <div className="rounded-xl overflow-hidden aspect-square border border-slate-200">
-                    <img
-                      src="https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&w=400&q=80"
-                      alt="Premium Branding"
-                      className="w-full h-full object-cover"
-                    />
+                <div className="p-4 rounded-xl border border-slate-200 bg-white flex flex-col items-center justify-center gap-2 text-center">
+                  <div className="w-10 h-10 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
+                    <RiAwardLine className="w-5 h-5" />
                   </div>
                   <span className="text-[11px] font-bold text-slate-800 block">
                     Premium Branding
                   </span>
                 </div>
 
-                <div className="space-y-1.5 text-center">
-                  <div className="rounded-xl overflow-hidden aspect-square border border-slate-200">
-                    <img
-                      src="https://images.unsplash.com/photo-1584824486509-112e4181ff6b?auto=format&fit=crop&w=400&q=80"
-                      alt="Luxury Presentation"
-                      className="w-full h-full object-cover"
-                    />
+                <div className="p-4 rounded-xl border border-slate-200 bg-white flex flex-col items-center justify-center gap-2 text-center">
+                  <div className="w-10 h-10 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
+                    <RiSparklingFill className="w-5 h-5" />
                   </div>
                   <span className="text-[11px] font-bold text-slate-800 block">
                     Luxury Presentation
                   </span>
                 </div>
 
-                <div className="space-y-1.5 text-center">
-                  <div className="rounded-xl overflow-hidden aspect-square border border-slate-200">
-                    <img
-                      src="https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=400&q=80"
-                      alt="Perfect for Gifting"
-                      className="w-full h-full object-cover"
-                    />
+                <div className="p-4 rounded-xl border border-slate-200 bg-white flex flex-col items-center justify-center gap-2 text-center">
+                  <div className="w-10 h-10 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
+                    <RiGiftLine className="w-5 h-5" />
                   </div>
                   <span className="text-[11px] font-bold text-slate-800 block">
                     Perfect for Gifting
@@ -1188,11 +1173,17 @@ export function RigidBoxProductView({ product }: RigidBoxProductViewProps) {
             </div>
 
             <div className="aspect-square bg-gradient-to-b from-slate-100 to-slate-200 rounded-xl flex flex-col items-center justify-center p-6 text-center space-y-3 relative overflow-hidden">
-              <img
-                src={PRODUCT_IMAGES[0].url}
-                alt="3D Box View"
-                className="w-48 h-48 object-contain drop-shadow-2xl transition-transform hover:scale-105"
-              />
+              {galleryImages[0]?.url ? (
+                <img
+                  src={galleryImages[0].url}
+                  alt="3D Box View"
+                  className="w-48 h-48 object-contain drop-shadow-2xl transition-transform hover:scale-105"
+                />
+              ) : (
+                <div className="w-32 h-32 rounded-2xl bg-white/80 border border-slate-300/70 flex items-center justify-center shadow-inner">
+                  <RiBox3Line className="w-16 h-16 text-amber-600" />
+                </div>
+              )}
               <div className="space-y-1">
                 <p className="text-xs font-mono font-bold text-slate-800">
                   {length} × {width} × {height} mm ({volume.toLocaleString()} mm³)

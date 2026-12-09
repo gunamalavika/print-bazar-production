@@ -103,10 +103,6 @@ export function TrustSection() {
                   src="/images/home/trust-magazine.jpg"
                   alt="Good Ideas Deserve Great Print - Quality Portfolio"
                   className="w-full h-full object-cover object-center"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src =
-                      'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&auto=format&fit=crop&q=80';
-                  }}
                 />
               </div>
             </div>

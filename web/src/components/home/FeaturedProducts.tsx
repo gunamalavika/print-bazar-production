@@ -149,7 +149,7 @@ export function FeaturedProducts() {
             const primaryImg = prod.images?.find((img) => img.isPrimary) || prod.images?.[0];
             const fallbackImg =
               PRODUCT_FALLBACK_IMAGES[prod.slug] || '/images/home/prod-cards.jpg';
-            const resolvedImg = primaryImg?.url ? resolveImageUrl(primaryImg.url) : fallbackImg;
+            const resolvedImg = (primaryImg?.url ? resolveImageUrl(primaryImg.url) : '') || fallbackImg;
             const pricing = resolveProductCardPricing(prod);
 
             return (

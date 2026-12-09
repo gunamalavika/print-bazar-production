@@ -50,6 +50,7 @@ import {
   RiPlayCircleLine,
   RiMovieLine,
   RiLoader4Line,
+  RiImageLine,
 } from 'react-icons/ri';
 import { Button, Badge, Modal } from '@/components/ui';
 
@@ -1119,10 +1120,8 @@ export function ProductConfigurationFlow({
   };
 
   const images = product.images && product.images.length > 0 ? product.images : [];
-  const currentImage = images[activeImageIndex] || {
-    url: 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=800&q=80',
-    altText: product.name,
-  };
+  const currentImage = images[activeImageIndex] || null;
+  const currentMediaUrl = currentImage ? resolveImageUrl(currentImage.url) : '';
 
   // ---------------------------------------------------------------------------
   // 8. THREE-COLUMN GUIDED LAYOUT INTERFACE
@@ -1138,26 +1137,32 @@ export function ProductConfigurationFlow({
           {/* Main Media Preview Card */}
           <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
             <div className="relative h-64 sm:h-72 w-full bg-slate-950 rounded-xl overflow-hidden border border-slate-200 flex items-center justify-center p-2 group">
-              {isVideoMedia(currentImage.url) ? (
-                <video
-                  src={resolveImageUrl(currentImage.url)}
-                  controls
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  className="max-h-full max-w-full rounded-lg object-contain"
-                />
+              {currentImage && currentMediaUrl ? (
+                isVideoMedia(currentImage.url) ? (
+                  <video
+                    src={currentMediaUrl}
+                    controls
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    className="max-h-full max-w-full rounded-lg object-contain"
+                  />
+                ) : (
+                  <img
+                    src={currentMediaUrl}
+                    alt={currentImage.altText || product.name}
+                    className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = 'none';
+                    }}
+                  />
+                )
               ) : (
-                <img
-                  src={resolveImageUrl(currentImage.url)}
-                  alt={currentImage.altText || product.name}
-                  className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src =
-                      'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=600&auto=format&fit=crop&q=80';
-                  }}
-                />
+                <div className="flex flex-col items-center justify-center text-slate-500 text-xs gap-2">
+                  <RiImageLine className="w-8 h-8 text-slate-600" />
+                  <span>No product preview uploaded</span>
+                </div>
               )}
 
               {/* Zoom Lightbox Action Icon */}
@@ -1182,6 +1187,8 @@ export function ProductConfigurationFlow({
             {images.length > 1 && (
               <div className="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar">
                 {images.map((img, idx) => {
+                  const thumbUrl = resolveImageUrl(img.url);
+                  if (!thumbUrl) return null;
                   const isVid = isVideoMedia(img.url);
                   return (
                     <button
@@ -1196,11 +1203,11 @@ export function ProductConfigurationFlow({
                     >
                       {isVid ? (
                         <div className="relative h-full w-full bg-slate-950 flex items-center justify-center">
-                          <video src={resolveImageUrl(img.url)} className="h-full w-full object-cover opacity-60 pointer-events-none" />
+                          <video src={thumbUrl} className="h-full w-full object-cover opacity-60 pointer-events-none" />
                           <RiPlayCircleLine className="h-4 w-4 text-white absolute inset-auto z-10" />
                         </div>
                       ) : (
-                        <img src={resolveImageUrl(img.url)} alt={img.altText || ''} className="h-full w-full object-cover" />
+                        <img src={thumbUrl} alt={img.altText || ''} className="h-full w-full object-cover" />
                       )}
                     </button>
                   );
@@ -2146,11 +2153,15 @@ export function ProductConfigurationFlow({
             {/* Product Snapshot */}
             <div className="flex items-start gap-3 pb-4 border-b border-slate-100">
               <div className="h-16 w-16 rounded-xl bg-slate-950 flex-shrink-0 overflow-hidden border border-slate-200 flex items-center justify-center p-1">
-                <img
-                  src={resolveImageUrl(currentImage.url)}
-                  alt={product.name}
-                  className="max-h-full max-w-full object-contain"
-                />
+                {currentMediaUrl ? (
+                  <img
+                    src={currentMediaUrl}
+                    alt={product.name}
+                    className="max-h-full max-w-full object-contain"
+                  />
+                ) : (
+                  <RiImageLine className="w-6 h-6 text-slate-500" />
+                )}
               </div>
               <div className="min-w-0 flex-1">
                 <h4 className="text-xs font-bold text-slate-900 truncate">{product.name}</h4>

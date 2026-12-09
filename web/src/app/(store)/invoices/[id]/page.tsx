@@ -209,9 +209,9 @@ export default function InvoicePrintablePage({
               {items.map((item: any, idx: number) => {
                 const specParts = item.specifications
                   ? Object.entries(item.specifications)
-                      .map(([k, v]) => (typeof v === 'string' ? v : ''))
-                      .filter(Boolean)
-                      .join(' • ')
+                    .map(([k, v]) => (typeof v === 'string' ? v : ''))
+                    .filter(Boolean)
+                    .join(' • ')
                   : '';
 
                 return (

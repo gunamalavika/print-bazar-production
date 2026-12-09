@@ -46,20 +46,16 @@ export function BrandHeaderSettingsSection({
   const uploadLogo = async (target: 'header' | 'footer', file: File) => {
     setIsUploading(target);
     try {
-      let url = '';
-      try {
-        const res = await api.uploadMedia(file, 'branding');
-        url = res?.url || '';
-      } catch {
-        // fallback below
-      }
-      if (!url) {
-        url = await readFileAsDataUrl(file);
+      const res = await api.uploadMedia(file, 'branding');
+      if (!res?.url) {
+        throw new Error('Logo upload to S3 did not return a valid URL.');
       }
       setSettings((prev) => ({
         ...prev,
-        ...(target === 'header' ? { siteLogoUrl: url } : { siteLogoDarkUrl: url }),
+        ...(target === 'header' ? { siteLogoUrl: res.url } : { siteLogoDarkUrl: res.url }),
       }));
+    } catch (err: any) {
+      alert(err?.message || 'Failed to upload brand logo to S3.');
     } finally {
       setIsUploading(null);
     }

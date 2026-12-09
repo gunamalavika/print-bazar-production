@@ -110,8 +110,11 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
                   loading={idx === 0 ? 'eager' : 'lazy'}
                   className="w-full h-full object-cover object-center"
                   onError={(e) => {
-                    (e.target as HTMLImageElement).src =
-                      'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=1600&auto=format&fit=crop&q=80';
+                    const el = e.target as HTMLImageElement;
+                    if (!el.dataset.fallbackApplied) {
+                      el.dataset.fallbackApplied = '1';
+                      el.src = '/images/home/hero-products.jpg';
+                    }
                   }}
                 />
               </picture>
