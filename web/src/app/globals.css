@@ -30,7 +30,7 @@
     --input: 0 0% 89.8%; /* #E5E5E5 */
     --ring: 47 91% 53%;
     --radius: 8px;
-    --font-mono: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   }
 }
 
@@ -58,39 +58,6 @@
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     letter-spacing: -0.011em;
-  }
-
-  /* Single default font family across entire application */
-  .font-display {
-    font-family: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  }
-
-  /* Enforce Inter across code, pre, kbd, samp, and font-mono to eliminate Consolas fallbacks */
-  code,
-  kbd,
-  samp,
-  pre,
-  .font-mono {
-    font-family: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-  }
-
-  /* ERP Root Typography Scope: Standardized Inter 14px base, 1.5 line-height */
-  .erp-root {
-    font-family: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
-    font-size: 14px;
-    line-height: 1.5;
-  }
-
-  .erp-root h1,
-  .erp-root h2,
-  .erp-root h3,
-  .erp-root h4,
-  .erp-root h5,
-  .erp-root h6 {
-    font-family: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
-    font-weight: 600;
-    color: #000000;
-    letter-spacing: -0.015em;
   }
 }
 
@@ -206,6 +173,30 @@
 }
 .border-brand-border {
   border-color: #E5E5E5;
+}
+
+/* Global Customer-Facing Storefront Container (1240px) */
+.store-container {
+  width: 100%;
+  max-width: 1240px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 640px) {
+  .store-container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .store-container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
 }
 
 /* Subtle architectural grid pattern */

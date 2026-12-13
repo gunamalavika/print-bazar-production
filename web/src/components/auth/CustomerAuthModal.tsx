@@ -185,7 +185,7 @@ export function CustomerAuthModal({
               required
               value={loginIdentifier}
               onChange={(e) => setLoginIdentifier(e.target.value)}
-              placeholder="you@company.com or +91 9876543210"
+              placeholder="customer@acme.com or +91 9876543210"
             />
             <Input
               label="Password"
@@ -207,6 +207,20 @@ export function CustomerAuthModal({
               <span>Sign In & Continue</span>
               <RiArrowRightLine className="h-4 w-4 ml-1.5" />
             </Button>
+
+            <div className="pt-2 text-center text-xs text-slate-500">
+              <span>Demo Customer Login: </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginIdentifier('customer@acme.com');
+                  setLoginPassword('Admin@12345');
+                }}
+                className="font-mono font-bold text-slate-900 underline hover:text-amber-800"
+              >
+                Autofill customer@acme.com
+              </button>
+            </div>
           </form>
         ) : (
           <form onSubmit={handleRegisterSubmit} className="space-y-3">
@@ -223,7 +237,7 @@ export function CustomerAuthModal({
               required
               value={regEmail}
               onChange={(e) => setRegEmail(e.target.value)}
-              placeholder="you@company.com"
+              placeholder="ramesh@acmelogistics.in"
             />
             <Input
               label="Mobile Phone"

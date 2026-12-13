@@ -387,8 +387,8 @@ export default function CustomerAccountPage() {
       {/* ------------------------------------------------------------- */}
       {/* 1. CUSTOMER PROFILE HERO HEADER                               */}
       {/* ------------------------------------------------------------- */}
-      <div className="bg-white text-black py-4 sm:py-7 px-4 sm:px-8 border-b border-[#E5E5E5]">
-        <div className="mx-auto max-w-7xl flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+      <div className="bg-white text-black py-4 sm:py-7 border-b border-[#E5E5E5]">
+        <div className="store-container flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
           {/* User Details */}
           <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
             <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl bg-[#F4C41C] text-black flex items-center justify-center font-black text-base sm:text-xl border border-neutral-300 shadow-xs shrink-0 mt-0.5 sm:mt-0">
@@ -456,7 +456,7 @@ export default function CustomerAccountPage() {
       {/* ------------------------------------------------------------- */}
       {/* 2. CUSTOMER METRICS TELEMETRY STRIP                          */}
       {/* ------------------------------------------------------------- */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+      <div className="store-container pt-4 sm:pt-6">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
           {/* Total Orders */}
           <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-3 sm:p-4 shadow-xs flex items-center justify-between">
@@ -523,7 +523,7 @@ export default function CustomerAccountPage() {
       {/* ------------------------------------------------------------- */}
       {/* 3. WORKSPACE TABS & CONTENT                                   */}
       {/* ------------------------------------------------------------- */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5 sm:space-y-6">
+      <div className="store-container pt-4 sm:pt-6 space-y-5 sm:space-y-6">
         {/* Navigation Tabs Bar */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x pb-2 pt-1 border-b border-slate-200 -mx-4 px-4 sm:mx-0 sm:px-0">
           <button

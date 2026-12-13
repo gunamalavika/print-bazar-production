@@ -279,6 +279,17 @@ export const CANONICAL_ADMIN_NAV: AdminNavItem[] = [
     description: 'Global origin, units, rounding & calculation settings',
   },
   {
+    id: 'shipping-partners',
+    label: 'Shipping Partners',
+    href: '/admin/shipping/partners',
+    icon: RiTruckLine,
+    requiredPermissions: ['shipping.configure', 'shipping.view'],
+    matchMode: 'any',
+    section: 'SHIPPING_LOGISTICS',
+    order: 72.5,
+    description: 'Manage courier partners and delivery services',
+  },
+  {
     id: 'shipping-zones',
     label: 'Delivery Zones',
     href: '/admin/shipping/zones',

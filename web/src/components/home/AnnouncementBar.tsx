@@ -5,8 +5,8 @@ import { Globe, Truck, HelpCircle, PhoneCall, Sparkles } from 'lucide-react';
 
 export function TopUtilityBar() {
   return (
-    <div className="bg-slate-900 text-slate-200 px-4 sm:px-8 py-1.5 text-[11px] font-sans border-b border-slate-800">
-      <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-2">
+    <div className="bg-slate-900 text-slate-200 py-1.5 text-[11px] font-sans border-b border-slate-800">
+      <div className="store-container flex flex-wrap items-center justify-between gap-2">
         {/* Left: Industrial Factory Status */}
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5 font-bold tracking-wider text-[#FFED00] font-mono text-[10px]">
@@ -22,7 +22,7 @@ export function TopUtilityBar() {
         {/* Right: Quick Operational Links */}
         <div className="flex items-center gap-4 text-slate-300 text-[11px]">
           <Link
-            href="/tracking"
+            href="/tracking/PB-2026-0001"
             className="hover:text-[#FFED00] transition flex items-center gap-1 font-medium"
           >
             <span>Live Order Tracking</span>
@@ -43,8 +43,8 @@ export function TopUtilityBar() {
 
 export function PromotionalStrip() {
   return (
-    <div className="bg-slate-50 text-slate-800 text-center py-2 px-4 text-xs font-sans border-b border-slate-200">
-      <div className="mx-auto max-w-7xl flex items-center justify-center gap-2 flex-wrap">
+    <div className="bg-slate-50 text-slate-800 text-center py-2 text-xs font-sans border-b border-slate-200">
+      <div className="store-container flex items-center justify-center gap-2 flex-wrap">
         <span className="inline-flex items-center gap-1 bg-[#FFED00] text-slate-950 font-black text-[10px] px-2 py-0.5 rounded uppercase tracking-wider font-mono">
           <Sparkles className="h-3 w-3" />
           BULK SPECIAL

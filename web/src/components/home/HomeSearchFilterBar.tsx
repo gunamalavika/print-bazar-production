@@ -203,7 +203,6 @@ export function HomeSearchFilterBar() {
                 const imgUrl =
                   prod.images?.find((img) => img.isPrimary)?.url ||
                   prod.images?.[0]?.url;
-                const resolvedImgUrl = resolveImageUrl(imgUrl);
                 return (
                   <Link
                     key={prod.id}
@@ -212,9 +211,9 @@ export function HomeSearchFilterBar() {
                     className="flex items-center gap-3 px-4 py-2.5 hover:bg-neutral-50 transition-colors"
                   >
                     <div className="w-10 h-10 rounded-lg bg-neutral-100 overflow-hidden shrink-0 flex items-center justify-center">
-                      {resolvedImgUrl ? (
+                      {imgUrl ? (
                         <img
-                          src={resolvedImgUrl}
+                          src={resolveImageUrl(imgUrl)}
                           alt={prod.name}
                           className="w-full h-full object-contain"
                         />

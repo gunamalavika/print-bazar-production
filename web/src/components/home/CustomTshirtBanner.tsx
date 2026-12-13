@@ -8,7 +8,7 @@ import { ArrowRight } from 'lucide-react';
 export function CustomTshirtBanner() {
   return (
     <section className="bg-[#FAFAFA] py-10 sm:py-14 lg:py-16 border-b border-neutral-200/70 w-full max-w-full overflow-hidden">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="store-container">
         <Link
           href="/products?category=corporate-apparel"
           className="group relative block w-full rounded-2xl sm:rounded-[22px] overflow-hidden bg-[#181A19] shadow-sm hover:shadow-xl transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFED00]"

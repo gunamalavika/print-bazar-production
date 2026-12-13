@@ -64,6 +64,9 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
     settings.showHeroTrustPillars !== false;
 
   const showOverlay = settings.showHeroTextOverlay !== false && hasAnyOverlayElement;
+  const currentSlideHasMobile = Boolean(
+    currentSlide?.mobileImageUrl?.trim() || settings.heroMobileImageUrl?.trim()
+  );
 
   return (
     <section className="relative w-full max-w-full border-b border-neutral-200/70 overflow-hidden bg-neutral-900 group">
@@ -78,8 +81,12 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
         }
       `}</style>
 
-      {/* Full-Width Hero Banner Sliding Track Layer */}
-      <div className="relative w-full h-[200px] sm:h-[280px] md:h-[500px] lg:h-[500px] flex items-center overflow-hidden">
+      {/* Full-Width Hero Banner Sliding Track Layer (Desktop/Tablet: 1600x595, Mobile: 731x452 or desktop fallback) */}
+      <div
+        className={`relative w-full ${
+          currentSlideHasMobile ? 'aspect-[731/452]' : 'aspect-[1600/595]'
+        } md:aspect-[1600/595] flex items-center overflow-hidden`}
+      >
         <div
           className="absolute inset-0 flex transition-transform duration-700 ease-in-out"
           style={{
@@ -110,11 +117,8 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
                   loading={idx === 0 ? 'eager' : 'lazy'}
                   className="w-full h-full object-cover object-center"
                   onError={(e) => {
-                    const el = e.target as HTMLImageElement;
-                    if (!el.dataset.fallbackApplied) {
-                      el.dataset.fallbackApplied = '1';
-                      el.src = '/images/home/hero-products.jpg';
-                    }
+                    (e.target as HTMLImageElement).src =
+                      'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=1600&auto=format&fit=crop&q=80';
                   }}
                 />
               </picture>
@@ -142,7 +146,7 @@ export function HeroSection({ initialSettings }: HeroSectionProps = {}) {
               />
             )}
             <div
-              className={`mx-auto max-w-7xl w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8 lg:py-10 relative z-20 ${
+              className={`store-container py-3 sm:py-6 lg:py-8 relative z-20 ${
                 settings.hideHeroTextOnMobile ? 'max-md:hidden' : ''
               }`}
             >

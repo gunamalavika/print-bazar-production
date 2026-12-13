@@ -39,7 +39,7 @@ const STATS = [
 export function TrustSection() {
   return (
     <section id="why-us" className="bg-white py-14 lg:py-20 border-b border-slate-200 w-full max-w-full overflow-hidden">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="store-container">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Left Column: Why Businesses Trust Us */}
           <div className="lg:col-span-5 space-y-5">
@@ -103,6 +103,10 @@ export function TrustSection() {
                   src="/images/home/trust-magazine.jpg"
                   alt="Good Ideas Deserve Great Print - Quality Portfolio"
                   className="w-full h-full object-cover object-center"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src =
+                      'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&auto=format&fit=crop&q=80';
+                  }}
                 />
               </div>
             </div>

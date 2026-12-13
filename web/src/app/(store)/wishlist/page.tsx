@@ -246,8 +246,8 @@ export default function WishlistPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] py-5 sm:py-8 px-4 sm:px-6 lg:px-8 pb-24 md:pb-12">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen bg-[#F8FAFC] py-5 sm:py-8 pb-24 md:pb-12">
+      <div className="store-container">
         {/* Floating Toast Notification */}
         {toastMessage && (
           <div className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">

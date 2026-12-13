@@ -17,7 +17,6 @@ import {
   RiBox3Line,
 } from 'react-icons/ri';
 import { resolveImageUrl, downloadFile } from '@/lib/api';
-import { resolveArtworkUrl } from '@/lib/utils';
 import { QCJobCardDto } from './QCJobCard';
 
 const DEFAULT_PRE_PROD_CHECKS = [
@@ -171,8 +170,13 @@ export function QCInspectionDrawer({
 
   const getCleanMediaUrl = () => {
     if (!card.artwork) return null;
-    if (card.artwork.fileUrl) return resolveArtworkUrl(card.artwork.fileUrl);
-    if (card.artwork.storageKey) return resolveArtworkUrl(card.artwork.storageKey);
+    if (card.artwork.fileUrl) return card.artwork.fileUrl;
+    if (card.artwork.storageKey) {
+      if (card.artwork.storageKey.startsWith('http') || card.artwork.storageKey.startsWith('/uploads')) {
+        return card.artwork.storageKey;
+      }
+      return `/uploads/artwork/${card.artwork.storageKey.replace('artwork/', '')}`;
+    }
     return null;
   };
 
@@ -266,7 +270,7 @@ export function QCInspectionDrawer({
                   </a>
                   <button
                     type="button"
-                    onClick={() => downloadFile(artworkUrl, `${card.orderNumber}_Artwork`, card.artwork?.storageKey)}
+                    onClick={() => downloadFile(artworkUrl, `${card.orderNumber}_Artwork`)}
                     className="flex items-center gap-1 text-[11px] font-bold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 px-2.5 py-1 rounded-md border border-slate-300 cursor-pointer shadow-2xs"
                   >
                     <RiDownload2Line className="h-3 w-3" />

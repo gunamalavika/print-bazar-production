@@ -19,13 +19,12 @@ interface FulfillmentPaymentStatsProps {
 
 export function FulfillmentPaymentStats({ orders }: FulfillmentPaymentStatsProps) {
   const stats = useMemo(() => {
-    const count = orders.length;
-    const total = count || 1;
+    const total = orders.length || 1;
 
     // Delivery method breakdown
     const courierCount = orders.filter((o) => o.deliveryMethod === 'COURIER').length;
     const pickupCount = orders.filter((o) => o.deliveryMethod === 'STORE_PICKUP').length;
-    const otherCount = Math.max(0, count - courierCount - pickupCount);
+    const otherCount = total - courierCount - pickupCount;
 
     // Payment status breakdown
     const paidOrders = orders.filter((o) => o.paymentStatus === 'PAID');
@@ -40,7 +39,7 @@ export function FulfillmentPaymentStats({ orders }: FulfillmentPaymentStatsProps
     const normalCount = orders.filter((o) => !o.priority || o.priority === 'NORMAL' || o.priority === 'LOW').length;
 
     return {
-      total: count,
+      total,
       courierCount,
       courierPct: (courierCount / total) * 100,
       pickupCount,

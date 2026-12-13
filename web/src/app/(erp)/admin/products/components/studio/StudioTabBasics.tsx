@@ -483,7 +483,18 @@ export function StudioTabBasics({
     onChange?.();
   };
 
-  const handleDeleteImage = (index: number) => {
+  const handleDeleteImage = async (index: number) => {
+    const imgToDelete = images[index];
+    if (!imgToDelete) return;
+
+    // Call backend API to permanently delete the image
+    try {
+      await api.adminDeleteProductImage(productId, imgToDelete.id);
+    } catch (err: any) {
+      alert(err?.message || 'Failed to delete image from backend');
+      return;
+    }
+
     setImages((prev) => {
       const copy = prev.filter((_, idx) => idx !== index);
       if (copy.length > 0 && !copy.some((img) => img.isPrimary)) {
@@ -638,6 +649,71 @@ export function StudioTabBasics({
             />
           </div>
         </div>
+
+        {/* Category Selection (Main Category -> Subcategory) */}
+        {(() => {
+          const mainCategories = categories.filter((c) => !c.parentId);
+          const currentCat = categories.find((c) => c.id === categoryId);
+          const selectedMainCategoryId = currentCat?.parentId
+            ? currentCat.parentId
+            : currentCat?.id || '';
+          const subcategories = categories.filter(
+            (c) => c.parentId === selectedMainCategoryId,
+          );
+          const selectedSubcategoryId = currentCat?.parentId ? currentCat.id : '';
+
+          return (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mt-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Main Category
+                </label>
+                <select
+                  value={selectedMainCategoryId}
+                  onChange={(e) => {
+                    setCategoryId(e.target.value);
+                    onChange?.();
+                  }}
+                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-amber-500 shadow-2xs cursor-pointer"
+                >
+                  <option value="">Select Main Category</option>
+                  {mainCategories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Subcategory
+                </label>
+                <select
+                  value={selectedSubcategoryId}
+                  disabled={!selectedMainCategoryId || subcategories.length === 0}
+                  onChange={(e) => {
+                    const subId = e.target.value;
+                    setCategoryId(subId || selectedMainCategoryId);
+                    onChange?.();
+                  }}
+                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 font-semibold focus:outline-none focus:border-amber-500 shadow-2xs cursor-pointer disabled:bg-slate-100 disabled:text-slate-400"
+                >
+                  <option value="">
+                    {subcategories.length === 0
+                      ? 'No subcategories (assigned to Main Category)'
+                      : 'Assign directly to Main Category'}
+                  </option>
+                  {subcategories.map((sub) => (
+                    <option key={sub.id} value={sub.id}>
+                      {sub.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Key Points & Product Highlights */}
         <div className="mt-5 pt-5 border-t border-slate-100 space-y-3">

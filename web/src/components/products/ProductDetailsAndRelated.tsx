@@ -183,11 +183,7 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
     if (isExternalCrossOrigin && typeof window !== 'undefined') {
       try {
         const targetOrigin = new URL(resolvedGuidelinesPdfUrl).origin;
-        if (
-          targetOrigin !== window.location.origin &&
-          !rawGuidelinesPdfUrl.includes('/api/v1/storage/public/') &&
-          !rawGuidelinesPdfUrl.includes('/uploads/')
-        ) {
+        if (targetOrigin !== window.location.origin && !rawGuidelinesPdfUrl.includes('/uploads/')) {
           window.open(resolvedGuidelinesPdfUrl, '_blank', 'noopener,noreferrer');
           return;
         }
@@ -276,7 +272,7 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
       {/* ======================================================== */}
       {/* 1. PRODUCT SPECIFICATION & GUIDELINES TABS              */}
       {/* ======================================================== */}
-      <section className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8 py-6 sm:py-8 border-t border-slate-200">
+      <section className="store-container py-6 sm:py-8 border-t border-slate-200">
         {/* Tab Navigation Pill Bar */}
         <div
           role="tablist"
@@ -368,7 +364,7 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                       />
                     ) : (
                       <>
-                        {resolveImageUrl(howToOrder.thumbnailUrl) ? (
+                        {howToOrder.thumbnailUrl ? (
                           <img
                             src={resolveImageUrl(howToOrder.thumbnailUrl)}
                             alt={howToOrder.heading || `${product.name} instructional video`}
@@ -621,7 +617,7 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
       {/* ======================================================== */}
       {similarProducts.length > 0 && (
         <section className="py-6 sm:py-8 border-t border-slate-100 w-full max-w-full overflow-hidden">
-          <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+          <div className="store-container">
             {/* Section Heading: Vertical yellow indicator + bold title on left, "View All ->" on right */}
             <div className="flex items-center justify-between gap-3 mb-4 sm:mb-5">
               <div className="flex items-center gap-2.5 min-w-0">

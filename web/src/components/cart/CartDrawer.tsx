@@ -23,9 +23,14 @@ import {
   RiLockLine,
   RiTruckLine,
 } from 'react-icons/ri';
-import { api } from '@/lib/api';
+import { api, resolveImageUrl } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
-import { Button } from '@/components/ui';
+import { Button, Modal } from '@/components/ui';
+import {
+  CommonDesignBriefForm,
+  DesignBriefData,
+  validateDesignBrief,
+} from '@/components/design/CommonDesignBriefForm';
 
 export interface CartDrawerArtworkSlot {
   slotKey: string;
@@ -92,6 +97,7 @@ export interface CartDrawerItem {
   artworkUrl?: string | null;
   artworkStorageKey?: string | null;
   designNotes?: string;
+  designBrief?: DesignBriefData | null;
   personalization?: any;
   paymentMode?: 'FULL' | 'SPLIT_50';
   advanceAmount?: number;
@@ -127,6 +133,9 @@ export function CartDrawer({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [customerNotes, setCustomerNotes] = useState(activeItem?.designNotes || '');
   const [isNotesExpanded, setIsNotesExpanded] = useState(false);
+  const [briefErrors, setBriefErrors] = useState<Record<string, string>>({});
+  const [isBriefModalOpen, setIsBriefModalOpen] = useState(false);
+  const [draftBrief, setDraftBrief] = useState<Partial<DesignBriefData>>({});
 
   // Sync customer notes when activeItem changes
   useEffect(() => {
@@ -144,7 +153,11 @@ export function CartDrawer({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        if (isBriefModalOpen) {
+          setIsBriefModalOpen(false);
+        } else {
+          onClose();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -153,7 +166,7 @@ export function CartDrawer({
       document.body.style.overflow = originalOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, isBriefModalOpen, onClose]);
 
   // Fallback to locally stored active cart item if activeItem is not directly supplied
   const [storedItem, setStoredItem] = useState<CartDrawerItem | null>(null);
@@ -718,9 +731,11 @@ export function CartDrawer({
       let cart = raw ? JSON.parse(raw) : [];
       if (!Array.isArray(cart)) cart = [];
 
-      // Update or replace existing item matching sku or productId
-      const idx = cart.findIndex(
-        (it: any) => it.sku === updatedItem.sku || it.productId === updatedItem.productId
+      // Update or replace existing item matching cartItemId first, then sku/productId
+      const idx = cart.findIndex((it: any) =>
+        updatedItem.cartItemId
+          ? it.cartItemId === updatedItem.cartItemId
+          : it.sku === updatedItem.sku || it.productId === updatedItem.productId
       );
       if (idx >= 0) {
         cart[idx] = updatedItem;
@@ -735,8 +750,51 @@ export function CartDrawer({
     }
   };
 
+  const isBriefSaved = useMemo(
+    () => validateDesignBrief(item?.designBrief).isValid,
+    [item?.designBrief],
+  );
+
+  const openBriefModal = (showValidation = false) => {
+    const existing = item?.designBrief || {};
+    setDraftBrief(existing);
+    if (showValidation) {
+      setBriefErrors(validateDesignBrief(existing).errors);
+    } else {
+      setBriefErrors({});
+    }
+    setIsBriefModalOpen(true);
+  };
+
+  const handleSaveBriefDetails = () => {
+    if (!item) return;
+    const { isValid, errors } = validateDesignBrief(draftBrief);
+    if (!isValid) {
+      setBriefErrors(errors);
+      setTimeout(() => {
+        const firstErr = document.querySelector('[data-brief-error="true"]');
+        firstErr?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 50);
+      return;
+    }
+
+    const updatedItem: CartDrawerItem = {
+      ...item,
+      designBrief: draftBrief as DesignBriefData,
+    };
+    setBriefErrors({});
+    if (onUpdateItem) onUpdateItem(updatedItem);
+    updateCartStorage(updatedItem);
+    setIsBriefModalOpen(false);
+  };
+
   const handleCheckoutClick = () => {
     if (!item) return;
+
+    if (wantsDesignService && !isBriefSaved) {
+      openBriefModal(true);
+      return;
+    }
 
     if (isArtworkMissing) {
       setUploadError('Please upload all required artwork files before proceeding to checkout.');
@@ -776,25 +834,20 @@ export function CartDrawer({
         {/* ======================================================== */}
         {/* A. DRAWER HEADER                                         */}
         {/* ======================================================== */}
-        <div className="px-6 py-5 border-b border-slate-200 bg-white flex items-center justify-between flex-shrink-0">
+        <div className="px-5 py-4 border-b border-slate-200 bg-white flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-              <RiCheckboxCircleLine className="w-5 h-5" />
+            <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+              <RiCheckboxCircleLine className="w-4 h-4" />
             </div>
-            <div>
-              <h2 id="drawer-title" className="text-base font-bold text-slate-900 leading-tight">
-                Added to Cart
-              </h2>
-              <p className="text-[11px] text-slate-500">
-                Item successfully added to your order queue.
-              </p>
-            </div>
+            <h2 id="drawer-title" className="text-base font-bold text-slate-900 leading-tight">
+              Added to Cart
+            </h2>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
             aria-label="Close drawer"
           >
             <RiCloseLine className="w-5 h-5" />
@@ -804,44 +857,37 @@ export function CartDrawer({
         {/* ======================================================== */}
         {/* SCROLLABLE BODY                                          */}
         {/* ======================================================== */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6 divide-y divide-slate-100">
+        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
           {item ? (
             <>
               {/* ======================================================== */}
-              {/* B. PRODUCT DETAILS SPECIFICATION LIST                    */}
+              {/* B. PRODUCT SUMMARY                                       */}
               {/* ======================================================== */}
-              <div className="space-y-4 pt-1">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-                      SKU: {item.sku || 'PRD-PKG-002'}
-                    </span>
-                    <h3 className="text-base font-black text-slate-950 mt-1 font-display">
-                      {item.productName || 'Custom Luxury Rigid Box'}
-                    </h3>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-xs text-slate-500 block font-mono">
-                      ₹{unitPrice.toFixed(2)} / unit
-                    </span>
-                    <span className="text-base font-black text-slate-950 font-mono">
-                      {formatCurrency(subtotal)}
-                    </span>
-                    <span className="text-[10px] text-slate-400 block font-mono">
-                      (Excl. GST)
-                    </span>
-                  </div>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  {item.productImage && (
+                    <div className="w-12 h-12 rounded-lg border border-slate-200 bg-slate-50 overflow-hidden shrink-0 flex items-center justify-center p-1">
+                      <img
+                        src={resolveImageUrl(item.productImage)}
+                        alt={item.productName}
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                  )}
+                  <h3 className="text-sm font-bold text-slate-900 leading-snug">
+                    {item.productName}
+                  </h3>
                 </div>
 
-                {/* Specifications Grid */}
-                <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 space-y-2 text-xs">
+                {/* Specifications Rows */}
+                <div className="divide-y divide-slate-100 border-t border-b border-slate-100 text-[13px]">
                   {item.selectedOptionsSummary && item.selectedOptionsSummary.length > 0 ? (
                     item.selectedOptionsSummary.map((opt, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-between py-1 border-b border-slate-200/60 last:border-0"
+                        className="flex items-center justify-between gap-3 py-1.5"
                       >
-                        <span className="text-slate-500 font-medium">
+                        <span className="text-slate-500">
                           {opt.fieldLabel || 'Option'}:
                         </span>
                         <span className="font-semibold text-slate-900 text-right truncate max-w-[60%]">
@@ -922,212 +968,109 @@ export function CartDrawer({
               {/* C. ARTWORK UPLOAD & DESIGN MATRIX                        */}
               {/* ======================================================== */}
               {!hasArtworkOrDesignSection ? null : (
-                <div className="space-y-3.5 pt-5 border-t border-slate-100">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5 font-mono">
-                        <RiFileTextLine className="w-4 h-4 text-[#E3A008]" />
-                        <span>Artwork Upload & Design Matrix</span>
-                      </h4>
-                    </div>
-
-                    {wantsDesignService && activeDesignFee > 0 ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full font-mono">
-                        <RiSparklingFill className="w-3.5 h-3.5 text-amber-600" />
-                        Design Assistance (+₹{activeDesignFee.toFixed(2)})
-                      </span>
-                    ) : allRequiredUploaded && uploadedCount > 0 ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                        <RiCheckLine className="w-3.5 h-3.5" />
-                        {uploadedCount === effectiveSlots.length
-                          ? 'All Uploaded'
-                          : `${uploadedCount}/${effectiveSlots.length} Uploaded`}
-                      </span>
-                    ) : artworkStatus === 'REQUIRED' ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-                        <RiAlertLine className="w-3.5 h-3.5" />
-                        {effectiveSlots.length > 1
-                          ? `${effectiveSlots.length} Uploads Required`
-                          : 'Artwork Required'}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
-                        <RiInformationLine className="w-3.5 h-3.5" />
-                        Artwork Optional
+                <div className="space-y-3 pt-4 border-t border-slate-100">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-[13px] font-bold text-slate-900">
+                      Artwork
+                    </h4>
+                    {wantsDesignService && activeDesignFee > 0 && (
+                      <span className="text-[13px] font-semibold text-slate-800">
+                        Design Assistance — {formatCurrency(activeDesignFee)}
                       </span>
                     )}
                   </div>
 
-                  {/* Design Assistance Matrix Selector (With Direct Amount Setting) */}
-                  {((designServiceRequirement !== 'DISABLED' && designFeeUnit > 0) || specDesignChoice === 'YES' || item?.hasDesignService) && designFeeUnit > 0 && (
-                    <div className="p-3.5 bg-amber-50/70 border border-amber-200/90 rounded-2xl space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1.5">
-                          <RiPaletteLine className="w-4 h-4 text-amber-600" />
-                          <span className="text-xs font-bold text-slate-900 uppercase font-mono">
-                            Design Service Selection
-                          </span>
-                        </div>
-                        <span className="text-[11px] font-mono font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded border border-amber-300">
-                          Fee: +₹{designFeeUnit.toFixed(2)}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {/* Option 1: Upload My Own Files */}
+                  {/* Design Service Toggle only when not already chosen on product page */}
+                  {specDesignChoice === 'NONE' &&
+                    designServiceRequirement !== 'DISABLED' &&
+                    designFeeUnit > 0 && (
+                      <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           onClick={() => handleToggleDesignService(false)}
                           disabled={isUploadDisabled}
-                          title={uploadDisabledReason || 'Customer supplied print files'}
-                          className={`p-3 rounded-xl border text-left transition relative ${
-                            isUploadDisabled
-                              ? 'opacity-40 cursor-not-allowed bg-slate-100/90 border-slate-200 select-none'
-                              : !wantsDesignService
-                              ? 'bg-white border-slate-950 shadow-xs cursor-pointer'
-                              : 'bg-white/70 border-slate-200 hover:border-slate-300 cursor-pointer'
+                          className={`p-2.5 rounded-lg border text-left text-[13px] transition cursor-pointer ${
+                            !wantsDesignService
+                              ? 'border-[#F4C41C] bg-[#FFF9E0] font-semibold text-slate-900'
+                              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
                           }`}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className={`text-xs font-black ${isUploadDisabled ? 'text-slate-400' : 'text-slate-900'}`}>
-                              Upload My Own Files
-                            </span>
-                            {!wantsDesignService && !isUploadDisabled && (
-                              <div className="w-4 h-4 rounded-full bg-slate-950 text-white flex items-center justify-center">
-                                <RiCheckLine className="w-3 h-3 stroke-[3]" />
-                              </div>
-                            )}
-                            {isUploadDisabled && (
-                              <div className="w-4 h-4 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center" title="Disabled">
-                                <RiLockLine className="w-2.5 h-2.5" />
-                              </div>
-                            )}
-                          </div>
-                          <span className="text-[10px] text-slate-500 font-medium block mt-0.5">
-                            Customer supplied print files
-                          </span>
-                          <div className="flex items-center gap-1.5 mt-1">
-                            <span className="inline-block text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                              Free (₹0.00)
-                            </span>
-                            {isUploadDisabled && (
-                              <span className="inline-flex items-center gap-0.5 text-[9px] font-mono font-semibold text-slate-500 bg-slate-200/90 px-1.5 py-0.2 rounded border border-slate-300">
-                                <RiLockLine className="w-2.5 h-2.5" />
-                                {specDesignChoice === 'YES' ? 'Locked by specs' : 'Disabled'}
-                              </span>
-                            )}
-                          </div>
+                          Upload My Own Files
                         </button>
-
-                        {/* Option 2: Hire Design Assistance */}
                         <button
                           type="button"
                           onClick={() => handleToggleDesignService(true)}
                           disabled={isHireDesignerDisabled}
-                          title={hireDesignerDisabledReason || 'Prepress layout & expert design'}
-                          className={`p-3 rounded-xl border text-left transition relative ${
-                            isHireDesignerDisabled
-                              ? 'opacity-40 cursor-not-allowed bg-slate-100/90 border-slate-200 select-none'
-                              : wantsDesignService
-                              ? 'bg-amber-100/90 border-amber-500 shadow-xs cursor-pointer'
-                              : 'bg-white/70 border-slate-200 hover:border-amber-300 cursor-pointer'
+                          className={`p-2.5 rounded-lg border text-left text-[13px] transition cursor-pointer ${
+                            wantsDesignService
+                              ? 'border-[#F4C41C] bg-[#FFF9E0] font-semibold text-slate-900'
+                              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
                           }`}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className={`text-xs font-black ${isHireDesignerDisabled ? 'text-slate-400' : 'text-slate-900'}`}>
-                              Hire Design Assistance
-                            </span>
-                            {wantsDesignService && !isHireDesignerDisabled && (
-                              <div className="w-4 h-4 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center">
-                                <RiCheckLine className="w-3 h-3 stroke-[3]" />
-                              </div>
-                            )}
-                            {isHireDesignerDisabled && (
-                              <div className="w-4 h-4 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center" title="Disabled">
-                                <RiLockLine className="w-2.5 h-2.5" />
-                              </div>
-                            )}
-                          </div>
-                          <span className="text-[10px] text-amber-900 font-medium block mt-0.5">
-                            Prepress layout & expert design
-                          </span>
-                          <div className="flex items-center gap-1.5 mt-1">
-                            <span className="inline-block text-[10px] font-mono font-bold text-amber-950 bg-amber-200/90 px-1.5 py-0.2 rounded border border-amber-400">
-                              +₹{designFeeUnit.toFixed(2)}
-                            </span>
-                            {isHireDesignerDisabled && (
-                              <span className="inline-flex items-center gap-0.5 text-[9px] font-mono font-semibold text-slate-500 bg-slate-200/90 px-1.5 py-0.2 rounded border border-slate-300">
-                                <RiLockLine className="w-2.5 h-2.5" />
-                                {specDesignChoice === 'NO' ? 'Locked by specs' : 'Disabled'}
-                              </span>
-                            )}
-                          </div>
+                          Design Assistance (+{formatCurrency(designFeeUnit)})
                         </button>
                       </div>
+                    )}
 
-                      {/* Informational Guidance based on state & specification selection */}
-                      {isUploadDisabled && specDesignChoice === 'YES' && (
-                        <div className="p-2.5 bg-amber-50/90 rounded-xl border border-amber-200 text-xs text-amber-950 space-y-1">
-                          <div className="flex items-center gap-1.5 font-bold">
-                            <RiSparklingFill className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                            <span>Design Service Fee (+₹{designFeeUnit.toFixed(2)}) is included based on your specifications</span>
-                          </div>
-                          <p className="text-[11px] text-slate-600 leading-relaxed">
-                            You selected "{specDesignFieldLabel || 'Design required'}: {specDesignValueLabel || 'yes'}". Upload option is locked because our designers will prepare your artwork. Upload any reference assets or brief below.
-                          </p>
+                  {wantsDesignService ? (
+                    <div className="space-y-2">
+                      <label className="block text-[13px] font-bold text-slate-900">
+                        Design Brief <span className="text-rose-500">*</span>
+                      </label>
+
+                      {isBriefSaved ? (
+                        <div className="w-full px-3.5 py-2.5 rounded-[8px] border-[1.5px] border-[#F4C41C] bg-[#FFF9E0] flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-semibold text-slate-900">
+                            Design details saved ✓
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openBriefModal(false)}
+                            className="text-[13px] font-semibold text-slate-900 underline hover:text-black cursor-pointer shrink-0"
+                          >
+                            Edit Details
+                          </button>
                         </div>
-                      )}
-
-                      {isHireDesignerDisabled && specDesignChoice === 'NO' && (
-                        <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-800 space-y-1">
-                          <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                            <RiInformationLine className="w-3.5 h-3.5 text-slate-600 shrink-0" />
-                            <span>Customer Artwork Supplied (No Design Fee)</span>
-                          </div>
-                          <p className="text-[11px] text-slate-600 leading-relaxed">
-                            You selected "{specDesignFieldLabel || 'Design required'}: {specDesignValueLabel || 'no'}". Hire designer option is locked. Please upload your production-ready print files in the slots below.
-                          </p>
-                        </div>
-                      )}
-
-                      {!isUploadDisabled && !isHireDesignerDisabled && wantsDesignService && (
-                        <div className="p-2.5 bg-white/90 rounded-xl border border-amber-200 text-xs text-amber-950 space-y-1">
-                          <div className="flex items-center gap-1.5 font-bold">
-                            <RiSparklingFill className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                            <span>Design Service Fee (+₹{designFeeUnit.toFixed(2)}) is added to your order</span>
-                          </div>
-                          <p className="text-[11px] text-slate-600 leading-relaxed">
-                            Upload any reference assets, logos, or copy in the slots below. Our designers will prepare high-resolution prepress artwork and share a proof for approval.
+                      ) : (
+                        <div className="space-y-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openBriefModal(false)}
+                            className="w-full h-11 rounded-[8px] border-[1.5px] border-[#F4C41C] bg-[#FFF9E0] hover:bg-[#F4C41C]/25 text-slate-900 text-[13px] font-semibold transition-colors cursor-pointer"
+                          >
+                            Fill Design Details
+                          </button>
+                          <p className="text-[12px] text-slate-500">
+                            Please complete your design brief to continue.
                           </p>
                         </div>
                       )}
                     </div>
-                  )}
+                  ) : (
+                    <>
+                      {/* Format & Size Specs (only when customer supplies artwork) */}
+                      <div className="text-[12px] text-slate-500">
+                        Formats: {formatsDisplayText} · Max {maxFileSizeMb} MB
+                      </div>
 
-                  {/* Format & Size Specs */}
-                  <div className="flex items-center justify-between text-[11px] text-slate-500 bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-lg font-mono">
-                    <span className="truncate max-w-[65%]">Formats: {formatsDisplayText}</span>
-                    <span className="shrink-0">Max {maxFileSizeMb} MB/slot</span>
-                  </div>
+                      {/* Configured Upload Slots (Dynamic based on selected options / matrix) */}
+                      <div className="space-y-2.5">
+                        {effectiveSlots.map((slot, index) => {
+                          const file = slotFilesMap[slot.slotKey];
+                          const hasFile = Boolean(file?.fileUrl);
+                          const isThisSlotUploading = uploadingSlotKey === slot.slotKey;
 
-                  {/* Configured Upload Slots (Dynamic based on selected options / matrix) */}
-                  <div className="space-y-2.5">
-                    {effectiveSlots.map((slot, index) => {
-                      const file = slotFilesMap[slot.slotKey];
-                      const hasFile = Boolean(file?.fileUrl);
-                      const isThisSlotUploading = uploadingSlotKey === slot.slotKey;
-
-                      return (
-                        <div
-                          key={slot.slotKey || index}
-                          className={`p-3.5 rounded-xl border transition-all ${
-                            hasFile
-                              ? 'bg-emerald-50/40 border-emerald-200'
-                              : slot.isRequired
-                              ? 'bg-amber-50/40 border-amber-200/90'
-                              : 'bg-slate-50/80 border-slate-200'
-                          }`}
-                        >
+                          return (
+                            <div
+                              key={slot.slotKey || index}
+                              className={`p-3.5 rounded-xl border transition-all ${
+                                hasFile
+                                  ? 'bg-emerald-50/40 border-emerald-200'
+                                  : slot.isRequired
+                                  ? 'bg-amber-50/40 border-amber-200/90'
+                                  : 'bg-slate-50/80 border-slate-200'
+                              }`}
+                            >
                           {/* Slot Header */}
                           <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/60">
                             <div className="flex items-center gap-2">
@@ -1227,6 +1170,8 @@ export function CartDrawer({
                       );
                     })}
                   </div>
+                    </>
+                  )}
 
                   {uploadError && (
                     <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-center gap-2">
@@ -1265,123 +1210,93 @@ export function CartDrawer({
               )}
 
               {/* ======================================================== */}
-              {/* D. ADDITIONAL DETAILS / PRODUCTION NOTES                 */}
+              {/* D. ADDITIONAL DESCRIPTION (OPTIONAL, WHEN NO DESIGN)     */}
               {/* ======================================================== */}
-              <div className="space-y-2 pt-5">
-                <button
-                  type="button"
-                  onClick={() => setIsNotesExpanded(!isNotesExpanded)}
-                  className="flex items-center justify-between w-full text-xs font-bold uppercase tracking-wider text-slate-700 hover:text-slate-900 cursor-pointer"
-                >
-                  <span>Special Fabrication Notes (Optional)</span>
-                  <span className="text-slate-400 text-xs">
-                    {isNotesExpanded ? 'Collapse ▲' : 'Add Notes ▼'}
-                  </span>
-                </button>
-
-                {isNotesExpanded && (
-                  <div className="pt-1 space-y-1">
-                    <textarea
-                      rows={2}
-                      value={customerNotes}
-                      onChange={(e) => setCustomerNotes(e.target.value)}
-                      onBlur={handleNotesBlur}
-                      placeholder="e.g. Include black satin ribbon puller on matchbox drawer; add thumb cutouts..."
-                      className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-black focus:bg-white transition-colors"
-                    />
-                    <p className="text-[10px] text-slate-400">
-                      Saved notes will be appended to the master Job Card for shop-floor production.
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* ======================================================== */}
-              {/* E. PRICING BREAKDOWN                                     */}
-              {/* ======================================================== */}
-              <div className="space-y-3 pt-5 border-t border-slate-100">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-900 font-mono">
-                    Price Breakdown
-                  </span>
-                  <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded font-mono">
-                    Stage 5 Verified
-                  </span>
+              {!wantsDesignService && (
+                <div className="space-y-1.5 pt-4 border-t border-slate-100">
+                  <label className="block text-[13px] font-semibold text-slate-900">
+                    Additional Description (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={customerNotes}
+                    onChange={(e) => setCustomerNotes(e.target.value)}
+                    onBlur={handleNotesBlur}
+                    placeholder="Any additional instructions for your order..."
+                    className="w-full text-[13px] p-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#F4C41C]"
+                  />
                 </div>
+              )}
 
-                <div className="space-y-2 text-xs">
+              {/* ======================================================== */}
+              {/* E. PRICE SUMMARY                                         */}
+              {/* ======================================================== */}
+              <div className="space-y-2.5 pt-4 border-t border-slate-100">
+                <h4 className="text-[13px] font-bold text-slate-900">Price Summary</h4>
+
+                <div className="space-y-1.5 text-[13px]">
                   <div className="flex items-center justify-between text-slate-600">
-                    <span>
-                      Production ({qty.toLocaleString()} units × ₹{unitPrice.toFixed(2)}/unit)
-                    </span>
-                    <span className="font-mono font-semibold text-slate-900">
+                    <span>Product Price</span>
+                    <span className="font-medium text-slate-900">
                       {formatCurrency(baseSubtotal)}
                     </span>
                   </div>
 
                   {wantsDesignService && activeDesignFee > 0 && (
-                    <div className="flex items-center justify-between text-amber-950 font-medium bg-amber-50/80 px-2.5 py-1.5 rounded-lg border border-amber-200">
-                      <span className="flex items-center gap-1.5 font-bold">
-                        <RiPaletteLine className="w-3.5 h-3.5 text-amber-600" />
-                        Design Service Assistance Fee
-                      </span>
-                      <span className="font-mono font-black text-amber-900">
-                        +{formatCurrency(activeDesignFee)}
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>Design Fee</span>
+                      <span className="font-medium text-slate-900">
+                        {formatCurrency(activeDesignFee)}
                       </span>
                     </div>
                   )}
 
                   {artworkFee > 0 && (
-                    <div className="flex items-center justify-between text-slate-700 font-medium">
-                      <span>Prepress Artwork Processing Fee</span>
-                      <span className="font-mono font-semibold text-slate-900">
-                        +{formatCurrency(artworkFee)}
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>Artwork Processing</span>
+                      <span className="font-medium text-slate-900">
+                        {formatCurrency(artworkFee)}
                       </span>
                     </div>
                   )}
 
                   <div className="flex items-center justify-between text-slate-600">
-                    <span>Courier & Delivery Charge</span>
+                    <span>Delivery</span>
                     {shippingTotal > 0 ? (
-                      <span className="font-mono font-bold text-slate-900">
-                        +{formatCurrency(shippingTotal)}
+                      <span className="font-medium text-slate-900">
+                        {formatCurrency(shippingTotal)}
                       </span>
-                    ) : item?.shippingSnapshot?.isFreeShippingApplied ? (
-                      <span className="text-emerald-700 font-bold font-mono">
-                        FREE Delivery
-                      </span>
+                    ) : item?.shippingSnapshot?.isFreeShippingApplied ||
+                      (item?.shippingSnapshot?.status === 'CALCULATED' &&
+                        item?.shippingSnapshot?.finalShippingAmount === 0) ? (
+                      <span className="text-emerald-700 font-medium">Free</span>
                     ) : item?.shippingSnapshot?.deliveryMethod === 'STORE_PICKUP' ? (
-                      <span className="text-slate-700 font-bold font-mono">
-                        Store Pickup (₹0)
-                      </span>
-                    ) : item?.shippingSnapshot?.status === 'CALCULATED' && item?.shippingSnapshot?.finalShippingAmount === 0 ? (
-                      <span className="text-emerald-700 font-bold font-mono">
-                        FREE Delivery
-                      </span>
+                      <span className="font-medium text-slate-900">Store Pickup</span>
                     ) : (
-                      <span className="text-amber-700 font-medium font-mono text-[11px] bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                        Calculated at checkout
-                      </span>
+                      <span className="text-slate-500">Calculated at checkout</span>
                     )}
                   </div>
 
                   <div className="flex items-center justify-between text-slate-600">
-                    <span>GST (18% on Goods & Courier)</span>
-                    <span className="font-mono font-semibold text-slate-900">
-                      +{formatCurrency(tax)}
+                    <span>GST (18%)</span>
+                    <span className="font-medium text-slate-900">
+                      {formatCurrency(tax)}
                     </span>
                   </div>
 
-                  <div className="pt-2.5 border-t border-slate-200 flex items-center justify-between text-sm">
+                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
                     <div>
-                      <span className="font-black text-slate-950 font-display block">
-                        Total Amount
-                      </span>
-                      <span className="text-[10px] text-slate-500">
-                        Inclusive of all taxes & courier
-                      </span>
+                      <span className="text-sm font-bold text-slate-900 block">Total</span>
+                      {shippingTotal <= 0 &&
+                        !item?.shippingSnapshot?.isFreeShippingApplied &&
+                        item?.shippingSnapshot?.deliveryMethod !== 'STORE_PICKUP' &&
+                        item?.shippingSnapshot?.status !== 'CALCULATED' && (
+                          <span className="text-[11px] text-slate-500">
+                            Excludes delivery
+                          </span>
+                        )}
                     </div>
-                    <span className="text-lg font-black text-slate-950 font-mono">
+                    <span className="text-base font-bold text-slate-900">
                       {formatCurrency(grandTotal)}
                     </span>
                   </div>
@@ -1400,42 +1315,11 @@ export function CartDrawer({
         {/* ======================================================== */}
         {/* F. DRAWER ACTIONS (STICKY FOOTER)                        */}
         {/* ======================================================== */}
-        <div className="p-5 border-t border-slate-200 bg-white space-y-3 flex-shrink-0 shadow-lg">
-          {item && (
-            <div className="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-              <div>
-                <span className="text-[10px] uppercase tracking-wider font-bold text-slate-500 block font-mono">
-                  Order Total (Incl. GST & Courier)
-                </span>
-                <span className="text-lg font-black text-slate-950 font-mono">
-                  {formatCurrency(grandTotal)}
-                </span>
-              </div>
-              <div className="text-right">
-                <span className="text-xs font-mono font-bold text-slate-800 block">
-                  {qty.toLocaleString()} units
-                </span>
-                <span className={`text-[10px] font-semibold ${shippingTotal > 0 ? 'text-slate-600 font-mono' : 'text-emerald-700'}`}>
-                  {shippingTotal > 0
-                    ? wantsDesignService && activeDesignFee > 0
-                      ? `+ Design & ${formatCurrency(shippingTotal)} Courier`
-                      : `+ ${formatCurrency(shippingTotal)} Courier`
-                    : item?.shippingSnapshot?.deliveryMethod === 'STORE_PICKUP'
-                    ? 'Store Pickup (₹0)'
-                    : wantsDesignService && activeDesignFee > 0
-                    ? '+ Design Fee Incl.'
-                    : (item?.shippingSnapshot?.isFreeShippingApplied || (item?.shippingSnapshot?.status === 'CALCULATED' && item?.shippingSnapshot?.finalShippingAmount === 0))
-                    ? 'Free Delivery'
-                    : 'Courier at Checkout'}
-                </span>
-              </div>
-            </div>
-          )}
-
+        <div className="p-4 sm:p-5 border-t border-slate-200 bg-white space-y-2.5 flex-shrink-0">
           {isArtworkMissing && (
-            <div className="p-2.5 bg-amber-50 rounded-xl border border-amber-300 text-[11px] text-amber-950 font-semibold flex items-center gap-2">
+            <div className="p-2.5 bg-amber-50 rounded-lg border border-amber-200 text-[12px] text-amber-950 font-medium flex items-center gap-2">
               <RiAlertLine className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>Please upload required artwork above to proceed to checkout.</span>
+              <span>Please upload required artwork above to proceed.</span>
             </div>
           )}
 
@@ -1443,44 +1327,87 @@ export function CartDrawer({
             type="button"
             onClick={handleCheckoutClick}
             disabled={!item || isArtworkMissing}
-            className={`w-full h-12 font-bold text-sm rounded-xl border shadow-xs flex items-center justify-center gap-2 transition-all ${
+            className={`w-full h-[48px] font-semibold text-sm rounded-[8px] flex items-center justify-center gap-2 transition-colors ${
               !item || isArtworkMissing
-                ? 'bg-slate-200 text-slate-400 cursor-not-allowed border-slate-300 opacity-60'
-                : 'bg-[#F4C41C] hover:bg-[#E0B212] text-black cursor-pointer border-black/10 active:scale-[0.99]'
+                ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                : 'bg-[#F4C41C] hover:bg-[#E0B212] text-black cursor-pointer'
             }`}
           >
             {isArtworkMissing ? (
               <>
-                <RiLockLine className="w-4 h-4 stroke-[2]" />
+                <RiLockLine className="w-4 h-4" />
                 <span>Upload Artwork to Proceed</span>
               </>
             ) : (
               <>
                 <span>Proceed to Checkout</span>
-                <RiArrowRightLine className="w-4 h-4 stroke-[2.2]" />
+                <RiArrowRightLine className="w-4 h-4" />
               </>
             )}
           </button>
 
-          <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+          <div className="flex items-center justify-between gap-2 pt-0.5 text-[13px]">
             <button
               type="button"
               onClick={onClose}
-              className="text-slate-600 hover:text-black font-medium py-1 px-2 rounded hover:bg-slate-100 transition-colors cursor-pointer"
+              className="text-slate-600 hover:text-black font-medium py-1 px-1.5 rounded hover:bg-slate-100 transition-colors cursor-pointer"
             >
-              &larr; Continue Shopping
+              Continue Shopping
             </button>
 
             <Link
               href="/cart"
               onClick={onClose}
-              className="text-slate-600 hover:text-black font-semibold py-1 px-2 rounded hover:bg-slate-100 transition-colors inline-flex items-center gap-1"
+              className="text-slate-700 hover:text-black font-semibold py-1 px-1.5 rounded hover:bg-slate-100 transition-colors"
             >
-              <span>View Full Cart &rarr;</span>
+              View Cart
             </Link>
           </div>
         </div>
       </div>
+
+      {/* Design Brief Popup Modal */}
+      {item && (
+        <Modal
+          isOpen={isBriefModalOpen}
+          onClose={() => setIsBriefModalOpen(false)}
+          title="Design Brief"
+          maxWidth="3xl"
+          zIndex="z-[250]"
+          className="max-w-[720px]"
+        >
+          <div className="space-y-4">
+            <CommonDesignBriefForm
+              value={draftBrief}
+              onChange={(next) => {
+                setDraftBrief(next);
+                if (Object.keys(briefErrors).length > 0) {
+                  setBriefErrors(validateDesignBrief(next).errors);
+                }
+              }}
+              errors={briefErrors}
+              productName={item.productName}
+            />
+
+            <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsBriefModalOpen(false)}
+                className="px-4 h-10 rounded-[8px] border border-slate-300 text-slate-700 text-[13px] font-semibold hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveBriefDetails}
+                className="px-5 h-10 rounded-[8px] bg-[#F4C41C] hover:bg-[#E0B212] text-black text-[13px] font-semibold cursor-pointer"
+              >
+                Save Details
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

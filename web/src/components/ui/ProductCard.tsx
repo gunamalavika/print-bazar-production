@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Heart, ShoppingCart, Package } from 'lucide-react';
+import { Heart, ArrowRight, Package } from 'lucide-react';
 import { useWishlist } from '@/lib/wishlist';
 import { resolveImageUrl } from '@/lib/api';
 
@@ -37,22 +37,19 @@ const resolveProductCardImage = (url?: string | null): string | null => {
   if (!url || !url.trim()) return null;
   const trimmed = url.trim();
   if (trimmed.startsWith('/images/')) return trimmed;
-  const resolved = resolveImageUrl(trimmed);
-  return resolved || null;
+  return resolveImageUrl(trimmed);
 };
 
 export function ProductCard({
   id,
   name,
-  subtitle,
-  description,
   price,
   originalPrice,
   discountPercent,
   minQuantity,
   href,
   image,
-  categoryName,
+  tag,
   actionText = 'Add to Cart',
   className = '',
   onAddToCart,
@@ -97,8 +94,12 @@ export function ProductCard({
     ? Math.round(discountPercent)
     : 0;
 
-  const displaySubtitle =
-    subtitle?.trim() || description?.trim() || categoryName?.trim() || '';
+  const topRightBadge =
+    computedDiscountPct > 0
+      ? `${computedDiscountPct}% OFF`
+      : tag?.trim()
+      ? tag.trim()
+      : '';
 
   const resolvedImg = resolveProductCardImage(image);
 
@@ -123,15 +124,15 @@ export function ProductCard({
       href={href}
       className={`group relative flex flex-col h-full bg-white rounded-2xl border border-neutral-200/75 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-[0_6px_18px_rgba(0,0,0,0.07)] hover:border-neutral-300/80 transition-all duration-200 overflow-hidden touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4C41C] focus-visible:ring-offset-2 font-sans ${className}`}
     >
-      {/* Top-Right Wishlist Heart Icon */}
+      {/* Top-Left Wishlist Heart Icon */}
       <button
         type="button"
         onClick={handleWishlistClick}
         aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-        className="absolute top-2.5 right-2.5 z-10 h-8 w-8 rounded-full bg-white/90 backdrop-blur-xs hover:bg-white border border-neutral-200/70 shadow-2xs flex items-center justify-center transition-transform active:scale-90 cursor-pointer"
+        className="absolute top-2.5 left-2.5 z-10 h-8 w-8 rounded-full bg-white/90 backdrop-blur-xs hover:bg-white border border-neutral-200/70 shadow-2xs flex items-center justify-center transition-transform active:scale-90 cursor-pointer"
       >
         <Heart
-          className={`h-[18px] w-[18px] transition-colors ${
+          className={`h-[17px] w-[17px] transition-colors ${
             wishlisted
               ? 'fill-rose-500 text-rose-500 stroke-[2]'
               : 'text-neutral-600 hover:text-black stroke-[1.8]'
@@ -139,8 +140,15 @@ export function ProductCard({
         />
       </button>
 
+      {/* Top-Right Theme Badge */}
+      {topRightBadge && (
+        <span className="absolute top-2.5 right-2.5 z-10 bg-[#F4C41C] text-black text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-black/15 shadow-2xs tracking-tight font-sans uppercase">
+          {topRightBadge}
+        </span>
+      )}
+
       {/* Edge-to-Edge Product Image Container */}
-      <div className="w-full h-40 sm:h-44 lg:h-48 bg-[#F7F7F7] flex items-center justify-center overflow-hidden shrink-0">
+      <div className="w-full h-40 sm:h-44 lg:h-48 flex items-center justify-center overflow-hidden shrink-0">
         {!imgFailed && resolvedImg ? (
           <img
             src={resolvedImg}
@@ -154,58 +162,46 @@ export function ProductCard({
         )}
       </div>
 
-      {/* Product Details & Full-Width Add to Cart Button */}
-      <div className="p-3 sm:p-3.5 flex flex-col flex-1 justify-between">
-        <div>
-          {/* Product Name */}
-          <h3 className="text-left font-bold text-neutral-950 text-[13px] sm:text-[15px] leading-snug line-clamp-1 group-hover:text-black font-sans">
-            {name}
-          </h3>
+      {/* Minimal Product Details: Name + Highlighted Price + Arrow Icon */}
+      <div className="p-3.5 sm:p-4 flex flex-col flex-1 justify-between gap-3">
+        <h3 className="text-left font-bold text-neutral-950 text-[13px] sm:text-[15px] leading-snug line-clamp-2 group-hover:text-black font-sans">
+          {name}
+        </h3>
 
-          {/* Short Specification / Subtitle */}
-          <p className="text-left text-[11px] sm:text-xs text-neutral-500 truncate min-h-[1rem] sm:min-h-[1.15rem] mt-0.5 font-sans">
-            {displaySubtitle}
-          </p>
-
-          {/* Starting Price, Discount Badge & Calculated Per-Unit Price */}
-          <div className="mt-1.5 space-y-0.5">
-            <div className="flex items-center justify-between gap-2 min-h-[1.5rem]">
-              <div className="flex items-baseline gap-1.5 min-w-0 flex-wrap">
-                <span className="font-bold text-neutral-950 text-[14px] sm:text-[16px] font-sans whitespace-nowrap">
-                  From ₹{formatPrice(sellingNum)}
-                </span>
-                {hasGenuineDiscount && (
-                  <span className="text-[11px] sm:text-xs text-neutral-400 line-through font-normal font-sans whitespace-nowrap">
-                    ₹{formatPrice(originalNum)}
-                  </span>
-                )}
-              </div>
-
-              {computedDiscountPct > 0 && (
-                <span className="shrink-0 bg-[#F4C41C] text-neutral-950 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full tracking-tight font-sans">
-                  {computedDiscountPct}% OFF
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex items-baseline gap-1.5 flex-wrap">
+              <span className="text-[11px] sm:text-xs font-medium text-neutral-600 font-sans">
+                From
+              </span>
+              <span className="font-bold text-neutral-950 text-[15px] sm:text-[17px] font-sans whitespace-nowrap leading-none">
+                ₹{formatPrice(sellingNum)}
+              </span>
+              {hasGenuineDiscount && (
+                <span className="text-[11px] text-neutral-400 line-through font-normal font-sans whitespace-nowrap">
+                  ₹{formatPrice(originalNum)}
                 </span>
               )}
             </div>
 
             {perUnitNum > 0 && (
-              <p className="text-left text-[11px] sm:text-xs text-neutral-500 font-medium leading-tight truncate font-sans">
+              <p className="text-left text-[11px] text-neutral-500 font-medium leading-tight truncate font-sans">
                 ₹{formatPrice(perUnitNum)} each / {effectiveQty.toLocaleString('en-IN')}{' '}
                 {effectiveQty === 1 ? 'unit' : 'units'}
               </p>
             )}
           </div>
-        </div>
 
-        {/* Full-Width Pill Yellow Add to Cart Button */}
-        <button
-          type="button"
-          onClick={handleAddToCartClick}
-          className="mt-3 w-full h-9 sm:h-10 px-3 rounded-full bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold text-xs sm:text-[13px] flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.05)] whitespace-nowrap"
-        >
-          <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black stroke-[2.2] shrink-0" />
-          <span>{actionText}</span>
-        </button>
+          <button
+            type="button"
+            onClick={handleAddToCartClick}
+            aria-label={actionText}
+            title={actionText}
+            className="h-7 w-7 sm:h-8 sm:w-8 rounded-[5px] bg-[#F4C41C] hover:bg-[#E0B212] text-black border border-black/10 flex items-center justify-center shrink-0 transition-all active:scale-95 cursor-pointer shadow-2xs"
+          >
+            <ArrowRight className="w-3.5 h-3.5 stroke-[2.2]" />
+          </button>
+        </div>
       </div>
     </Link>
   );

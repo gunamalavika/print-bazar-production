@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { RiCloseLine } from 'react-icons/ri';
 import { cn } from './index';
 
@@ -38,6 +39,12 @@ export function Modal({
   zIndex = 'z-[200]',
   className,
 }: ModalProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -49,10 +56,10 @@ export function Modal({
     };
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
-  return (
-    <div className={cn('fixed inset-0 flex items-center justify-center p-4 sm:p-6 overflow-y-auto', zIndex)}>
+  return createPortal(
+    <div className={cn('fixed inset-0 flex items-center justify-center p-3 sm:p-6 overflow-y-auto', zIndex)}>
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
@@ -68,10 +75,10 @@ export function Modal({
         )}
       >
         {(title || subtitle) && (
-          <div className="flex items-start justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-            <div>
+          <div className="flex items-start justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 bg-slate-50/50">
+            <div className="min-w-0">
               {title && (
-                <h3 className="text-base font-black text-slate-900 tracking-tight font-display">
+                <h3 className="text-sm sm:text-base font-black text-slate-900 tracking-tight font-display">
                   {title}
                 </h3>
               )}
@@ -80,18 +87,21 @@ export function Modal({
               )}
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
+              aria-label="Close modal"
+              className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors shrink-0 cursor-pointer"
             >
               <RiCloseLine className="h-5 w-5" />
             </button>
           </div>
         )}
 
-        <div className="p-6 max-h-[calc(100vh-12rem)] overflow-y-auto custom-scrollbar">
+        <div className="p-4 sm:p-6 max-h-[calc(100vh-8rem)] sm:max-h-[calc(100vh-12rem)] overflow-y-auto custom-scrollbar">
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

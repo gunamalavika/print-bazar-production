@@ -15,8 +15,8 @@ const CATEGORIES = [
 
 export function CategoryNav() {
   return (
-    <div className="bg-white border-b border-brand-border px-4 sm:px-8 py-2.5 overflow-x-auto">
-      <div className="mx-auto max-w-7xl flex items-center justify-between gap-6 text-xs font-semibold text-zinc-600 whitespace-nowrap">
+    <div className="bg-white border-b border-brand-border py-2.5 overflow-x-auto">
+      <div className="store-container flex items-center justify-between gap-6 text-xs font-semibold text-zinc-600 whitespace-nowrap">
         {CATEGORIES.map((cat, idx) => (
           <Link
             key={idx}

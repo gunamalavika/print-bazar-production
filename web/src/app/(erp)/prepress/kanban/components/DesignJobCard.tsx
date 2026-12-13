@@ -23,7 +23,7 @@ import {
   RiUploadCloudLine,
   RiChat3Line,
 } from 'react-icons/ri';
-import { downloadFile } from '@/lib/api';
+import { getApiHost } from '@/lib/api';
 
 export type DesignKanbanStage = 'ARTWORK_CHECK' | 'DESIGNING' | 'WAITING_FOR_APPROVAL' | 'READY_TO_PRINT';
 
@@ -170,17 +170,43 @@ export function DesignJobCard({
     }
 
     setIsDownloading(true);
+    const apiBase = getApiHost();
+
+    let targetPath = rawUrl;
+    if (!targetPath.startsWith('http')) {
+      if (targetPath.startsWith('/uploads')) {
+        targetPath = `${apiBase}${targetPath}`;
+      } else if (targetPath.startsWith('uploads/')) {
+        targetPath = `${apiBase}/${targetPath}`;
+      } else if (targetPath.startsWith('artwork/')) {
+        targetPath = `${apiBase}/uploads/${targetPath}`;
+      } else if (targetPath.startsWith('/')) {
+        targetPath = `${apiBase}${targetPath}`;
+      } else {
+        targetPath = `${apiBase}/uploads/artwork/${targetPath}`;
+      }
+    }
+
     const fileName =
       card.artworkFileName ||
       card.latestArtworkVersion?.originalFileName ||
       `${card.orderNumber}_Prepress_Artwork.pdf`;
 
     try {
-      await downloadFile(
-        rawUrl,
-        fileName,
-        card.latestArtworkVersion?.storageKey || card.artworkFile?.storageKey,
-      );
+      const response = await fetch(targetPath);
+      if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      console.warn('Fallback opening in new tab:', err);
+      window.open(targetPath, '_blank');
     } finally {
       setIsDownloading(false);
     }

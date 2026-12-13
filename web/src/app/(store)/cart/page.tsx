@@ -19,11 +19,13 @@ import {
   RotateCcw,
   Pencil,
   Check,
+  Trash2,
 } from 'lucide-react';
 import { api, DynamicProduct, resolveImageUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { CustomerAuthModal } from '@/components/auth/CustomerAuthModal';
 import { CartDrawer, CartDrawerItem } from '@/components/cart/CartDrawer';
+import { validateDesignBrief } from '@/components/design/CommonDesignBriefForm';
 import {
   QuantityTierDropdown,
   QuantityTierDropdownOption,
@@ -539,6 +541,24 @@ export default function CartPage() {
 
   const hasMissingArtwork = useMemo(() => cartItems.some(isItemMissingArtwork), [cartItems]);
 
+  const itemNeedsDesignBrief = (item: any): boolean =>
+    Boolean(
+      item?.hasDesignService ||
+        item?.selectedDesignService ||
+        item?.designServiceRequirement === 'REQUIRED' ||
+        item?.artworkConfig?.designServiceRequirement === 'REQUIRED',
+    );
+
+  const isItemMissingDesignBrief = (item: any): boolean => {
+    if (!itemNeedsDesignBrief(item)) return false;
+    return !validateDesignBrief(item?.designBrief).isValid;
+  };
+
+  const hasMissingDesignBrief = useMemo(
+    () => cartItems.some(isItemMissingDesignBrief),
+    [cartItems],
+  );
+
   const subtotal = useMemo(
     () =>
       Math.round(
@@ -583,6 +603,14 @@ export default function CartPage() {
   const handleProceedToCheckout = () => {
     if (cartItems.length === 0 || hasMissingArtwork) return;
 
+    if (hasMissingDesignBrief) {
+      const firstMissingIdx = cartItems.findIndex(isItemMissingDesignBrief);
+      if (firstMissingIdx >= 0) {
+        setEditingDesignIdx(firstMissingIdx);
+      }
+      return;
+    }
+
     const checkoutSession = {
       ...cartItems[0],
       items: cartItems,
@@ -614,7 +642,7 @@ export default function CartPage() {
 
   return (
     <div className="min-h-screen bg-white text-neutral-900 font-sans">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div className="store-container py-8 sm:py-12">
         {/* Undo Removal Banner */}
         {lastRemoved && (
           <div className="mb-6 px-4 py-3 rounded-xl bg-neutral-50 border border-neutral-200 flex items-center justify-between gap-3 text-xs sm:text-sm">
@@ -669,10 +697,10 @@ export default function CartPage() {
             </div>
           </div>
         ) : (
-          /* Two-Column 60/40 Cart Layout */
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            {/* LEFT SIDE (60% -> 7/12): My Cart */}
-            <div className="lg:col-span-7">
+          /* Two-Column 65/35 Cart Layout */
+          <div className="grid grid-cols-1 lg:grid-cols-[1.85fr_1fr] gap-8 lg:gap-10 items-start">
+            {/* LEFT SIDE (65%): My Cart */}
+            <div className="min-w-0">
               <h1 className="text-2xl sm:text-3xl font-bold text-neutral-950 tracking-tight mb-6">
                 My Cart
               </h1>
@@ -914,6 +942,30 @@ export default function CartPage() {
                                   </button>
                                 )}
                               </div>
+                              {itemNeedsDesignBrief(item) && (
+                                isItemMissingDesignBrief(item) ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingDesignIdx(idx)}
+                                    className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-[8px] bg-[#F4C41C] hover:bg-[#E0B212] text-black cursor-pointer transition-colors"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" />
+                                    <span>Complete Design Brief</span>
+                                  </button>
+                                ) : (
+                                  <div className="mt-1.5 inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-[8px] border-[1.5px] border-[#F4C41C] bg-[#FFF9E0] text-neutral-900">
+                                    <span className="font-semibold">Design Details Saved ✓</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingDesignIdx(idx)}
+                                      className="font-semibold underline hover:text-black cursor-pointer"
+                                    >
+                                      Edit
+                                    </button>
+                                  </div>
+                                )
+                              )}
+
                               {missingArtwork && (
                                 <button
                                   type="button"
@@ -947,9 +999,10 @@ export default function CartPage() {
                               <button
                                 type="button"
                                 onClick={() => setConfirmRemoveIdx(idx)}
-                                className="text-xs font-medium text-neutral-600 hover:text-black underline underline-offset-2 shrink-0 cursor-pointer"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 hover:text-black shrink-0 cursor-pointer"
                               >
-                                Remove
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Remove</span>
                               </button>
                             )}
                           </div>
@@ -1090,9 +1143,9 @@ export default function CartPage() {
               </div>
             </div>
 
-            {/* RIGHT SIDE (40% -> 5/12): Order Summary */}
-            <div className="lg:col-span-5">
-              <div className="bg-white rounded-2xl border border-neutral-200 p-5 sm:p-6 space-y-4 lg:sticky lg:top-24">
+            {/* RIGHT SIDE (35%): Order Summary */}
+            <div className="min-w-0">
+              <div className="bg-white rounded-xl border border-neutral-200 p-5 sm:p-6 space-y-4 lg:sticky lg:top-24">
                 <h2 className="text-xl sm:text-2xl font-bold text-neutral-950 tracking-tight">
                   Order Summary
                 </h2>

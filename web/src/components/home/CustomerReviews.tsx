@@ -168,8 +168,8 @@ export function CustomerReviews() {
       aria-label="Google Customer Reviews"
       className="bg-white py-6 sm:py-8 lg:py-10 border-b border-neutral-200/70 w-full max-w-full overflow-hidden font-sans"
     >
-      {/* Strictly Boxed Container (max-w-7xl, not full width) */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      {/* Strictly Boxed Container (1240px, not full width) */}
+      <div className="store-container">
         {/* Header: Title + Google Verified Rating badge on Left, 'View all reviews' on Right */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
           <div>

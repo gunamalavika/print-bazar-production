@@ -197,6 +197,7 @@ export interface ReusableOptionGroup {
     isDefault?: boolean;
     fileCount?: number;
     sortOrder?: number;
+    imageUrl?: string | null;
   }>;
   metadata?: any;
   sortOrder: number;
@@ -559,13 +560,13 @@ export interface InventoryItemDto {
  * - Automatically ensures /api/v1 is appended if the base URL points only to the domain/origin
  */
 export function normalizeApiBaseUrl(rawBase?: string): string {
-  const configured = (rawBase || process.env.NEXT_PUBLIC_API_URL || '').trim();
-  if (!configured) {
-    return process.env.NODE_ENV === 'production' ? '/api/v1' : 'http://localhost:4000/api/v1';
-  }
-  let base = configured.replace(/\/+$/, '');
-
-  // If user configured origin without /api/v1 (e.g. https://43.204.107.29)
+  const fallback =
+    process.env.NODE_ENV === 'production'
+      ? 'https://api-production-d4ed.up.railway.app/api/v1'
+      : 'http://localhost:4000/api/v1';
+  let base = (rawBase || process.env.NEXT_PUBLIC_API_URL || fallback).trim().replace(/\/+$/, '');
+  
+  // If user configured origin without /api/v1 (e.g. https://api-production-d4ed.up.railway.app)
   if (!base.endsWith('/api/v1')) {
     base = `${base}/api/v1`;
   }
@@ -574,19 +575,15 @@ export function normalizeApiBaseUrl(rawBase?: string): string {
 
 /**
  * Returns the root API host origin without /api/v1 or trailing slashes.
- * Used for S3 media endpoints, downloads, and WebSocket connections.
+ * Used for static asset URLs (/uploads), downloads, and WebSocket connections.
  */
 export function getApiHost(rawUrl?: string): string {
-  const configured = (
-    rawUrl ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    process.env.NEXT_PUBLIC_SOCKET_URL ||
-    ''
-  ).trim();
-  if (!configured) {
-    return process.env.NODE_ENV === 'production' ? '' : 'http://localhost:4000';
-  }
-  return configured.replace(/\/+$/, '').replace(/\/api\/v1\/?$/, '');
+  const fallback =
+    process.env.NODE_ENV === 'production'
+      ? 'https://api-production-d4ed.up.railway.app'
+      : 'http://localhost:4000';
+  const url = (rawUrl || process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_SOCKET_URL || fallback).trim();
+  return url.replace(/\/+$/, '').replace(/\/api\/v1\/?$/, '');
 }
 
 /**
@@ -618,75 +615,13 @@ export function buildApiUrl(endpoint: string, base?: string): string {
 
 const API_BASE = normalizeApiBaseUrl();
 
-const PUBLIC_S3_PREFIXES = ['products/', 'categories/', 'branding/'];
-const PRIVATE_S3_PREFIXES = [
-  'customer-artworks/',
-  'design-files/',
-  'production-files/',
-  'invoices/',
-  'payment-proofs/',
-  'temporary/',
-];
-
-function extractS3KeyFromInput(input?: string | null): string | null {
-  if (!input) return null;
-  const trimmed = input.trim();
-  if (!trimmed) return null;
-  const noQuery = trimmed.split('?')[0].split('#')[0];
-
-  if (noQuery.startsWith('/api/v1/storage/public/')) {
-    return decodeURIComponent(noQuery.slice('/api/v1/storage/public/'.length));
-  }
-  if (noQuery.startsWith('/api/v1/storage/private/')) {
-    return decodeURIComponent(noQuery.slice('/api/v1/storage/private/'.length));
-  }
-
-  if (/^https?:\/\//i.test(noQuery)) {
-    try {
-      const parsed = new URL(noQuery);
-      const p = parsed.pathname;
-      if (p.startsWith('/api/v1/storage/public/')) {
-        return decodeURIComponent(p.slice('/api/v1/storage/public/'.length));
-      }
-      if (p.startsWith('/api/v1/storage/private/')) {
-        return decodeURIComponent(p.slice('/api/v1/storage/private/'.length));
-      }
-      const cleanPath = decodeURIComponent(p.replace(/^\/+/, ''));
-      if (
-        PUBLIC_S3_PREFIXES.some((prefix) => cleanPath.startsWith(prefix)) ||
-        PRIVATE_S3_PREFIXES.some((prefix) => cleanPath.startsWith(prefix))
-      ) {
-        return cleanPath;
-      }
-    } catch {
-      return null;
-    }
-    return null;
-  }
-
-  const normalized = noQuery.replace(/^\/+/, '');
-  if (
-    PUBLIC_S3_PREFIXES.some((prefix) => normalized.startsWith(prefix)) ||
-    PRIVATE_S3_PREFIXES.some((prefix) => normalized.startsWith(prefix))
-  ) {
-    return normalized;
-  }
-
-  return null;
-}
-
 export function resolveImageUrl(url?: string | null): string {
   if (!url || !url.trim()) {
-    return '';
+    return 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=600&auto=format&fit=crop&q=80';
   }
   const trimmed = url.trim();
 
-  // Reject unmigrated legacy local /uploads/ references so Vercel never requests missing 404 paths
-  if (trimmed.startsWith('/uploads/') || trimmed.startsWith('uploads/')) {
-    return '';
-  }
-
-  // Absolute external URLs (S3 presigned URLs, CDNs), data URIs, and blob previews
+  // Absolute external URLs (Supabase Storage, Unsplash, CDNs), data URIs, and blob previews
   if (
     trimmed.startsWith('http://') ||
     trimmed.startsWith('https://') ||
@@ -698,24 +633,32 @@ export function resolveImageUrl(url?: string | null): string {
 
   const apiHost = getApiHost();
 
-  // Backend-managed S3 storage endpoints
-  if (trimmed.startsWith('/api/v1/storage/')) {
+  // Backend-hosted static upload paths
+  if (trimmed.startsWith('/uploads/')) {
     return `${apiHost}${trimmed}`;
   }
-  if (trimmed.startsWith('api/v1/storage/')) {
+  if (trimmed.startsWith('uploads/')) {
     return `${apiHost}/${trimmed}`;
   }
-
-  const normalized = trimmed.replace(/^\/+/, '');
-
-  // Raw S3 public keys
-  if (PUBLIC_S3_PREFIXES.some((prefix) => normalized.startsWith(prefix))) {
-    return `${apiHost}/api/v1/storage/public/${normalized}`;
+  if (
+    trimmed.startsWith('/artwork/') ||
+    trimmed.startsWith('/references/') ||
+    trimmed.startsWith('/products/')
+  ) {
+    return `${apiHost}/uploads${trimmed}`;
   }
-
-  // Raw S3 private keys
-  if (PRIVATE_S3_PREFIXES.some((prefix) => normalized.startsWith(prefix))) {
-    return `${apiHost}/api/v1/storage/private/${normalized}`;
+  if (
+    trimmed.startsWith('artwork/') ||
+    trimmed.startsWith('references/') ||
+    trimmed.startsWith('products/')
+  ) {
+    return `${apiHost}/uploads/${trimmed}`;
+  }
+  if (trimmed.startsWith('art_')) {
+    return `${apiHost}/uploads/artwork/${trimmed}`;
+  }
+  if (trimmed.startsWith('ref_')) {
+    return `${apiHost}/uploads/references/${trimmed}`;
   }
 
   // All other root-relative paths (e.g. /brand-logo.png, /brand-logo-white.png, /logo-icon.png, /images/...)
@@ -724,31 +667,26 @@ export function resolveImageUrl(url?: string | null): string {
     return trimmed;
   }
 
-  // Fallback for bare storage keys
-  return `${apiHost}/api/v1/storage/public/${normalized}`;
+  // Fallback for bare backend upload keys
+  return `${apiHost}/uploads/${trimmed}`;
 }
 
-export async function downloadFile(
-  url?: string | null,
-  suggestedFilename?: string,
-  storageKey?: string | null,
-): Promise<void> {
-  if (!url && !storageKey) return;
-
-  const token = typeof window !== 'undefined' ? localStorage.getItem('pb2_token') : null;
-  const resolvedKey = extractS3KeyFromInput(storageKey) || extractS3KeyFromInput(url);
-  const isPrivateKey = Boolean(
-    resolvedKey && PRIVATE_S3_PREFIXES.some((prefix) => resolvedKey.startsWith(prefix)),
-  );
-
-  const triggerBlobDownload = (blob: Blob, sourceRef: string) => {
+export async function downloadFile(url?: string | null, suggestedFilename?: string): Promise<void> {
+  if (!url) return;
+  try {
+    const fullUrl = resolveImageUrl(url);
+    const response = await fetch(fullUrl);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    const blob = await response.blob();
     const blobUrl = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = blobUrl;
 
     let fileName = suggestedFilename;
     if (!fileName) {
-      const parts = sourceRef.split('/');
+      const parts = url.split('/');
       const lastPart = parts.pop() || '';
       fileName = lastPart.split('?')[0] || 'artwork_file';
     }
@@ -767,66 +705,10 @@ export async function downloadFile(
     link.click();
     document.body.removeChild(link);
     window.URL.revokeObjectURL(blobUrl);
-  };
-
-  try {
-    let targetUrl = url ? resolveImageUrl(url) : resolveImageUrl(storageKey);
-
-    // If accessing a private S3 object via stable /api/v1/storage/private/ path, use authenticated backend endpoint
-    if (isPrivateKey && token && targetUrl.includes('/api/v1/storage/private/')) {
-      const sep = targetUrl.includes('?') ? '&' : '?';
-      const downloadUrl = `${targetUrl}${sep}download=1${suggestedFilename ? `&filename=${encodeURIComponent(suggestedFilename)}` : ''}`;
-      const authRes = await fetch(downloadUrl, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!authRes.ok) {
-        throw new Error(`HTTP ${authRes.status}: ${authRes.statusText}`);
-      }
-      const blob = await authRes.blob();
-      triggerBlobDownload(blob, targetUrl);
-      return;
-    }
-
-    let response = await fetch(targetUrl);
-
-    // Handle expired presigned S3 URL (403) by refreshing via authenticated backend signed-url endpoint
-    if ((response.status === 403 || response.status === 401) && resolvedKey && token) {
-      const refreshed = await api.getSignedFileUrl(resolvedKey, {
-        download: true,
-        filename: suggestedFilename,
-      });
-      if (refreshed?.url) {
-        targetUrl = refreshed.url;
-        response = await fetch(targetUrl);
-      }
-    }
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-
-    const blob = await response.blob();
-    triggerBlobDownload(blob, targetUrl);
   } catch (err) {
-    // Final fallback: for private S3 objects with auth, request a fresh presigned download URL and open it
-    if (resolvedKey && isPrivateKey && token) {
-      try {
-        const refreshed = await api.getSignedFileUrl(resolvedKey, {
-          download: true,
-          filename: suggestedFilename,
-        });
-        if (refreshed?.url) {
-          window.open(refreshed.url, '_blank', 'noopener,noreferrer');
-          return;
-        }
-      } catch {
-        // Fall through to anchor download
-      }
-    }
-
     console.warn('Direct blob download failed, falling back to anchor download:', err);
     const fallbackLink = document.createElement('a');
-    fallbackLink.href = resolveImageUrl(url || storageKey);
+    fallbackLink.href = resolveImageUrl(url);
     fallbackLink.target = '_blank';
     if (suggestedFilename) {
       fallbackLink.download = suggestedFilename;
@@ -947,85 +829,6 @@ export const api = {
       `/orders?${params.toString()}`,
     );
   },
-  getCustomers: (query?: { search?: string; segment?: string }) => {
-    const params = new URLSearchParams();
-    if (query?.search) params.append('search', query.search);
-    if (query?.segment && query.segment !== 'ALL') params.append('segment', query.segment);
-    const qs = params.toString();
-    return fetchApi<{
-      data: Array<{
-        id: string;
-        name: string;
-        fullName: string;
-        company: string;
-        companyName: string | null;
-        email: string;
-        phone: string;
-        gstin: string | null;
-        city: string | null;
-        segment: string;
-        totalOrders: number;
-        activeOrders: number;
-        totalBilling: number;
-        totalPaid: number;
-        pendingBalance: number;
-        lastOrderAt: string | null;
-        lastOrderNumber: string | null;
-        createdAt: string;
-      }>;
-      metrics: {
-        totalCustomers: number;
-        corporateCustomers: number;
-        totalBilling: number;
-        totalPaid: number;
-        totalReceivable: number;
-        collectionRatePercent: number | null;
-      };
-    }>(`/orders/customers${qs ? `?${qs}` : ''}`);
-  },
-  getPricingCatalogRates: () =>
-    fetchApi<{
-      products: Array<{
-        id: string;
-        name: string;
-        slug: string;
-        sku: string;
-        status: string;
-        pricingModel: string;
-        basePrice: number;
-        minQuantity: number;
-        maxQuantity: number;
-        productionDays: number;
-        artworkPrice: number;
-        designServicePrice: number;
-        optionGroups: Array<{
-          id: string;
-          name: string;
-          code: string;
-          options: Array<{
-            id: string;
-            label: string;
-            value: string;
-            priceModifier: number;
-            priceModifierType: string;
-          }>;
-        }>;
-        pricingMatrices: Array<{
-          id: string;
-          minQty: number;
-          maxQty: number | null;
-          unitPrice: number;
-        }>;
-      }>;
-      machines: Array<{
-        id: string;
-        name: string;
-        code: string;
-        type: string;
-        hourlyCapacity: number;
-        isActive: boolean;
-      }>;
-    }>('/pricing/catalog-rates'),
   getOrderById: (id: string) => fetchApi<any>(`/orders/${id}`),
   cancelOrder: (id: string, reason?: string) =>
     fetchApi<any>(`/orders/${id}/cancel`, {
@@ -1103,21 +906,14 @@ export const api = {
     isCod?: boolean;
   }) => fetchApi<any>('/pricing/calculate-quote', { method: 'POST', body: JSON.stringify(data) }),
 
-  // Artwork & Media Uploads (AWS S3)
-  uploadArtwork: (
-    file: File,
-    productId?: string,
-    minimumMegapixels?: number,
-    folder?: 'customer-artworks' | 'design-files' | 'production-files',
-  ) => {
+  // Artwork & Media Uploads
+  uploadArtwork: (file: File, productId?: string, minimumMegapixels?: number) => {
     const formData = new FormData();
     formData.append('file', file);
     if (productId) formData.append('productId', productId);
     if (minimumMegapixels !== undefined) formData.append('minimumMegapixels', String(minimumMegapixels));
-    if (folder) formData.append('folder', folder);
     return fetchApi<{
       fileUrl: string;
-      previewUrl?: string;
       storageKey: string;
       originalFileName: string;
       fileSize: number;
@@ -1141,7 +937,6 @@ export const api = {
     formData.append('file', file);
     return fetchApi<{
       fileUrl: string;
-      previewUrl?: string;
       storageKey: string;
       originalFileName: string;
       fileSize: number;
@@ -1152,21 +947,6 @@ export const api = {
       body: formData,
     });
   },
-
-  getSignedFileUrl: (
-    storageKey: string,
-    options?: { download?: boolean; filename?: string; expiresIn?: number },
-  ) =>
-    fetchApi<{ url: string; storageKey: string; expiresIn: number }>('/storage/signed-url', {
-      method: 'POST',
-      body: JSON.stringify({ storageKey, ...options }),
-    }),
-
-  deleteStoredObject: (storageKey: string) =>
-    fetchApi<{ deleted: boolean; storageKey: string }>('/storage/object', {
-      method: 'DELETE',
-      body: JSON.stringify({ storageKey }),
-    }),
 
   // Admin Catalogue: Categories
   adminListCategories: () => fetchApi<ProductCategoryItem[]>('/admin/catalogue/categories'),
@@ -1291,19 +1071,15 @@ export const api = {
       body: formData,
     });
   },
-  uploadMedia: (file: File, folder?: 'products' | 'categories' | 'branding') => {
+  adminListMedia: () =>
+    fetchApi<Array<{ url: string; name: string; source: string }>>('/admin/catalogue/media'),
+  uploadMedia: (file: File) => {
     const formData = new FormData();
     formData.append('file', file);
-    if (folder) formData.append('folder', folder);
-    const qs = folder ? `?folder=${encodeURIComponent(folder)}` : '';
-    return fetchApi<{
-      url: string;
-      storageKey?: string;
-      filename: string;
-      originalName: string;
-      size: number;
-      mimetype: string;
-    }>(`/admin/catalogue/upload-media${qs}`, { method: 'POST', body: formData });
+    return fetchApi<{ url: string; filename: string; originalName: string; size: number; mimetype: string }>(
+      '/admin/catalogue/upload-media',
+      { method: 'POST', body: formData }
+    );
   },
   adminAddProductImage: (productId: string, data: any) =>
     fetchApi<ProductImageItem>(`/admin/catalogue/products/${productId}/images`, { method: 'POST', body: JSON.stringify(data) }),
@@ -1331,9 +1107,35 @@ export const api = {
   adminListStockMovements: (itemId?: string) =>
     fetchApi<any[]>(`/admin/inventory/movements${itemId ? `?itemId=${itemId}` : ''}`),
 
-  // Orders
+  // Orders & Design Enquiries
   createOrder: (orderData: unknown) =>
     fetchApi('/orders', { method: 'POST', body: JSON.stringify(orderData) }),
+  submitDesignEnquiry: (data: any) =>
+    fetchApi<any>('/orders/design-enquiries', { method: 'POST', body: JSON.stringify(data) }),
+  oeUpdateOrderItemDesignBrief: (
+    orderId: string,
+    itemId: string,
+    data: { agreedCompletionDate?: string; oeConfirmedRequirements?: string }
+  ) =>
+    fetchApi<any>(`/operations/orders/${orderId}/items/${itemId}/design-brief`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  oeListDesignEnquiries: () => fetchApi<any[]>('/operations/design-enquiries'),
+  oeUpdateDesignEnquiry: (id: string, data: any) =>
+    fetchApi<any>(`/operations/design-enquiries/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  designerListDesignEnquiries: () => fetchApi<any[]>('/artwork/design-enquiries'),
+  designerUpdateDesignEnquiryStatus: (
+    id: string,
+    data: { status?: string; designerNotes?: string }
+  ) =>
+    fetchApi<any>(`/artwork/design-enquiries/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
   getOrder: (idOrNumber: string) => fetchApi(`/orders/${idOrNumber}`),
   listOrders: (query?: Record<string, string>) => {
     const params = new URLSearchParams(query || {});
@@ -1647,36 +1449,6 @@ export const api = {
   // Operations Coordinator (OE) Module
   getOperationsDashboard: () =>
     fetchApi<any>('/operations/dashboard'),
-  getExecutiveTelemetry: (days = 7) =>
-    fetchApi<{
-      periodDays: number;
-      totalRevenue: number;
-      priorRevenue: number;
-      orderCount: number;
-      priorOrderCount: number;
-      revenueGrowthPercent: number | null;
-      machines: Array<{
-        id: string;
-        name: string;
-        code: string;
-        type: string;
-        hourlyCapacity: number;
-        activeJobs: number;
-        runningJobs: number;
-        loadPercent: number;
-        status: 'RUNNING' | 'QUEUED' | 'IDLE';
-      }>;
-      benchmarks: {
-        preflightPassRate: number | null;
-        preflightTotal: number;
-        dispatchSlaCompliance: number | null;
-        slaOrderTotal: number;
-        avgTurnaroundHours: number | null;
-        dispatchedTotal: number;
-        finalQcPassRate: number | null;
-        finalQcTotal: number;
-      };
-    }>(`/operations/executive-telemetry?days=${days}`),
   getOperationsOrders: (query?: {
     search?: string;
     statusGroup?: string;
@@ -1849,6 +1621,28 @@ export const api = {
     fetchApi<{ success: boolean; message: string }>(`/shipping/rates/${id}`, {
       method: 'DELETE',
     }),
+  // Shipping Partners & Services
+  listShippingPartners: (includeArchived = false) =>
+    fetchApi<any[]>(`/shipping/partners${includeArchived ? '?includeArchived=true' : ''}`),
+  createShippingPartner: (data: any) =>
+    fetchApi<any>('/shipping/partners', { method: 'POST', body: JSON.stringify(data) }),
+  updateShippingPartner: (id: string, data: any) =>
+    fetchApi<any>(`/shipping/partners/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteShippingPartner: (id: string) =>
+    fetchApi<any>(`/shipping/partners/${id}`, { method: 'DELETE' }),
+  createShippingService: (partnerId: string, data: any) =>
+    fetchApi<any>(`/shipping/partners/${partnerId}/services`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updateShippingService: (serviceId: string, data: any) =>
+    fetchApi<any>(`/shipping/services/${serviceId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  deleteShippingService: (serviceId: string) =>
+    fetchApi<any>(`/shipping/services/${serviceId}`, { method: 'DELETE' }),
+
   listPackagingProfiles: (isActive?: boolean) => {
     const q = new URLSearchParams();
     if (isActive !== undefined) q.set('isActive', String(isActive));
@@ -1881,6 +1675,7 @@ export const api = {
     customUnitWeightGrams?: number;
     orderSubtotal?: number;
     deliveryMethod?: 'COURIER' | 'STORE_PICKUP';
+    shippingServiceId?: string;
     items?: any[];
   }) =>
     fetchApi<any>('/shipping/calculate', {

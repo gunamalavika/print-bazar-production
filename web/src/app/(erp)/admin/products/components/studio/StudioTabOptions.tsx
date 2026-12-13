@@ -21,9 +21,11 @@ import {
   RiArrowDropDownLine,
   RiArrowDropUpLine,
   RiSparklingFill,
+  RiImageLine,
 } from 'react-icons/ri';
-import { ProductOptionGroup, ProductOption, ReusableOptionGroup, PersonalizationTemplate, api } from '@/lib/api';
+import { ProductOptionGroup, ProductOption, ReusableOptionGroup, PersonalizationTemplate, api, resolveImageUrl } from '@/lib/api';
 import { Modal } from '@/components/ui';
+import { MediaLibraryModal } from '@/components/admin/MediaLibraryModal';
 import { MatrixRowItem } from './StudioTabPricing';
 import { StudioTab } from './StudioTabReview';
 
@@ -105,6 +107,7 @@ export function StudioTabOptions({
   // Bulk Values Modal State
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
   const [bulkInputText, setBulkInputText] = useState('');
+  const [mediaModalOptionIdx, setMediaModalOptionIdx] = useState<number | null>(null);
 
   // Filtered attached groups
   const filteredGroups = useMemo(() => {
@@ -292,6 +295,7 @@ export function StudioTabOptions({
           isActive: true,
           fileCount: opt.fileCount || 0,
           fileSlotLabels: [],
+          imageUrl: opt.imageUrl || null,
         })),
       };
     });
@@ -587,6 +591,7 @@ export function StudioTabOptions({
         fileCount: existing?.fileCount || 0,
         fileSlotLabels: existing?.fileSlotLabels || [],
         minMegapixels: existing?.minMegapixels || null,
+        imageUrl: opt.imageUrl !== undefined ? (opt.imageUrl || null) : (existing?.imageUrl || null),
       };
     });
 
@@ -1507,16 +1512,51 @@ export function StudioTabOptions({
                                 </label>
                               </td>
 
-                              {/* 2. Label */}
+                              {/* 2. Label & Optional Image */}
                               <td className="p-2.5">
-                                <input
-                                  type="text"
-                                  value={opt.label}
-                                  onChange={(e) => updateOption(optIdx, { label: e.target.value })}
-                                  className={`w-full bg-white border border-slate-200 rounded px-2 py-1 text-xs text-slate-900 font-semibold focus:outline-none focus:border-amber-500 ${
-                                    !isSelectedForProduct ? 'text-slate-400' : ''
-                                  }`}
-                                />
+                                <div className="flex items-center gap-2">
+                                  {opt.imageUrl ? (
+                                    <div className="flex items-center gap-1 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => setMediaModalOptionIdx(optIdx)}
+                                        className="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 p-0.5 flex items-center justify-center hover:border-[#F4C41C] cursor-pointer"
+                                        title="Replace Image"
+                                      >
+                                        <img
+                                          src={resolveImageUrl(opt.imageUrl)}
+                                          alt={opt.label}
+                                          className="w-full h-full object-contain"
+                                        />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => updateOption(optIdx, { imageUrl: null })}
+                                        className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                                        title="Remove Image"
+                                      >
+                                        <RiCloseLine className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => setMediaModalOptionIdx(optIdx)}
+                                      className="w-8 h-8 rounded-lg border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center shrink-0 cursor-pointer"
+                                      title="Select Image"
+                                    >
+                                      <RiImageLine className="w-4 h-4" />
+                                    </button>
+                                  )}
+                                  <input
+                                    type="text"
+                                    value={opt.label}
+                                    onChange={(e) => updateOption(optIdx, { label: e.target.value })}
+                                    className={`w-full bg-white border border-slate-200 rounded px-2 py-1 text-xs text-slate-900 font-semibold focus:outline-none focus:border-amber-500 ${
+                                      !isSelectedForProduct ? 'text-slate-400' : ''
+                                    }`}
+                                  />
+                                </div>
                               </td>
 
                               {/* 3. Value Code */}
@@ -1867,6 +1907,21 @@ export function StudioTabOptions({
           </div>
         </Modal>
       )}
+      <MediaLibraryModal
+        isOpen={mediaModalOptionIdx !== null}
+        onClose={() => setMediaModalOptionIdx(null)}
+        onSelect={(url) => {
+          if (mediaModalOptionIdx !== null) {
+            updateOption(mediaModalOptionIdx, { imageUrl: url });
+          }
+        }}
+        selectedUrl={
+          mediaModalOptionIdx !== null
+            ? activeGroup?.options?.[mediaModalOptionIdx]?.imageUrl || null
+            : null
+        }
+        title="Select Option Image"
+      />
     </div>
   );
 }

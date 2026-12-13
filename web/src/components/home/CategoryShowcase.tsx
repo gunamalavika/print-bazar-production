@@ -81,7 +81,7 @@ export function CategoryShowcase() {
       aria-label="Shop by Category"
       className="py-5 sm:py-7 w-full max-w-full overflow-hidden"
     >
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+      <div className="store-container">
         {/* Section Heading: "Shop by Category" left, "View All ->" right */}
         <div className="flex items-center justify-between gap-3 mb-4 sm:mb-5">
           <h2 className="text-lg sm:text-2xl font-bold text-neutral-900 tracking-tight font-sans">
@@ -116,23 +116,23 @@ export function CategoryShowcase() {
             </button>
           )}
 
-          {/* Single Horizontal Row: 8 equal cards visible on desktop (lg:), scrollable horizontally without wrapping */}
+          {/* Single Horizontal Row: 6 visible on desktop, 4 on tablet, 2 on mobile, 16px gap */}
           {isLoading ? (
-            <div className="flex flex-nowrap items-stretch gap-2.5 sm:gap-4 overflow-hidden py-1">
-              {Array.from({ length: 8 }).map((_, idx) => (
+            <div className="flex flex-nowrap items-stretch gap-4 overflow-hidden py-1">
+              {Array.from({ length: 6 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="flex-none w-[calc((100%-2*10px)/3.2)] min-w-[100px] sm:w-[calc((100%-4*16px)/5)] md:w-[calc((100%-5*16px)/6)] lg:w-[calc((100%-7*16px)/8)] bg-white rounded-[16px] border border-neutral-200/70 p-3 h-[156px] sm:h-[176px] lg:h-[188px] animate-pulse flex flex-col items-center justify-between"
+                  className="flex-none w-[calc((100%-16px)/2)] md:w-[calc((100%-3*16px)/4)] lg:w-[calc((100%-5*16px)/6)] bg-white rounded-[16px] border border-neutral-200/70 p-3 h-[176px] sm:h-[188px] lg:h-[196px] animate-pulse flex flex-col items-center justify-between"
                 >
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 bg-neutral-100 rounded-xl" />
-                  <div className="w-16 sm:w-20 h-3.5 bg-neutral-100 rounded" />
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 bg-neutral-100 rounded-xl" />
+                  <div className="w-20 h-3.5 bg-neutral-100 rounded" />
                 </div>
               ))}
             </div>
           ) : (
             <div
               ref={scrollRef}
-              className="flex flex-nowrap items-stretch gap-2.5 sm:gap-4 overflow-x-auto scroll-smooth py-1 touch-pan-x [&::-webkit-scrollbar]:hidden"
+              className="flex flex-nowrap items-stretch gap-4 overflow-x-auto scroll-smooth py-1 touch-pan-x [&::-webkit-scrollbar]:hidden"
               style={{
                 scrollbarWidth: 'none',
                 msOverflowStyle: 'none',
@@ -146,15 +146,15 @@ export function CategoryShowcase() {
                   <Link
                     key={cat.id}
                     href={`/products?category=${encodeURIComponent(cat.slug || cat.id)}`}
-                    className="group flex-none w-[calc((100%-2*10px)/3.2)] min-w-[100px] sm:w-[calc((100%-4*16px)/5)] sm:min-w-[calc((100%-4*16px)/5)] md:w-[calc((100%-5*16px)/6)] md:min-w-[calc((100%-5*16px)/6)] lg:w-[calc((100%-7*16px)/8)] lg:min-w-[calc((100%-7*16px)/8)] lg:max-w-[calc((100%-7*16px)/8)] bg-white rounded-[16px] border border-neutral-200/75 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.08)] hover:border-neutral-300 hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col touch-manipulation select-none cursor-pointer"
+                    className="group flex-none w-[calc((100%-16px)/2)] md:w-[calc((100%-3*16px)/4)] lg:w-[calc((100%-5*16px)/6)] bg-white rounded-[16px] border border-neutral-200/75 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.08)] hover:border-neutral-300 hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col touch-manipulation select-none cursor-pointer"
                   >
-                    {/* Fixed-Height Full-Bleed Category Image at Top */}
-                    <div className="w-full h-[106px] sm:h-[122px] lg:h-[132px] shrink-0 bg-neutral-50 flex items-center justify-center overflow-hidden border-b border-neutral-100">
+                    {/* Fixed-Height Category Image at Top (No Cropping or Stretching) */}
+                    <div className="w-full h-[120px] sm:h-[132px] lg:h-[140px] shrink-0 bg-neutral-50 flex items-center justify-center overflow-hidden p-2 border-b border-neutral-100">
                       {!isBroken && resolvedImg ? (
                         <img
                           src={resolvedImg}
                           alt={cat.name}
-                          className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transform-none"
+                          className="w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transform-none"
                           loading="lazy"
                           onError={() =>
                             setFailedImages((prev) => ({ ...prev, [cat.id]: true }))
@@ -169,7 +169,7 @@ export function CategoryShowcase() {
                     </div>
 
                     {/* Fixed-Height Category Name Centered Below (max 2 lines) */}
-                    <div className="w-full h-[48px] sm:h-[52px] shrink-0 px-2 bg-white flex items-center justify-center">
+                    <div className="w-full h-[52px] shrink-0 px-2.5 bg-white flex items-center justify-center">
                       <span className="text-center text-xs sm:text-[13px] lg:text-[13.5px] font-bold text-neutral-950 group-hover:text-black leading-tight line-clamp-2 font-sans tracking-tight transition-colors">
                         {cat.name}
                       </span>

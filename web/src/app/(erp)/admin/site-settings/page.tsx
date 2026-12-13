@@ -161,7 +161,9 @@ export default function AdminSiteSettingsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mobileFileInputRef = useRef<HTMLInputElement>(null);
 
-  // Per-slide mobile image upload ref & state
+  // Per-slide desktop & mobile image upload refs & state
+  const [targetSlideIdForDesktopUpload, setTargetSlideIdForDesktopUpload] = useState<string | null>(null);
+  const slideDesktopFileInputRef = useRef<HTMLInputElement>(null);
   const [targetSlideIdForMobileUpload, setTargetSlideIdForMobileUpload] = useState<string | null>(null);
   const slideMobileFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -193,8 +195,19 @@ export default function AdminSiteSettingsPage() {
 
     setIsUploading(true);
     try {
-      const res = await api.uploadMedia(file, 'branding');
-      const uploadedUrl = res.url;
+      let uploadedUrl = '';
+      try {
+        const res = await api.uploadMedia(file);
+        uploadedUrl = res.url;
+      } catch {
+        // Fallback to Data URL if backend media endpoint is unreachable
+        uploadedUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
 
       const newSlide: SiteHeroImage = {
         id: `hero-${Date.now()}`,
@@ -251,15 +264,58 @@ export default function AdminSiteSettingsPage() {
 
     setIsUploading(true);
     try {
-      const res = await api.uploadMedia(file, 'branding');
-      setNewHeroMobileUrl(res.url);
-      showToast('Dedicated mobile banner uploaded to S3! Click "Add Banner" to save.');
+      let uploadedUrl = '';
+      try {
+        const res = await api.uploadMedia(file);
+        uploadedUrl = res.url;
+      } catch {
+        uploadedUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+      setNewHeroMobileUrl(uploadedUrl);
+      showToast('Dedicated mobile banner uploaded! Click "Add Banner" or "Upload Desktop Banner" to save.');
     } catch (err: any) {
       alert(err?.message || 'Failed to upload mobile banner');
     } finally {
       setIsUploading(false);
       if (mobileFileInputRef.current) {
         mobileFileInputRef.current.value = '';
+      }
+    }
+  };
+
+  // Upload Desktop Hero Image for an existing slide
+  const handleSlideDesktopUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !targetSlideIdForDesktopUpload) return;
+
+    setIsUploading(true);
+    try {
+      let uploadedUrl = '';
+      try {
+        const res = await api.uploadMedia(file);
+        uploadedUrl = res.url;
+      } catch {
+        uploadedUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+      handleUpdateHeroSlide(targetSlideIdForDesktopUpload, { imageUrl: uploadedUrl });
+      showToast('Desktop banner updated for this slide! Click "SAVE & PUBLISH" to push live.');
+    } catch (err: any) {
+      alert(err?.message || 'Failed to upload desktop banner');
+    } finally {
+      setIsUploading(false);
+      setTargetSlideIdForDesktopUpload(null);
+      if (slideDesktopFileInputRef.current) {
+        slideDesktopFileInputRef.current.value = '';
       }
     }
   };
@@ -271,9 +327,20 @@ export default function AdminSiteSettingsPage() {
 
     setIsUploading(true);
     try {
-      const res = await api.uploadMedia(file, 'branding');
-      handleUpdateHeroSlide(targetSlideIdForMobileUpload, { mobileImageUrl: res.url });
-      showToast('Dedicated mobile banner updated in S3 for this slide!');
+      let uploadedUrl = '';
+      try {
+        const res = await api.uploadMedia(file);
+        uploadedUrl = res.url;
+      } catch {
+        uploadedUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+      handleUpdateHeroSlide(targetSlideIdForMobileUpload, { mobileImageUrl: uploadedUrl });
+      showToast('Dedicated mobile banner updated for this slide!');
     } catch (err: any) {
       alert(err?.message || 'Failed to upload mobile banner');
     } finally {
@@ -1111,7 +1178,7 @@ export default function AdminSiteSettingsPage() {
                   }`}
                 >
                   <Monitor className="h-3.5 w-3.5 shrink-0" />
-                  <span>Desktop (16:9)</span>
+                  <span>Desktop (1600×595)</span>
                 </button>
                 <button
                   type="button"
@@ -1151,7 +1218,7 @@ export default function AdminSiteSettingsPage() {
 
           {/* DESKTOP PREVIEW CONTAINER */}
           {previewDevice === 'desktop' ? (
-            <div className="relative w-full h-[240px] sm:h-[500px] rounded-xl overflow-hidden border border-slate-200 bg-neutral-900 flex items-center shadow-xs">
+            <div className="relative w-full aspect-[1600/595] rounded-xl overflow-hidden border border-slate-200 bg-neutral-900 flex items-center shadow-xs">
               {/* Horizontal Sliding Track in Preview */}
               <div
                 className="absolute inset-0 flex transition-transform duration-700 ease-in-out"
@@ -1166,11 +1233,8 @@ export default function AdminSiteSettingsPage() {
                       alt={slide?.altText || settings.heroAltText}
                       className="w-full h-full object-cover object-center"
                       onError={(e) => {
-                        const el = e.target as HTMLImageElement;
-                        if (!el.dataset.fallbackApplied) {
-                          el.dataset.fallbackApplied = '1';
-                          el.src = '/images/home/hero-products.jpg';
-                        }
+                        (e.target as HTMLImageElement).src =
+                          'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=1600&auto=format&fit=crop&q=80';
                       }}
                     />
                   </div>
@@ -1341,15 +1405,21 @@ export default function AdminSiteSettingsPage() {
           ) : (
             /* MOBILE PHONE PREVIEW CONTAINER */
             <div className="w-full py-6 flex justify-center bg-slate-100/80 rounded-xl border border-slate-200 overflow-hidden">
-              <div className="relative w-full max-w-[360px] h-[320px] rounded-[28px] border-[6px] border-slate-900 bg-white overflow-hidden shadow-2xl flex flex-col mx-auto">
+              <div className="relative w-full max-w-[360px] min-h-[260px] pb-4 rounded-[28px] border-[6px] border-slate-900 bg-white overflow-hidden shadow-2xl flex flex-col mx-auto">
                 {/* Smartphone Dynamic Island / Speaker notch */}
                 <div className="absolute top-2 left-1/2 -translate-x-1/2 w-24 h-4 bg-slate-900 rounded-full z-40 flex items-center justify-center pointer-events-none">
                   <div className="w-2.5 h-2.5 rounded-full bg-slate-800 mr-2" />
                   <div className="w-1.5 h-1.5 rounded-full bg-slate-700" />
                 </div>
 
-                {/* Phone screen banner sliding track (200px landscape) */}
-                <div className="relative w-full h-[200px] mt-8 bg-neutral-900 overflow-hidden flex items-center shrink-0">
+                {/* Phone screen banner sliding track (731x452 or desktop 1600x595 fallback) */}
+                <div
+                  className={`relative w-full ${
+                    activePreviewHero?.mobileImageUrl?.trim() || settings.heroMobileImageUrl?.trim()
+                      ? 'aspect-[731/452]'
+                      : 'aspect-[1600/595]'
+                  } mt-8 bg-neutral-900 overflow-hidden flex items-center shrink-0`}
+                >
                   <div
                     className="absolute inset-0 flex transition-transform duration-700 ease-in-out"
                     style={{
@@ -1368,11 +1438,8 @@ export default function AdminSiteSettingsPage() {
                             alt={slide?.altText || settings.heroAltText}
                             className="w-full h-full object-cover object-center"
                             onError={(e) => {
-                              const el = e.target as HTMLImageElement;
-                              if (!el.dataset.fallbackApplied) {
-                                el.dataset.fallbackApplied = '1';
-                                el.src = '/images/home/hero-products.jpg';
-                              }
+                              (e.target as HTMLImageElement).src =
+                                'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=800&auto=format&fit=crop&q=80';
                             }}
                           />
                           {/* Banner source indicator */}
@@ -1930,7 +1997,7 @@ export default function AdminSiteSettingsPage() {
                     <Monitor className="h-3.5 w-3.5 text-blue-600" />
                     <span>Desktop Banner Image (Required)</span>
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono">Landscape • 500px Height</span>
+                  <span className="text-[10px] text-slate-500 font-mono font-semibold">1600 × 595 px</span>
                 </div>
 
                 <input
@@ -1953,6 +2020,9 @@ export default function AdminSiteSettingsPage() {
                       : 'Upload Desktop Banner Image (JPG, PNG, WEBP)'}
                   </span>
                 </button>
+                <p className="text-[11px] text-slate-500 font-mono">
+                  Recommended size: 1600 × 595 px (Desktop &amp; Tablet)
+                </p>
 
                 <input
                   type="text"
@@ -1970,7 +2040,7 @@ export default function AdminSiteSettingsPage() {
                     <Smartphone className="h-3.5 w-3.5 text-amber-600" />
                     <span>Mobile Banner Image (Optional)</span>
                   </span>
-                  <span className="text-[10px] text-amber-600 font-mono font-semibold">Landscape • 200px Height</span>
+                  <span className="text-[10px] text-amber-700 font-mono font-semibold">731 × 452 px</span>
                 </div>
 
                 <input
@@ -1993,6 +2063,9 @@ export default function AdminSiteSettingsPage() {
                       : 'Upload Dedicated Mobile Banner Image'}
                   </span>
                 </button>
+                <p className="text-[11px] text-slate-500 font-mono">
+                  Recommended size: 731 × 452 px (Mobile devices)
+                </p>
 
                 <div className="flex items-center gap-1.5">
                   <input
@@ -2426,7 +2499,14 @@ export default function AdminSiteSettingsPage() {
             </div>
           </div>
 
-          {/* Hidden file input for updating mobile banner of existing slide */}
+          {/* Hidden file inputs for updating desktop & mobile banners of existing slides */}
+          <input
+            ref={slideDesktopFileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleSlideDesktopUpload}
+            className="hidden"
+          />
           <input
             ref={slideMobileFileInputRef}
             type="file"
@@ -2450,18 +2530,15 @@ export default function AdminSiteSettingsPage() {
                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3.5 flex-1 min-w-0 w-full">
                     {/* Dual Visual Thumbnails (Desktop + Mobile) */}
                     <div className="flex items-center gap-2 shrink-0">
-                      {/* Desktop Thumbnail */}
-                      <div className="relative h-18 w-28 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shadow-2xs shrink-0 group">
+                      {/* Desktop Thumbnail (1600x595 aspect ratio) */}
+                      <div className="relative w-32 aspect-[1600/595] rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shadow-2xs shrink-0 group">
                         <img
                           src={resolveSiteAssetUrl(slide.imageUrl)}
                           alt={slide.altText || 'Hero Banner'}
                           className="w-full h-full object-cover"
                           onError={(e) => {
-                            const el = e.target as HTMLImageElement;
-                            if (!el.dataset.fallbackApplied) {
-                              el.dataset.fallbackApplied = '1';
-                              el.src = '/images/home/hero-products.jpg';
-                            }
+                            (e.target as HTMLImageElement).src =
+                              'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=800&auto=format&fit=crop&q=80';
                           }}
                         />
                         <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/75 text-[#F4C41C] font-mono text-[9px] font-bold">
@@ -2469,12 +2546,12 @@ export default function AdminSiteSettingsPage() {
                         </span>
                         <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/70 text-white font-mono text-[8px] font-bold flex items-center gap-0.5">
                           <Monitor className="h-2.5 w-2.5" />
-                          <span>16:9</span>
+                          <span>1600×595</span>
                         </span>
                       </div>
 
-                      {/* Mobile Thumbnail */}
-                      <div className="relative h-14 w-24 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shadow-2xs shrink-0 group">
+                      {/* Mobile Thumbnail (731x452 aspect ratio) */}
+                      <div className="relative w-20 aspect-[731/452] rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shadow-2xs shrink-0 group">
                         {slide.mobileImageUrl?.trim() ? (
                           <>
                             <img
@@ -2482,11 +2559,8 @@ export default function AdminSiteSettingsPage() {
                               alt={slide.altText || 'Mobile Hero Banner'}
                               className="w-full h-full object-cover"
                               onError={(e) => {
-                                const el = e.target as HTMLImageElement;
-                                if (!el.dataset.fallbackApplied) {
-                                  el.dataset.fallbackApplied = '1';
-                                  el.src = '/images/home/hero-products.jpg';
-                                }
+                                (e.target as HTMLImageElement).src =
+                                  'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=800&auto=format&fit=crop&q=80';
                               }}
                             />
                             <button
@@ -2499,7 +2573,7 @@ export default function AdminSiteSettingsPage() {
                             </button>
                             <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-emerald-600 text-white font-mono text-[8px] font-bold flex items-center gap-0.5">
                               <Smartphone className="h-2.5 w-2.5" />
-                              <span>Mob</span>
+                              <span>731×452</span>
                             </span>
                           </>
                         ) : (
@@ -2588,30 +2662,78 @@ export default function AdminSiteSettingsPage() {
                         />
                       </div>
 
-                      {/* Mobile URL & Direct Mobile Upload Row */}
-                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                        <div className="relative flex-1 min-w-0">
-                          <input
-                            type="text"
-                            value={slide.mobileImageUrl || ''}
-                            onChange={(e) =>
-                              handleUpdateHeroSlide(slide.id, { mobileImageUrl: e.target.value })
-                            }
-                            placeholder="Mobile Banner URL (leave empty to use desktop banner)"
-                            className="w-full h-8 px-2.5 bg-amber-50/30 border border-amber-200/80 rounded text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-black"
-                          />
+                      {/* Desktop URL & Direct Desktop Upload/Replace Row */}
+                      <div className="space-y-1">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                          <div className="relative flex-1 min-w-0">
+                            <input
+                              type="text"
+                              value={slide.imageUrl || ''}
+                              onChange={(e) =>
+                                handleUpdateHeroSlide(slide.id, { imageUrl: e.target.value })
+                              }
+                              placeholder="Desktop Banner URL (1600 × 595 px)"
+                              className="w-full h-8 px-2.5 bg-slate-50 border border-slate-200 rounded text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-black"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTargetSlideIdForDesktopUpload(slide.id);
+                              slideDesktopFileInputRef.current?.click();
+                            }}
+                            className="h-8 px-2.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                          >
+                            <Monitor className="h-3 w-3 text-slate-700" />
+                            <span>Replace Desktop</span>
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTargetSlideIdForMobileUpload(slide.id);
-                            slideMobileFileInputRef.current?.click();
-                          }}
-                          className="h-8 px-2.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
-                        >
-                          <Smartphone className="h-3 w-3 text-amber-700" />
-                          <span>{slide.mobileImageUrl ? 'Change Mobile Image' : 'Upload Mobile Image'}</span>
-                        </button>
+                        <p className="text-[10px] font-mono text-slate-500">
+                          Recommended size: 1600 × 595 px (Desktop &amp; Tablet)
+                        </p>
+                      </div>
+
+                      {/* Mobile URL & Direct Mobile Upload/Replace/Remove Row */}
+                      <div className="space-y-1">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                          <div className="relative flex-1 min-w-0">
+                            <input
+                              type="text"
+                              value={slide.mobileImageUrl || ''}
+                              onChange={(e) =>
+                                handleUpdateHeroSlide(slide.id, { mobileImageUrl: e.target.value })
+                              }
+                              placeholder="Mobile Banner URL (leave empty to use desktop banner)"
+                              className="w-full h-8 px-2.5 bg-amber-50/30 border border-amber-200/80 rounded text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-black"
+                            />
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTargetSlideIdForMobileUpload(slide.id);
+                                slideMobileFileInputRef.current?.click();
+                              }}
+                              className="h-8 px-2.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                            >
+                              <Smartphone className="h-3 w-3 text-amber-700" />
+                              <span>{slide.mobileImageUrl ? 'Replace Mobile' : 'Upload Mobile'}</span>
+                            </button>
+                            {slide.mobileImageUrl?.trim() && (
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateHeroSlide(slide.id, { mobileImageUrl: undefined })}
+                                title="Remove mobile image"
+                                className="h-8 px-2 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold inline-flex items-center justify-center cursor-pointer"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-[10px] font-mono text-slate-500">
+                          Recommended size: 731 × 452 px (Mobile devices)
+                        </p>
                       </div>
                     </div>
                   </div>

@@ -186,7 +186,7 @@ export function FAQSection() {
       aria-label="Frequently Asked Questions"
       className="bg-[#FAFAFA] py-8 sm:py-10 lg:py-12 border-b border-neutral-200/70 w-full max-w-full overflow-hidden font-sans"
     >
-      <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8">
+      <div className="store-container">
         {/* Centered Section Header */}
         <div className="text-center mb-6 sm:mb-8">
           <span

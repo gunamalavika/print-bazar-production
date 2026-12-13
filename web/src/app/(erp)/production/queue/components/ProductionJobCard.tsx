@@ -19,7 +19,7 @@ import {
   RiShieldCheckLine,
   RiLoader4Line,
 } from 'react-icons/ri';
-import { KanbanCardDto, downloadFile } from '@/lib/api';
+import { KanbanCardDto, getApiHost } from '@/lib/api';
 
 interface ProductionJobCardProps {
   card: KanbanCardDto;
@@ -71,10 +71,43 @@ export function ProductionJobCard({
     const rawUrl = artItem?.fileUrl || artItem?.storageKey;
     if (!rawUrl) return;
 
+    const apiBase = getApiHost();
+    let targetPath = rawUrl;
+    if (!targetPath.startsWith('http')) {
+      if (targetPath.startsWith('/uploads')) {
+        targetPath = `${apiBase}${targetPath}`;
+      } else if (targetPath.startsWith('uploads/')) {
+        targetPath = `${apiBase}/${targetPath}`;
+      } else if (targetPath.startsWith('artwork/')) {
+        targetPath = `${apiBase}/uploads/${targetPath}`;
+      } else if (targetPath.startsWith('/')) {
+        targetPath = `${apiBase}${targetPath}`;
+      } else {
+        targetPath = `${apiBase}/uploads/artwork/${targetPath}`;
+      }
+    }
+
     const fileName =
       artItem?.originalFileName || `${card.jobNumber}_Approved_Artwork_${fallbackIndex}.pdf`;
 
-    await downloadFile(rawUrl, fileName, artItem?.storageKey);
+    try {
+      const response = await fetch(targetPath);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      console.warn('Direct blob download fallback to window.open:', err);
+      window.open(targetPath, '_blank');
+    }
   };
 
   // Direct 1-Click Single or All Artworks Download Handler

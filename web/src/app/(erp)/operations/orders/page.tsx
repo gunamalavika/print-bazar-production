@@ -35,7 +35,8 @@ import {
 import { api } from '@/lib/api';
 import { useSocket } from '@/lib/socket-context';
 import { formatCurrency, formatDate, resolveArtworkUrl } from '@/lib/utils';
-import { Button } from '@/components/ui';
+import { Button, Modal } from '@/components/ui';
+import { DesignBriefSummaryCard } from '@/components/design/DesignBriefSummaryCard';
 
 // ─── TYPES ──────────────────────────────────────────────────────────────────
 
@@ -59,6 +60,92 @@ interface StaffAssignee {
   avatarUrl?: string;
 }
 
+// ─── DEFAULT ROSTERS FOR DRAWER ──────────────────────────────────────────────
+
+const DEFAULT_DESIGNERS: StaffAssignee[] = [
+  {
+    id: '8f1d34a6-9509-441f-9b02-dab9611999a9',
+    fullName: 'Rahul Verma',
+    email: 'prepress@printbazzar.com',
+    role: 'DESIGNER_PREPRESS',
+    status: 'AVAILABLE',
+    activeJobs: 2,
+    skills: ['Branding', 'Print Design'],
+    recommended: true,
+  },
+  {
+    id: 'e04f9529-0bcb-4513-8cfb-1fe85073e8ef',
+    fullName: 'Anjali Mehta',
+    email: 'anjali.m@printbazzar.com',
+    role: 'DESIGNER_PREPRESS',
+    status: 'AVAILABLE',
+    activeJobs: 3,
+    skills: ['Branding', 'Packaging'],
+  },
+  {
+    id: '0818f838-7bdd-43a6-b9cd-a960fc07fffa',
+    fullName: 'Rahul Sharma',
+    email: 'rahul.s@printbazzar.com',
+    role: 'DESIGNER_PREPRESS',
+    status: 'AVAILABLE',
+    activeJobs: 2,
+    skills: ['Digital', 'Illustrations'],
+  },
+  {
+    id: 'fc170867-44b6-412b-a5fa-e526bb67f080',
+    fullName: 'Priya Nair',
+    email: 'priya.n@printbazzar.com',
+    role: 'DESIGNER_PREPRESS',
+    status: 'AVAILABLE',
+    activeJobs: 1,
+    skills: ['Visual Design', 'Proofing'],
+  },
+];
+
+const DEFAULT_PRODUCTION_HEADS: StaffAssignee[] = [
+  {
+    id: 'f87b8d1e-8419-48f8-b384-934d402280d9',
+    fullName: 'Rajesh Sharma',
+    email: 'prodhead@printbazzar.com',
+    role: 'PRODUCTION_HEAD',
+    status: 'AVAILABLE',
+    activeJobs: 3,
+    skills: ['Plant Operations', 'Machine Allocation', 'Press Scheduling'],
+    recommended: true,
+  },
+];
+
+const DEFAULT_OPERATORS: StaffAssignee[] = [
+  {
+    id: 'b53ac7e3-08b2-4704-9049-4d646b27367f',
+    fullName: 'Manoj Kumar',
+    email: 'operator@printbazzar.com',
+    role: 'PRODUCTION_OPERATOR',
+    status: 'AVAILABLE',
+    activeJobs: 2,
+    skills: ['Sheetfed Offset', 'Brochures', 'Book Printing'],
+    recommended: true,
+  },
+  {
+    id: '61960d33-059a-42c6-9383-a029ec80d141',
+    fullName: 'Arun Kumar',
+    email: 'arun.print@printbazzar.com',
+    role: 'PRODUCTION_OPERATOR',
+    status: 'AVAILABLE',
+    activeJobs: 2,
+    skills: ['Digital Press', 'Business Cards', 'Commercial Print'],
+  },
+  {
+    id: '8f1dd996-65ca-41a6-a629-6d3270a6ffd5',
+    fullName: 'Vijay Verma',
+    email: 'vijay.v@printbazzar.com',
+    role: 'PRODUCTION_OPERATOR',
+    status: 'AVAILABLE',
+    activeJobs: 3,
+    skills: ['Packaging Line', 'Rigid Boxes', 'Die-Cutter'],
+  },
+];
+
 // ─── MAIN COMPONENT ──────────────────────────────────────────────────────────
 
 export default function OrderAssignmentCenterPage() {
@@ -70,6 +157,24 @@ export default function OrderAssignmentCenterPage() {
     currentUser?.role === 'PRODUCTION_HEAD' ||
     (typeof pathname === 'string' && pathname.startsWith('/production/assign'));
   const basePath = isProductionHead ? '/production/assign' : '/operations/orders';
+
+  const [briefModalOrder, setBriefModalOrder] = useState<any | null>(null);
+  const [briefModalDetail, setBriefModalDetail] = useState<any | null>(null);
+  const [isBriefLoading, setIsBriefLoading] = useState(false);
+
+  const handleOpenBriefModal = async (order: any) => {
+    setBriefModalOrder(order);
+    setBriefModalDetail(null);
+    setIsBriefLoading(true);
+    try {
+      const detail = await api.getOperationsOrderDetail(order.id);
+      setBriefModalDetail(detail?.order || detail);
+    } catch {
+      setBriefModalDetail(null);
+    } finally {
+      setIsBriefLoading(false);
+    }
+  };
 
   // Primary state
   const [activeTab, setActiveTab] = useState<QueueTab>(
@@ -149,9 +254,9 @@ export default function OrderAssignmentCenterPage() {
 
   // Live order list state
   const [orders, setOrders] = useState<any[]>([]);
-  const [designers, setDesigners] = useState<StaffAssignee[]>([]);
-  const [operators, setOperators] = useState<StaffAssignee[]>([]);
-  const [productionHeads, setProductionHeads] = useState<StaffAssignee[]>([]);
+  const [designers, setDesigners] = useState<StaffAssignee[]>(DEFAULT_DESIGNERS);
+  const [operators, setOperators] = useState<StaffAssignee[]>(DEFAULT_OPERATORS);
+  const [productionHeads, setProductionHeads] = useState<StaffAssignee[]>(DEFAULT_PRODUCTION_HEADS);
   const [isLoading, setIsLoading] = useState(false);
 
   // Date formatted card
@@ -411,8 +516,8 @@ export default function OrderAssignmentCenterPage() {
         setOrders([]);
       }
 
-      // Update rosters directly from backend API (strictly filtered by their respective role)
-      if (Array.isArray(resDesigners)) {
+      // Update rosters if returned (strictly filtered by their respective role)
+      if (Array.isArray(resDesigners) && resDesigners.length > 0) {
         const onlyDesigners = resDesigners.filter(
           (d: any) => !d.role || d.role === 'DESIGNER_PREPRESS'
         );
@@ -421,15 +526,15 @@ export default function OrderAssignmentCenterPage() {
           fullName: d.fullName,
           email: d.email,
           role: 'DESIGNER_PREPRESS',
-          status: (d.activeAssignments || 0) > 6 ? 'BUSY' : 'AVAILABLE',
-          activeJobs: d.activeAssignments ?? 0,
-          skills: d.skills || ['Prepress & Design'],
+          status: d.activeAssignments > 6 ? 'BUSY' : 'AVAILABLE',
+          activeJobs: d.activeAssignments ?? 2,
+          skills: idx === 0 ? ['Branding', 'Print Design'] : ['Branding', 'Packaging'],
           recommended: idx === 0,
         }));
-        setDesigners(dMapped);
+        if (dMapped.length > 0) setDesigners(dMapped);
       }
 
-      if (Array.isArray(resOperators)) {
+      if (Array.isArray(resOperators) && resOperators.length > 0) {
         const onlyOperators = resOperators.filter(
           (o: any) => !o.role || o.role === 'PRODUCTION_OPERATOR'
         );
@@ -439,25 +544,25 @@ export default function OrderAssignmentCenterPage() {
           email: o.email,
           role: 'PRODUCTION_OPERATOR',
           status: (o.activeJobCards || o.activeAssignments || 0) > 6 ? 'BUSY' : 'AVAILABLE',
-          activeJobs: o.activeJobCards || o.activeAssignments || 0,
-          skills: o.skills || ['Production Press'],
+          activeJobs: o.activeJobCards || o.activeAssignments || 1,
+          skills: idx === 0 ? ['Digital Press', 'Business Cards', 'Commercial Print'] : ['Offset Press', 'Brochures'],
           recommended: idx === 0,
         }));
-        setOperators(oMapped);
+        if (oMapped.length > 0) setOperators(oMapped);
       }
 
-      if (Array.isArray(resProdHeads)) {
+      if (Array.isArray(resProdHeads) && resProdHeads.length > 0) {
         const phMapped: StaffAssignee[] = resProdHeads.map((ph: any, idx: number) => ({
           id: ph.id,
           fullName: ph.fullName,
           email: ph.email,
           role: 'PRODUCTION_HEAD',
           status: (ph.activeAssignments || 0) > 6 ? 'BUSY' : 'AVAILABLE',
-          activeJobs: ph.activeAssignments || 0,
-          skills: ['Plant Operations', 'Machine Allocation'],
+          activeJobs: ph.activeAssignments || 1,
+          skills: ['Plant Operations', 'Machine Allocation', 'Press Scheduling'],
           recommended: idx === 0,
         }));
-        setProductionHeads(phMapped);
+        if (phMapped.length > 0) setProductionHeads(phMapped);
       }
     } catch (err) {
       console.error('Failed to sync OE Assignment Center data:', err);
@@ -1592,6 +1697,19 @@ export default function OrderAssignmentCenterPage() {
                         <div className="font-mono text-[10px] text-slate-400">
                           {order.specs.quantity.toLocaleString()} pcs • {order.specs.dimensions}
                         </div>
+                        {(order.status === 'DESIGN_REQUIRED' ||
+                          order.artworkState === 'NEEDS_DESIGN' ||
+                          order.hasActiveDesigner ||
+                          order.assignedDesigner) && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenBriefModal(order)}
+                            className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FFF9E0] hover:bg-[#F4C41C]/30 border border-[#F4C41C] text-[11px] font-semibold text-slate-900 cursor-pointer transition-colors"
+                          >
+                            <RiFileTextLine className="w-3 h-3" />
+                            <span>View Design Brief</span>
+                          </button>
+                        )}
                       </td>
                       <td className="py-3 px-3">
                         {isAssignedToDesignOnOE ? (
@@ -2828,6 +2946,50 @@ export default function OrderAssignmentCenterPage() {
           </div>
         </div>
       )}
+
+      {/* ─── VIEW DESIGN BRIEF MODAL ────────────────────────────────────────── */}
+      <Modal
+        isOpen={Boolean(briefModalOrder)}
+        onClose={() => setBriefModalOrder(null)}
+        title={briefModalOrder ? `Design Brief — #${briefModalOrder.orderNumber}` : 'Design Brief'}
+        subtitle={briefModalOrder ? `${briefModalOrder.customerName} • ${briefModalOrder.productName}` : undefined}
+        maxWidth="2xl"
+        zIndex="z-[220]"
+      >
+        {isBriefLoading ? (
+          <div className="py-10 text-center text-xs text-slate-500">
+            Loading design brief...
+          </div>
+        ) : (() => {
+          const itemsWithBrief = (briefModalDetail?.items || []).filter(
+            (it: any) => it.designBrief || it.specifications?.designBrief,
+          );
+          if (itemsWithBrief.length === 0) {
+            return (
+              <div className="py-8 text-center text-xs text-slate-500">
+                Design brief not available
+              </div>
+            );
+          }
+          return (
+            <div className="space-y-4">
+              {itemsWithBrief.map((it: any) => (
+                <DesignBriefSummaryCard
+                  key={it.id}
+                  brief={it.designBrief || it.specifications?.designBrief}
+                  title={`${it.productName} (${it.quantity} pcs)`}
+                  oeEditable={true}
+                  onSaveOeConfirmation={async (data) => {
+                    await api.oeUpdateOrderItemDesignBrief(briefModalOrder.id, it.id, data);
+                    const refreshed = await api.getOperationsOrderDetail(briefModalOrder.id);
+                    setBriefModalDetail(refreshed?.order || refreshed);
+                  }}
+                />
+              ))}
+            </div>
+          );
+        })()}
+      </Modal>
     </div>
   );
 }

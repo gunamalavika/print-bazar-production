@@ -21,6 +21,7 @@ import { ShippingNavTabs } from '../components/ShippingNavTabs';
 export default function ShippingRatesPage() {
   const [rateCards, setRateCards] = useState<any[]>([]);
   const [zones, setZones] = useState<any[]>([]);
+  const [partners, setPartners] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,6 +34,7 @@ export default function ShippingRatesPage() {
   // Form State
   const [formName, setFormName] = useState('');
   const [formZoneId, setFormZoneId] = useState('');
+  const [formServiceId, setFormServiceId] = useState('');
   const [formCarrierName, setFormCarrierName] = useState('Standard Courier Partner');
   const [formAdditionalWeightRate, setFormAdditionalWeightRate] = useState<number | string>(40);
   const [formMinWeight, setFormMinWeight] = useState<number | string>(0);
@@ -54,6 +56,13 @@ export default function ShippingRatesPage() {
     } catch {}
   };
 
+  const fetchPartners = async () => {
+    try {
+      const res = await api.listShippingPartners();
+      if (Array.isArray(res)) setPartners(res);
+    } catch {}
+  };
+
   const fetchRateCards = async () => {
     setLoading(true);
     setError(null);
@@ -69,6 +78,7 @@ export default function ShippingRatesPage() {
 
   useEffect(() => {
     fetchZones();
+    fetchPartners();
     fetchRateCards();
   }, []);
 
@@ -76,6 +86,7 @@ export default function ShippingRatesPage() {
     setEditingCard(null);
     setFormName('Standard Surface Rate Card');
     setFormZoneId(zones[0]?.id || '');
+    setFormServiceId('');
     setFormCarrierName('Standard Logistics');
     setFormAdditionalWeightRate(40);
     setFormMinWeight(0);
@@ -158,6 +169,7 @@ export default function ShippingRatesPage() {
       const payload = {
         name: formName.trim(),
         zoneId: formZoneId,
+        serviceId: formServiceId || null,
         minShippingCharge: formattedSlabs[0]?.rate ?? 40,
         additionalWeightPerKg: Number(formAdditionalWeightRate) || 0,
         isActive: formIsActive,
@@ -334,6 +346,26 @@ export default function ShippingRatesPage() {
             </div>
           )}
 
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">
+              Shipping Partner & Service (Optional)
+            </label>
+            <select
+              value={formServiceId}
+              onChange={(e) => setFormServiceId(e.target.value)}
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 bg-white"
+            >
+              <option value="">Generic Zone Rate Card (No specific service)</option>
+              {partners.map((p: any) =>
+                (p.services || []).map((svc: any) => (
+                  <option key={svc.id} value={svc.id}>
+                    {p.name} — {svc.name} ({svc.serviceType})
+                  </option>
+                ))
+              )}
+            </select>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Rate Card Title</label>
@@ -355,6 +387,26 @@ export default function ShippingRatesPage() {
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">
+              Shipping Partner & Service (Optional)
+            </label>
+            <select
+              value={formServiceId}
+              onChange={(e) => setFormServiceId(e.target.value)}
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 bg-white"
+            >
+              <option value="">Generic Zone Rate Card (No specific service)</option>
+              {partners.map((p: any) =>
+                (p.services || []).map((svc: any) => (
+                  <option key={svc.id} value={svc.id}>
+                    {p.name} — {svc.name} ({svc.serviceType})
+                  </option>
+                ))
+              )}
+            </select>
           </div>
 
           <div className="grid grid-cols-2 gap-3">

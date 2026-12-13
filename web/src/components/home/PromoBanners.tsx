@@ -8,7 +8,7 @@ import { ArrowRight } from 'lucide-react';
 export function PromoBanners() {
   return (
     <section className="bg-white py-8 sm:py-10 border-b border-neutral-200/70 w-full max-w-full overflow-hidden">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="store-container">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
           {/* Banner 1: Custom Printing (Dark Background) */}
           <Link

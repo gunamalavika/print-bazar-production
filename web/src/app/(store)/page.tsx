@@ -51,7 +51,7 @@ export default async function HomePage() {
 
       {/* 2. Service Highlights Bar, Search & Filter Bar, and Shop by Category */}
       <div>
-        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-5 sm:pt-8 pb-2 flex flex-col gap-4 sm:gap-6">
+        <div className="store-container pt-5 sm:pt-8 pb-2 flex flex-col gap-4 sm:gap-6">
           <TrustFeaturesBar />
           <HomeSearchFilterBar />
         </div>

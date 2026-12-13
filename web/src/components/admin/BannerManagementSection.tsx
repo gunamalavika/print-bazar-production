@@ -112,7 +112,7 @@ export function BannerManagementSection() {
   ) => {
     setBusy(true);
     try {
-      const res = await api.uploadMedia(file, 'branding');
+      const res = await api.uploadMedia(file);
       onDone(res.url);
     } catch (err: any) {
       alert(err?.message || 'Failed to upload banner image');

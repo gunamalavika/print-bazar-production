@@ -28,6 +28,7 @@ import {
   RiDownload2Line,
 } from 'react-icons/ri';
 import { api } from '@/lib/api';
+import { DesignBriefSummaryCard } from '@/components/design/DesignBriefSummaryCard';
 import { useAuth } from '@/lib/auth-context';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { Button, Badge } from '@/components/ui';
@@ -227,7 +228,7 @@ export default function OperationalOrderDetailPage({
         'artworkrequirement', 'designservicerequirement', 'referenceimagerequirement',
         'workflowroute', 'artworksource', 'artworkurl', 'artworkstoragekey',
         'referenceimage', 'referenceimageurl', 'designnotes', 'customernotes',
-        'ismultivariant', 'variantlines', 'specificationssnapshot', 'fieldvalues', 'raw'
+        'ismultivariant', 'variantlines', 'specificationssnapshot', 'fieldvalues', 'raw', 'selecteddesignservice'
       ];
       if (blocked.some((b) => norm.includes(b))) return;
       seen.add(norm);
@@ -288,44 +289,37 @@ export default function OperationalOrderDetailPage({
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-16">
-      {/* Top Breadcrumb & Actions Bar */}
+      {/* Order Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/90 pb-4 bg-white p-5 rounded-xl border shadow-xs">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <Link
               href={basePath}
-              className="text-xs font-mono font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1"
+              className="text-xs font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1"
             >
               <RiArrowLeftLine className="h-3.5 w-3.5" />
               <span>{isProductionHead ? 'Production Assign' : 'Operations Orders'}</span>
             </Link>
-            <span className="text-slate-300">•</span>
-            <span className="bg-[#FFED00] text-slate-950 text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-[#E3A008]/40">
-              OE SNAPSHOT
-            </span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-[22px] sm:text-[26px] font-black text-slate-900 tracking-tight">
+            <h1 className="text-[22px] sm:text-[26px] font-bold text-slate-900 tracking-tight">
               Order #{order.orderNumber}
             </h1>
-            <span className="px-2.5 py-1 rounded text-xs font-mono font-bold uppercase bg-slate-900 text-white shadow-xs">
-              {order.status}
-            </span>
-            <span className="px-2 py-0.5 rounded text-xs font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-              {order.operationalStageGroup || 'IN_PROGRESS'}
+            <span className="px-2.5 py-1 rounded text-xs font-semibold bg-slate-900 text-white">
+              {String(order.status || '').replace(/_/g, ' ')}
             </span>
           </div>
-          <p className="text-xs text-slate-400 font-mono mt-1">
-            Created on {formatDate(order.createdAt)} • Plant Execution Tracking
+          <p className="text-xs text-slate-500 mt-1">
+            Created on {formatDate(order.createdAt)}
           </p>
         </div>
 
-        {/* Priority & Status Controls */}
+        {/* Priority Controls */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg">
-            <span className="text-[11px] font-mono font-bold text-slate-600">PRIORITY:</span>
+            <span className="text-[11px] font-semibold text-slate-600">Priority:</span>
             {isProductionHead ? (
-              <span className="text-xs font-bold text-slate-900 font-mono px-1.5 py-0.5 bg-white border border-slate-200 rounded">
+              <span className="text-xs font-bold text-slate-900 px-1.5 py-0.5 bg-white border border-slate-200 rounded">
                 {selectedPriority}
               </span>
             ) : (
@@ -333,12 +327,12 @@ export default function OperationalOrderDetailPage({
                 value={selectedPriority}
                 disabled={isUpdatingPriority}
                 onChange={(e) => handlePriorityChange(e.target.value)}
-                className="bg-white border border-slate-300 rounded text-xs font-bold text-slate-900 py-1 px-2 focus:outline-none focus:ring-2 focus:ring-[#FFED00]"
+                className="bg-white border border-slate-300 rounded text-xs font-semibold text-slate-900 py-1 px-2 focus:outline-none focus:ring-2 focus:ring-[#F4C41C]"
               >
                 <option value="LOW">LOW</option>
                 <option value="NORMAL">NORMAL</option>
                 <option value="HIGH">HIGH</option>
-                <option value="URGENT">URGENT (Expedited)</option>
+                <option value="URGENT">URGENT</option>
               </select>
             )}
           </div>
@@ -422,10 +416,44 @@ export default function OperationalOrderDetailPage({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Columns: Operational Snapshot & Department Details */}
         <div className="lg:col-span-2 space-y-6">
+          {/* Shipping Details */}
+          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 border-b border-slate-100 pb-2 mb-3">
+              Shipping Details
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div>
+                <span className="text-[11px] text-slate-500 block">Delivery Method</span>
+                <span className="font-semibold text-slate-900">
+                  {order.deliveryMethod === 'STORE_PICKUP' ? 'Self Store Pickup' : 'Courier Delivery'}
+                </span>
+              </div>
+              <div>
+                <span className="text-[11px] text-slate-500 block">Shipping Partner</span>
+                <span className="font-semibold text-slate-900">
+                  {order.shippingPartnerName || 'Standard Courier'}
+                </span>
+              </div>
+              <div>
+                <span className="text-[11px] text-slate-500 block">Service</span>
+                <span className="font-semibold text-slate-900">
+                  {order.shippingServiceName || '—'}
+                </span>
+              </div>
+              <div>
+                <span className="text-[11px] text-slate-500 block">Shipping Charge</span>
+                <span className="font-semibold text-slate-900">
+                  {Number(order.shippingAmount || 0) === 0 ? 'FREE' : `₹${Number(order.shippingAmount).toFixed(2)}`}
+                </span>
+              </div>
+            </div>
+          </div>
+
           {/* ═══════════════════════════════════════════════════════════════ */}
-          {/* OE PRODUCTION READINESS & AUTOMATED SIZE VALIDATION STATION     */}
+          {/* STAGE-SPECIFIC PRODUCTION VERIFICATION (ONLY WHEN NOT IN DESIGN) */}
           {/* ═══════════════════════════════════════════════════════════════ */}
-          <div className="bg-white border-2 border-slate-900 rounded-xl p-5 shadow-sm space-y-4">
+          {order.status !== 'DESIGN_REQUIRED' && order.status !== 'ARTWORK_REVIEW' && (
+          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 bg-yellow-400 text-slate-950 rounded-lg">
@@ -433,7 +461,7 @@ export default function OperationalOrderDetailPage({
                 </div>
                 <div>
                   <h2 className="text-sm sm:text-base font-black text-slate-950 tracking-tight uppercase">
-                    OE Production Readiness Review & Operational Gate
+                    Production Verification
                   </h2>
                   <p className="text-[11px] text-slate-500 font-mono">
                     Sole automated validation: Physical Size/Dimensions. All other specifications verified by OE.
@@ -458,7 +486,8 @@ export default function OperationalOrderDetailPage({
               )}
             </div>
 
-            {/* Automated Size Validation Details */}
+            {/* Automated Size Validation Details (only when size dimensions apply) */}
+            {readiness?.sizeValidation?.status && readiness.sizeValidation.status !== 'NOT_APPLICABLE' && (
             <div className={`p-4 rounded-xl border ${readiness?.sizeValidation?.status === 'MISMATCH' ? 'bg-rose-50/70 border-rose-200' : 'bg-slate-50 border-slate-200'}`}>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[11px] font-mono font-bold text-slate-700 uppercase">
@@ -490,78 +519,7 @@ export default function OperationalOrderDetailPage({
                 </p>
               )}
             </div>
-
-            {/* 10-Point Operational Review Checklist */}
-            <div className="space-y-2">
-              <span className="text-[11px] font-mono font-bold text-slate-700 uppercase block">
-                OE OPERATIONAL SPECIFICATIONS VERIFICATION
-              </span>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-2">
-                  <span className="text-emerald-600 font-bold">✓</span>
-                  <div>
-                    <span className="text-[10px] font-mono text-slate-400 block">CUSTOMER APPROVAL</span>
-                    <span className="font-bold text-slate-800">{readiness?.customerApproval?.isApproved ? 'Approved' : 'Verified'}</span>
-                  </div>
-                </div>
-                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-2">
-                  <span className="text-emerald-600 font-bold">✓</span>
-                  <div>
-                    <span className="text-[10px] font-mono text-slate-400 block">ARTWORK VERSION</span>
-                    <span className="font-bold text-slate-800">v{readiness?.artwork?.versionNumber || primaryItem?.artworkVersions?.[0]?.versionNumber || 1} Available</span>
-                  </div>
-                </div>
-                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-2">
-                  <span className="text-emerald-600 font-bold">✓</span>
-                  <div>
-                    <span className="text-[10px] font-mono text-slate-400 block">QUANTITY</span>
-                    <span className="font-bold text-slate-800">{primaryItem?.quantity || 1} Units</span>
-                  </div>
-                </div>
-                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-2">
-                  <span className="text-emerald-600 font-bold">✓</span>
-                  <div>
-                    <span className="text-[10px] font-mono text-slate-400 block">PRINT SIDE</span>
-                    <span className="font-bold text-slate-800">{specs.printMode || specs.sides || '4 + 4'}</span>
-                  </div>
-                </div>
-                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-2">
-                  <span className="text-emerald-600 font-bold">✓</span>
-                  <div>
-                    <span className="text-[10px] font-mono text-slate-400 block">PAPER / GSM</span>
-                    <span className="font-bold text-slate-800">{specs.paperGsm || specs.paper || '350 GSM Art Card'}</span>
-                  </div>
-                </div>
-                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-2">
-                  <span className="text-emerald-600 font-bold">✓</span>
-                  <div>
-                    <span className="text-[10px] font-mono text-slate-400 block">FINISH / LAMINATION</span>
-                    <span className="font-bold text-slate-800">{specs.finish || specs.lamination || 'Matte Thermal'}</span>
-                  </div>
-                </div>
-                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-2">
-                  <span className="text-emerald-600 font-bold">✓</span>
-                  <div>
-                    <span className="text-[10px] font-mono text-slate-400 block">SPECIAL FINISHING</span>
-                    <span className="font-bold text-slate-800">{specs.specialFinishing || specs.finishing || 'None'}</span>
-                  </div>
-                </div>
-                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-2">
-                  <span className="text-emerald-600 font-bold">✓</span>
-                  <div>
-                    <span className="text-[10px] font-mono text-slate-400 block">CUSTOMER INSTRUCTIONS</span>
-                    <span className="font-bold text-slate-800">{order.customerNotes ? 'Reviewed' : 'Standard'}</span>
-                  </div>
-                </div>
-                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-2">
-                  <span className="text-emerald-600 font-bold">✓</span>
-                  <div>
-                    <span className="text-[10px] font-mono text-slate-400 block">PRODUCTION NOTES</span>
-                    <span className="font-bold text-slate-800">{primaryItem?.designNotes ? 'Reviewed' : 'Standard'}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            )}
 
             {/* OE Production Release Action Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200 bg-slate-50/50 p-3 rounded-lg">
@@ -591,22 +549,23 @@ export default function OperationalOrderDetailPage({
                     size="sm"
                     onClick={() => handleReleaseToProduction()}
                     isLoading={isReleasing}
-                    className="bg-[#FFED00] hover:bg-[#F2DE00] text-slate-950 font-black border-2 border-slate-900 shadow-sm"
+                    className="bg-[#F4C41C] hover:bg-[#E0B212] text-black font-semibold border border-black/10"
                   >
                     <RiPrinterLine className="h-4 w-4 mr-1.5" />
-                    <span>RELEASE TO PRODUCTION</span>
+                    <span>Release to Production</span>
                   </Button>
                 </div>
               )}
             </div>
           </div>
+          )}
 
           {/* Customer & Requirements Card */}
           <div className="bg-white border border-slate-200/90 rounded-xl p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <RiBuilding4Line className="h-4 w-4 text-slate-700" />
-                <span>Customer Snapshot & Requirements</span>
+                <span>Customer Details</span>
               </h3>
               <span className="text-xs font-mono text-slate-400">
                 Gross: {formatCurrency(Number(order.totalAmount || 0))}
@@ -678,6 +637,23 @@ export default function OperationalOrderDetailPage({
                   <span className="font-bold text-slate-700">Customer Remarks:</span> {specs.customerNotes}
                 </div>
               )}
+
+              {/* Customer Design Briefs (OE Review & Confirmation) */}
+              {(order.items || [])
+                .filter((it: any) => it.designBrief || it.specifications?.designBrief)
+                .map((it: any) => (
+                  <div key={it.id} className="pt-3">
+                    <DesignBriefSummaryCard
+                      brief={it.designBrief || it.specifications?.designBrief}
+                      title={`Design Brief — ${it.productName}`}
+                      oeEditable={true}
+                      onSaveOeConfirmation={async (data) => {
+                        await api.oeUpdateOrderItemDesignBrief(order.id, it.id, data);
+                        await loadOrderDetail();
+                      }}
+                    />
+                  </div>
+                ))}
             </div>
           </div>
 
@@ -875,7 +851,7 @@ export default function OperationalOrderDetailPage({
                       )}
                     </div>
                     <h3 className="text-base font-black text-slate-900 mt-1">
-                      Operational Roles & Assignments
+                      Order Assignment
                     </h3>
                   </div>
 
@@ -1053,7 +1029,7 @@ export default function OperationalOrderDetailPage({
             <div className="border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <RiShieldCheckLine className="h-4 w-4 text-emerald-600" />
-                <span>Departmental Gates & Clearance Telemetry (Read-Only)</span>
+                <span>Order Progress</span>
               </h3>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 OE monitors and coordinates. Department gates are strictly cleared by their respective specialists.
@@ -1119,7 +1095,7 @@ export default function OperationalOrderDetailPage({
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <RiChat1Line className="h-4 w-4 text-slate-700" />
-                <span>Internal Operational Notes</span>
+                <span>Internal Notes</span>
               </h3>
               <span className="text-[10px] font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-600">
                 {order.operationalNotes?.length || 0} notes
@@ -1175,7 +1151,7 @@ export default function OperationalOrderDetailPage({
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <RiTimeLine className="h-4 w-4 text-slate-700" />
-                <span>Operational Event Timeline</span>
+                <span>Order Activity History</span>
               </h3>
               <span className="text-[10px] font-mono text-slate-400">Audit Verified</span>
             </div>

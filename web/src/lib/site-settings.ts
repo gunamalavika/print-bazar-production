@@ -165,9 +165,9 @@ export const COLOR_SWATCH_PRESETS = [
 export const SITE_SETTINGS_STORAGE_KEY = 'pb2_site_settings';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  heroImageUrl: '/images/home/hero-products.jpg',
-  heroMobileImageUrl: '/images/home/hero-products.jpg',
-  heroAltText: 'Print Bazzar Commercial Products',
+  heroImageUrl: '/uploads/products/Modern_Warehouse_Storage_Aisles_1793731996649.webp',
+  heroMobileImageUrl: '/uploads/products/Modern_Pharmaceutical_Wellness_Display_1793995492360.png',
+  heroAltText: 'Modern Warehouse Storage Aisles',
   heroBadgeText: 'QUALITY GUARANTEED',
   heroTitle: 'Custom Printing Made',
   heroHighlightText: 'Simple & Fast',
@@ -194,12 +194,20 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   heroSlaSubtitle: 'Fast Production',
   heroImages: [
     {
-      id: 'hero-default-1',
-      imageUrl: '/images/home/hero-products.jpg',
-      altText: 'Print Bazzar Commercial Products',
+      id: 'hero-1793731996663',
+      imageUrl: '/uploads/products/Modern_Warehouse_Storage_Aisles_1793731996649.webp',
+      altText: 'Modern Warehouse Storage Aisles',
       badgeText: 'CALIBRATED TO ISO 12647',
       isActive: true,
-      mobileImageUrl: '/images/home/hero-products.jpg',
+      mobileImageUrl: '/uploads/products/Modern_Pharmaceutical_Wellness_Display_1793995492360.png',
+    },
+    {
+      id: 'hero-1793730423718',
+      imageUrl: '/uploads/products/Corporate_Foundation__Vision_in_Action_1793730423640.png',
+      altText: 'Print Bazzar Commercial Products',
+      badgeText: '',
+      isActive: true,
+      mobileImageUrl: '/uploads/products/Clinical_Dermatology_Skincare_Collection_1793995495541.png',
     },
   ],
   marqueeItems: [
@@ -303,14 +311,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   watchAndBuyHeading: 'Loved by 75,000+ Indian brands',
 };
 
-function isLegacyDeadUploadPath(url?: string | null): boolean {
-  if (!url || !url.trim()) return false;
-  const trimmed = url.trim();
-  return trimmed.startsWith('/uploads/') || trimmed.startsWith('uploads/');
-}
-
 export function resolveSiteAssetUrl(url?: string | null): string {
-  if (!url || !url.trim() || isLegacyDeadUploadPath(url)) {
+  if (!url || !url.trim()) {
     return '/images/home/hero-products.jpg';
   }
   const trimmed = url.trim();
@@ -322,66 +324,7 @@ export function resolveSiteAssetUrl(url?: string | null): string {
   ) {
     return trimmed;
   }
-  return resolveImageUrl(trimmed) || '/images/home/hero-products.jpg';
-}
-
-function sanitizeCachedSettings(parsed: Partial<SiteSettings>): SiteSettings {
-  const cleanHeroUrl =
-    !parsed.heroImageUrl || isLegacyDeadUploadPath(parsed.heroImageUrl)
-      ? DEFAULT_SITE_SETTINGS.heroImageUrl
-      : parsed.heroImageUrl;
-  const cleanMobileUrl =
-    parsed.heroMobileImageUrl && !isLegacyDeadUploadPath(parsed.heroMobileImageUrl)
-      ? parsed.heroMobileImageUrl
-      : '';
-  const cleanSlides = Array.isArray(parsed.heroImages)
-    ? parsed.heroImages
-        .filter((s) => s && s.imageUrl && !isLegacyDeadUploadPath(s.imageUrl))
-        .map((s) => ({
-          ...s,
-          mobileImageUrl:
-            s.mobileImageUrl && !isLegacyDeadUploadPath(s.mobileImageUrl)
-              ? s.mobileImageUrl
-              : undefined,
-        }))
-    : [];
-  const cleanClientLogos = Array.isArray(parsed.clientLogos)
-    ? parsed.clientLogos.filter((c) => c && c.imageUrl && !isLegacyDeadUploadPath(c.imageUrl))
-    : DEFAULT_SITE_SETTINGS.clientLogos;
-
-  return {
-    ...DEFAULT_SITE_SETTINGS,
-    ...parsed,
-    heroImageUrl: cleanHeroUrl,
-    heroMobileImageUrl: cleanMobileUrl,
-    siteLogoUrl:
-      !parsed.siteLogoUrl || isLegacyDeadUploadPath(parsed.siteLogoUrl)
-        ? DEFAULT_SITE_SETTINGS.siteLogoUrl
-        : parsed.siteLogoUrl,
-    siteLogoDarkUrl:
-      !parsed.siteLogoDarkUrl || isLegacyDeadUploadPath(parsed.siteLogoDarkUrl)
-        ? DEFAULT_SITE_SETTINGS.siteLogoDarkUrl
-        : parsed.siteLogoDarkUrl,
-    heroImages: cleanSlides.length > 0 ? cleanSlides : DEFAULT_SITE_SETTINGS.heroImages,
-    marqueeItems: Array.isArray(parsed.marqueeItems)
-      ? parsed.marqueeItems
-      : DEFAULT_SITE_SETTINGS.marqueeItems,
-    homeVisibleCategorySlugs: Array.isArray(parsed.homeVisibleCategorySlugs)
-      ? parsed.homeVisibleCategorySlugs
-      : DEFAULT_SITE_SETTINGS.homeVisibleCategorySlugs,
-    ourClientsEnabled:
-      typeof parsed.ourClientsEnabled === 'boolean'
-        ? parsed.ourClientsEnabled
-        : DEFAULT_SITE_SETTINGS.ourClientsEnabled,
-    clientLogos: cleanClientLogos,
-    footerColumns: Array.isArray(parsed.footerColumns)
-      ? parsed.footerColumns
-      : DEFAULT_SITE_SETTINGS.footerColumns,
-    socialLinks:
-      parsed.socialLinks && typeof parsed.socialLinks === 'object'
-        ? { ...DEFAULT_SITE_SETTINGS.socialLinks, ...parsed.socialLinks }
-        : DEFAULT_SITE_SETTINGS.socialLinks,
-  };
+  return resolveImageUrl(trimmed);
 }
 
 export function getCachedSiteSettings(): SiteSettings {
@@ -392,10 +335,37 @@ export function getCachedSiteSettings(): SiteSettings {
     const raw = localStorage.getItem(SITE_SETTINGS_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return sanitizeCachedSettings(parsed);
+      return {
+        ...DEFAULT_SITE_SETTINGS,
+        ...parsed,
+        heroImages:
+          Array.isArray(parsed.heroImages) && parsed.heroImages.length > 0
+            ? parsed.heroImages
+            : DEFAULT_SITE_SETTINGS.heroImages,
+        marqueeItems: Array.isArray(parsed.marqueeItems)
+          ? parsed.marqueeItems
+          : DEFAULT_SITE_SETTINGS.marqueeItems,
+        homeVisibleCategorySlugs: Array.isArray(parsed.homeVisibleCategorySlugs)
+          ? parsed.homeVisibleCategorySlugs
+          : DEFAULT_SITE_SETTINGS.homeVisibleCategorySlugs,
+        ourClientsEnabled:
+          typeof parsed.ourClientsEnabled === 'boolean'
+            ? parsed.ourClientsEnabled
+            : DEFAULT_SITE_SETTINGS.ourClientsEnabled,
+        clientLogos: Array.isArray(parsed.clientLogos)
+          ? parsed.clientLogos
+          : DEFAULT_SITE_SETTINGS.clientLogos,
+        footerColumns: Array.isArray(parsed.footerColumns)
+          ? parsed.footerColumns
+          : DEFAULT_SITE_SETTINGS.footerColumns,
+        socialLinks:
+          parsed.socialLinks && typeof parsed.socialLinks === 'object'
+            ? { ...DEFAULT_SITE_SETTINGS.socialLinks, ...parsed.socialLinks }
+            : DEFAULT_SITE_SETTINGS.socialLinks,
+      };
     }
   } catch {
-    // ignore storage errors
+    // ignore storage read error
   }
   return DEFAULT_SITE_SETTINGS;
 }

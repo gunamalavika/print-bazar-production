@@ -25,6 +25,7 @@ import {
 import { useAuth } from '@/lib/auth-context';
 import { api, fetchApi } from '@/lib/api';
 import { Button, StatusBadge } from '@/components/ui';
+import { DesignBriefSummaryCard } from '@/components/design/DesignBriefSummaryCard';
 
 const CANCELLATION_REASONS = [
   'Need to modify print specifications or quantity',
@@ -269,6 +270,14 @@ export default function CustomerOrderDetailPage() {
                               </span>
                             );
                           })}
+                        </div>
+                      )}
+                      {(item.designBrief || rawSpecs?.designBrief) && (
+                        <div className="mt-3">
+                          <DesignBriefSummaryCard
+                            brief={item.designBrief || rawSpecs?.designBrief}
+                            title="Submitted Design Brief"
+                          />
                         </div>
                       )}
                     </div>

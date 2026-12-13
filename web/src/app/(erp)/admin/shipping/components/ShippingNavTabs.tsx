@@ -18,6 +18,7 @@ import {
 const NAV_TABS = [
   { href: '/admin/shipping', label: 'Overview', icon: RiDashboardLine, exact: true },
   { href: '/admin/shipping/configuration', label: 'Configuration', icon: RiSettings4Line },
+  { href: '/admin/shipping/partners', label: 'Shipping Partners', icon: RiTruckLine },
   { href: '/admin/shipping/zones', label: 'Delivery Zones', icon: RiMapPinRangeLine },
   { href: '/admin/shipping/pincodes', label: 'Pincodes', icon: RiCompass3Line },
   { href: '/admin/shipping/rates', label: 'Rate Cards & Slabs', icon: RiScales3Line },

@@ -419,12 +419,7 @@ export function DesignKanbanBoard() {
 
       // Upload & register each file sequentially so version numbers increment cleanly
       for (const file of fileList) {
-        const uploadRes = await api.uploadArtwork(
-          file,
-          undefined,
-          undefined,
-          isFinalArtwork ? 'production-files' : 'design-files',
-        );
+        const uploadRes = await api.uploadArtwork(file);
 
         if (targetOrderItemId) {
           await api.registerArtwork({

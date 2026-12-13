@@ -280,35 +280,28 @@ function ProductsCatalogueContent() {
 
   return (
     <div className="min-h-screen bg-[#FFFFFF] pb-24 w-full max-w-full overflow-x-clip font-sans">
-      <div className="mx-auto max-w-[1400px] px-3.5 sm:px-6 lg:px-8 pt-5 sm:pt-7">
+      <div className="store-container pt-5 sm:pt-7">
         {/* 1. CATALOGUE / DEDICATED CATEGORY BANNER */}
         {activeCategory ? (
           activeCategory.banner?.isEnabled &&
-          (resolveImageUrl(activeCategory.banner.desktopImageUrl) ||
-            resolveImageUrl(activeCategory.banner.mobileImageUrl)) ? (
+          (activeCategory.banner.desktopImageUrl || activeCategory.banner.mobileImageUrl) ? (
             <div className="mb-4 sm:mb-7 overflow-hidden rounded-[14px] sm:rounded-2xl border border-neutral-200/80 bg-white shadow-xs">
-              {resolveImageUrl(activeCategory.banner.mobileImageUrl) && (
+              {activeCategory.banner.mobileImageUrl && (
                 <img
                   src={resolveImageUrl(activeCategory.banner.mobileImageUrl)}
                   alt={activeCategory.name}
                   className="w-full h-auto max-h-[260px] object-cover block sm:hidden"
                 />
               )}
-              {(resolveImageUrl(activeCategory.banner.desktopImageUrl) ||
-                resolveImageUrl(activeCategory.banner.mobileImageUrl)) && (
-                <img
-                  src={
-                    resolveImageUrl(activeCategory.banner.desktopImageUrl) ||
-                    resolveImageUrl(activeCategory.banner.mobileImageUrl)
-                  }
-                  alt={activeCategory.name}
-                  className={`w-full h-auto max-h-[240px] sm:max-h-[320px] lg:max-h-[360px] object-cover ${
-                    resolveImageUrl(activeCategory.banner.mobileImageUrl)
-                      ? 'hidden sm:block'
-                      : 'block'
-                  }`}
-                />
-              )}
+              <img
+                src={resolveImageUrl(
+                  activeCategory.banner.desktopImageUrl || activeCategory.banner.mobileImageUrl
+                )}
+                alt={activeCategory.name}
+                className={`w-full h-auto max-h-[240px] sm:max-h-[320px] lg:max-h-[360px] object-cover ${
+                  activeCategory.banner.mobileImageUrl ? 'hidden sm:block' : 'block'
+                }`}
+              />
             </div>
           ) : null
         ) : (
@@ -384,6 +377,55 @@ function ProductsCatalogueContent() {
             </div>
           </div>
         </div>
+
+        {/* 2.2 HORIZONTAL SUBCATEGORY NAVIGATION BAR */}
+        {(() => {
+          if (!activeCategory) return null;
+          const parentMainCat = activeCategory.parentId
+            ? categories.find((c) => c.id === activeCategory.parentId) || null
+            : activeCategory;
+          if (!parentMainCat) return null;
+          const subcats = categories.filter(
+            (c) => c.parentId === parentMainCat.id && c.isActive !== false,
+          );
+          if (subcats.length === 0) return null;
+          const isAllMainSelected = activeCategory.id === parentMainCat.id;
+
+          return (
+            <div className="mb-5 border-b border-neutral-200">
+              <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
+                <button
+                  type="button"
+                  onClick={() => handleSelectCategory(parentMainCat.slug)}
+                  className={`pb-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                    isAllMainSelected
+                      ? 'border-[#F4C41C] text-black'
+                      : 'border-transparent text-neutral-600 hover:text-black'
+                  }`}
+                >
+                  All Products
+                </button>
+                {subcats.map((sub) => {
+                  const isSubSelected = activeCategory.id === sub.id;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => handleSelectCategory(sub.slug)}
+                      className={`pb-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                        isSubSelected
+                          ? 'border-[#F4C41C] text-black'
+                          : 'border-transparent text-neutral-600 hover:text-black'
+                      }`}
+                    >
+                      {sub.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* 2.5 MOBILE LEFT-SIDE FILTER DRAWER (Mobile Alone: lg:hidden) */}
         {mobileFilterOpen && (
@@ -686,9 +728,9 @@ function ProductsCatalogueContent() {
               />
             )}
 
-            {/* D. PRODUCT GRID (2 COLUMNS ON MOBILE, 3-5 ON DESKTOP, GLOBAL PRODUCT CARD DESIGN) */}
+            {/* D. PRODUCT GRID (2 COLUMNS ON MOBILE, 3 ON TABLET, 4 ON DESKTOP, 4 COLUMNS EQUALLY DISTRIBUTED WITH 20PX GAP) */}
             {!isLoading && sortedAndFilteredProducts.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-[20px]">
                 {paginatedProducts.map((product) => {
                   const primaryImage =
                     product.images?.find((img) => img.isPrimary)?.url ||

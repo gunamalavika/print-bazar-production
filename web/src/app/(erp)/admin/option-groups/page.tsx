@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { api, ReusableOptionGroup } from '@/lib/api';
+import { api, ReusableOptionGroup, resolveImageUrl } from '@/lib/api';
+import { MediaLibraryModal } from '@/components/admin/MediaLibraryModal';
 import {
   RiApps2Line,
   RiAddLine,
@@ -37,6 +38,7 @@ import {
   RiHashtag,
   RiListSettingsLine,
   RiShieldCheckLine,
+  RiImageLine,
 } from 'react-icons/ri';
 import { formatCurrency } from '@/lib/utils';
 
@@ -68,6 +70,7 @@ interface OptionValueItem {
   value: string;
   priceModifier?: number;
   isDefault?: boolean;
+  imageUrl?: string | null;
 }
 
 type EditorTab = 'settings' | 'values';
@@ -102,6 +105,8 @@ export default function OptionGroupsLibraryPage() {
   const [valFormValue, setValFormValue] = useState('');
   const [valFormPriceModifier, setValFormPriceModifier] = useState<number>(0);
   const [valFormIsDefault, setValFormIsDefault] = useState(false);
+  const [valFormImageUrl, setValFormImageUrl] = useState<string | null>(null);
+  const [isMediaLibraryOpen, setIsMediaLibraryOpen] = useState(false);
   const [deleteConfirmGroup, setDeleteConfirmGroup] = useState<ReusableOptionGroup | null>(null);
 
   // Horizontal Scroll Ref
@@ -150,6 +155,7 @@ export default function OptionGroupsLibraryPage() {
           value: o.value || '',
           priceModifier: typeof o.priceModifier === 'number' ? o.priceModifier : 0,
           isDefault: Boolean(o.isDefault),
+          imageUrl: o.imageUrl || null,
         }))
       : [];
     setFormOptions(opts);
@@ -255,6 +261,7 @@ export default function OptionGroupsLibraryPage() {
         priceModifier: typeof opt.priceModifier === 'number' ? opt.priceModifier : 0,
         isDefault: Boolean(opt.isDefault),
         sortOrder: idx,
+        imageUrl: opt.imageUrl || null,
       })),
     };
 
@@ -309,12 +316,14 @@ export default function OptionGroupsLibraryPage() {
       setValFormValue(opt.value);
       setValFormPriceModifier(opt.priceModifier ?? 0);
       setValFormIsDefault(Boolean(opt.isDefault));
+      setValFormImageUrl(opt.imageUrl || null);
     } else {
       setEditingValueIdx(null);
       setValFormLabel('');
       setValFormValue('');
       setValFormPriceModifier(0);
       setValFormIsDefault(formOptions.length === 0);
+      setValFormImageUrl(null);
     }
     setIsAddValueModalOpen(true);
   };
@@ -330,6 +339,7 @@ export default function OptionGroupsLibraryPage() {
       value: finalVal,
       priceModifier: Number(valFormPriceModifier) || 0,
       isDefault: valFormIsDefault,
+      imageUrl: valFormImageUrl || null,
     };
 
     if (editingValueIdx !== null) {
@@ -930,12 +940,23 @@ export default function OptionGroupsLibraryPage() {
                     >
                       {/* Top Row: Label & Value Code */}
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <div className="font-bold text-slate-900 text-xs break-words">
-                            {opt.label}
-                          </div>
-                          <div className="font-mono text-[11px] text-slate-500 mt-0.5 truncate">
-                            Code: {opt.value}
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          {opt.imageUrl && (
+                            <div className="w-10 h-10 rounded-lg border border-slate-200 bg-slate-50 p-1 flex items-center justify-center shrink-0">
+                              <img
+                                src={resolveImageUrl(opt.imageUrl)}
+                                alt={opt.label}
+                                className="w-full h-full object-contain"
+                              />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="font-bold text-slate-900 text-xs break-words">
+                              {opt.label}
+                            </div>
+                            <div className="font-mono text-[11px] text-slate-500 mt-0.5 truncate">
+                              Code: {opt.value}
+                            </div>
                           </div>
                         </div>
 
@@ -1063,7 +1084,18 @@ export default function OptionGroupsLibraryPage() {
 
                           {/* Label */}
                           <td className="py-2.5 px-3 font-semibold text-slate-900">
-                            {opt.label}
+                            <div className="flex items-center gap-2.5">
+                              {opt.imageUrl && (
+                                <div className="w-9 h-9 rounded-lg border border-slate-200 bg-slate-50 p-1 flex items-center justify-center shrink-0">
+                                  <img
+                                    src={resolveImageUrl(opt.imageUrl)}
+                                    alt={opt.label}
+                                    className="w-full h-full object-contain"
+                                  />
+                                </div>
+                              )}
+                              <span>{opt.label}</span>
+                            </div>
                           </td>
 
                           {/* Value Code */}
@@ -1132,7 +1164,7 @@ export default function OptionGroupsLibraryPage() {
       {/* MODAL 1: ADD / EDIT SINGLE OPTION VALUE                  */}
       {/* ======================================================== */}
       {isAddValueModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-[150] bg-black/40 backdrop-blur-2xs flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-4 sm:p-6 space-y-3.5 sm:space-y-4 shadow-xl animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900">
@@ -1193,6 +1225,49 @@ export default function OptionGroupsLibraryPage() {
                   <p className="text-[11px] text-slate-500">Base surcharge added when customer selects this value.</p>
                 </div>
               )}
+
+              {/* Optional Image */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-800 block">
+                  Option Image <span className="text-[11px] font-normal text-slate-400">(Optional)</span>
+                </label>
+                {valFormImageUrl ? (
+                  <div className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70">
+                    <div className="w-16 h-16 rounded-lg border border-slate-200 bg-white p-1 flex items-center justify-center shrink-0">
+                      <img
+                        src={resolveImageUrl(valFormImageUrl)}
+                        alt={valFormLabel || 'Option preview'}
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsMediaLibraryOpen(true)}
+                        className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-300 rounded-lg cursor-pointer"
+                      >
+                        Replace Image
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setValFormImageUrl(null)}
+                        className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold border border-rose-200 rounded-lg cursor-pointer"
+                      >
+                        Remove Image
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsMediaLibraryOpen(true)}
+                    className="w-full h-10 px-3 rounded-lg border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 hover:border-slate-400 text-slate-700 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <RiImageLine className="w-4 h-4 text-slate-500" />
+                    <span>Select Image</span>
+                  </button>
+                )}
+              </div>
 
               <div className="pt-1">
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -1373,6 +1448,13 @@ export default function OptionGroupsLibraryPage() {
           </div>
         </div>
       )}
+      <MediaLibraryModal
+        isOpen={isMediaLibraryOpen}
+        onClose={() => setIsMediaLibraryOpen(false)}
+        onSelect={(url) => setValFormImageUrl(url)}
+        selectedUrl={valFormImageUrl}
+        title="Select Option Image"
+      />
     </div>
   );
 }

@@ -54,11 +54,13 @@ import { formatCurrency } from '@/lib/utils';
 import { CartDrawer, CartDrawerItem } from '@/components/cart/CartDrawer';
 import { CustomerAuthModal } from '@/components/auth/CustomerAuthModal';
 import { useAuth } from '@/lib/auth-context';
+import { useSiteSettings } from '@/lib/site-settings';
 import { useWishlist } from '@/lib/wishlist';
 import { resolveArtworkConditions } from '@/lib/artwork-rule-resolver';
 import { evaluateProductConfiguration, ConfigurationEvaluationResult } from '@/lib/product-rules-engine';
 import { ProductDetailsAndRelated } from './ProductDetailsAndRelated';
 import { QuantityTierDropdown, QuantityTierDropdownOption } from './QuantityTierDropdown';
+import { HireDesignerModal } from '@/components/design/HireDesignerModal';
 
 interface PresetDimension {
   id: string;
@@ -94,8 +96,8 @@ function getOptionAdditionalTierCharge(
     (ap) =>
       ap.groupCode === groupCode &&
       (ap.optionValue === optionValue ||
-        norm(ap.optionValue) === target ||
-        String(ap.optionValue).toLowerCase().trim() === String(optionValue).toLowerCase().trim())
+       norm(ap.optionValue) === target ||
+       String(ap.optionValue).toLowerCase().trim() === String(optionValue).toLowerCase().trim())
   );
   if (groupRows.length === 0) return null;
 
@@ -136,6 +138,62 @@ function cleanOptionLabel(text?: string | null): string {
     .trim();
 }
 
+// Fallback options for common option groups when DB options are not yet seeded
+const FALLBACK_GROUP_OPTIONS: Record<string, Array<{ id: string; title: string; subtitle?: string; isExcluded?: boolean }>> = {
+  box_style: [
+    { id: 'lid_base', title: 'Lid & Base', subtitle: '(2-Piece)' },
+    { id: 'neck_shoulder', title: 'Neck & Shoulder', subtitle: '(3-Piece)' },
+    { id: 'book_style', title: 'Book-Style', subtitle: '(Magnetic Flap)' },
+    { id: 'drawer', title: 'Slide-Out Drawer', subtitle: '(Matchbox)' },
+  ],
+  board_thickness: [
+    { id: '1000gsm', title: '1000 GSM', subtitle: '(1.5 mm)' },
+    { id: '1200gsm', title: '1200 GSM', subtitle: '(2.0 mm)' },
+    { id: '1500gsm', title: '1500 GSM', subtitle: '(2.5 mm)' },
+    { id: '1800gsm', title: '1800 GSM', subtitle: '(3.0 mm)' },
+  ],
+  outer_wrap: [
+    { id: 'coated_art', title: 'Coated Art Paper', subtitle: '(157 GSM)' },
+    { id: 'wibalin_linen', title: 'Wibalin Linen', subtitle: '(Textured)' },
+    { id: 'kraft_paper', title: 'Kraft Paper', subtitle: '(Natural)' },
+    { id: 'pearl_metallic', title: 'Pearl Metallic', subtitle: '(Shimmer)' },
+    { id: 'soft_touch', title: 'Soft Touch', subtitle: '(Luxury Matte)' },
+  ],
+  standee_size: [
+    { id: '2.5x6', title: '2.5 × 6 Feet', subtitle: '(Standard Exhibition)' },
+    { id: '2x5', title: '2.0 × 5 Feet', subtitle: '(Compact Retail)' },
+    { id: '3x6', title: '3.0 × 6 Feet', subtitle: '(Wide Backdrop)' },
+  ],
+  media_type: [
+    { id: 'star_flex', title: 'Star Flex (Matte)', subtitle: '(Anti-Glare Fabric)' },
+    { id: 'grey_back', title: 'Grey Back Poly', subtitle: '(100% Non-Curl Opaque)' },
+    { id: 'backlit_satin', title: 'Satin High-Gloss', subtitle: '(Vibrant Photo Media)' },
+  ],
+  paper_type: [
+    { id: '350_matte', title: '350 GSM Matte', subtitle: '(Smooth Calendered)' },
+    { id: '350_gloss', title: '350 GSM Gloss', subtitle: '(High Sheen Finish)' },
+    { id: '400_velvet', title: '400 GSM Velvet Card', subtitle: '(Ultra-Thick Luxury)' },
+  ],
+  finishing: [
+    { id: 'none', title: 'None' },
+    { id: 'hot_foil', title: 'Hot Foil Stamping', subtitle: '(Gold / Silver)' },
+    { id: 'embossing', title: 'Embossing', subtitle: '(3D Raised)' },
+    { id: 'spot_uv', title: 'Spot Gloss UV', subtitle: '(High-Luster Accent)' },
+    { id: 'matte_lam', title: 'Matte Lamination', subtitle: '(Velvet Touch)' },
+    { id: 'gloss_lam', title: 'Gloss Lamination', subtitle: '(Crystal Clear)' },
+  ],
+  cutting_style: [
+    { id: 'square_cut', title: 'Standard Square Cut', subtitle: '(90° Crisp Corners)' },
+    { id: 'round_corners', title: 'Die-Cut Rounded', subtitle: '(6mm Radius Corners)' },
+  ],
+  insert: [
+    { id: 'none', title: 'None' },
+    { id: 'foam', title: 'Foam Insert', subtitle: '(High Density)' },
+    { id: 'velvet_foam', title: 'Velvet Foam', subtitle: '(Luxury Flocked)' },
+    { id: 'cardboard_divider', title: 'Cardboard Divider', subtitle: '(Die-Cut Partitions)' },
+  ],
+};
+
 interface DynamicProductViewProps {
   product: DynamicProduct;
 }
@@ -157,6 +215,7 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
   } | null>(null);
   const hasHydratedEditRef = useRef(false);
   const { user } = useAuth();
+  const { settings } = useSiteSettings();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const wishlisted = isWishlisted(product.id, product.slug);
 
@@ -174,7 +233,7 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
   const productBanner = product.banner;
   const hasEnabledBanner = Boolean(
     productBanner?.isEnabled &&
-    (productBanner.desktopImageUrl || productBanner.mobileImageUrl)
+      (productBanner.desktopImageUrl || productBanner.mobileImageUrl)
   );
 
   // Curated Images: only use pink rigid box showcase for custom-rigid-box
@@ -186,22 +245,55 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       }));
     }
 
-    return product.category?.image
-      ? [
+    if (product.slug === 'custom-rigid-box') {
+      return [
         {
-          url: resolveImageUrl(product.category.image),
-          alt: product.name,
+          url: 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=1000&q=85',
+          alt: 'Custom Luxury Rigid Box - Angled View with Gold Interior',
         },
-      ]
-      : [];
-  }, [product.images, product.name, product.category]);
+        {
+          url: 'https://images.unsplash.com/photo-1584824486509-112e4181ff6b?auto=format&fit=crop&w=1000&q=85',
+          alt: 'Custom Rigid Box - Open Lid View with Gold Foil Monogram',
+        },
+        {
+          url: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=1000&q=85',
+          alt: 'Custom Rigid Box - Closed Box with Luxury Ribbon Accent',
+        },
+        {
+          url: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1000&q=85',
+          alt: 'Custom Rigid Box - Matchbox Slide Out Drawer Style',
+        },
+        {
+          url: 'https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&w=1000&q=85',
+          alt: 'Custom Rigid Box - Hot Foil Stamped Logo Close-Up',
+        },
+      ];
+    }
+
+    return [
+      {
+        url: product.category?.image || 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=1000&q=85',
+        alt: product.name,
+      },
+    ];
+  }, [product.images, product.name, product.slug, product.category]);
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [isDesignerModalOpen, setIsDesignerModalOpen] = useState(false);
+  const mainImageTouchXRef = useRef<number | null>(null);
+  const thumbStripRef = useRef<HTMLDivElement>(null);
+
+  // Keep the active thumbnail visible in the horizontally scrollable strip
+  useEffect(() => {
+    const strip = thumbStripRef.current;
+    if (!strip) return;
+    const activeThumb = strip.querySelector<HTMLElement>(`[data-thumb-idx="${activeImageIdx}"]`);
+    activeThumb?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+  }, [activeImageIdx]);
 
   // -------------------------------------------------------------
-  // 1. OPTION GROUPS RESOLUTION (Strictly Connected DB Groups Only)
+  // 1. OPTION GROUPS RESOLUTION (Strictly Connected Groups Only)
   // -------------------------------------------------------------
   const effectiveOptionGroups = useMemo(() => {
     const raw = product.optionGroups && product.optionGroups.length > 0 ? product.optionGroups : [];
@@ -211,12 +303,108 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       (g) => !['box_length_mm', 'box_width_mm', 'box_height_mm', 'length_mm', 'width_mm', 'height_mm'].includes(g.code)
     );
 
+    // If product has option groups configured in DB, sort and return ONLY those!
     if (filtered.length > 0) {
       return [...filtered].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
     }
 
+    // ONLY for custom-rigid-box showcase product if DB groups are empty
+    if (product.slug === 'custom-rigid-box') {
+      return [
+        {
+          id: 'box_style',
+          name: 'Box Style',
+          code: 'box_style',
+          inputType: 'SELECT',
+          description: 'Select structural architecture',
+          isRequired: true,
+          isCustomerVisible: true,
+          sortOrder: 1,
+          isActive: true,
+          options: FALLBACK_GROUP_OPTIONS.box_style.map((o) => ({
+            id: o.id,
+            groupId: 'box_style',
+            label: o.title,
+            value: o.id,
+            priceModifierType: 'FIXED',
+            priceModifier: 0,
+            sortOrder: 1,
+            isDefault: o.id === 'lid_base',
+            isActive: true,
+          })),
+        },
+        {
+          id: 'board_thickness',
+          name: 'Board Thickness',
+          code: 'board_thickness',
+          inputType: 'SELECT',
+          description: 'Rigid greyboard core density',
+          isRequired: true,
+          isCustomerVisible: true,
+          sortOrder: 2,
+          isActive: true,
+          options: FALLBACK_GROUP_OPTIONS.board_thickness.map((o) => ({
+            id: o.id,
+            groupId: 'board_thickness',
+            label: o.title,
+            value: o.id,
+            priceModifierType: 'FIXED',
+            priceModifier: 0,
+            sortOrder: 1,
+            isDefault: o.id === '1000gsm',
+            isActive: true,
+          })),
+        },
+        {
+          id: 'outer_wrap',
+          name: 'Outer Wrap Material',
+          code: 'outer_wrap',
+          inputType: 'SELECT',
+          description: 'Exterior specialty paper wrap',
+          isRequired: true,
+          isCustomerVisible: true,
+          sortOrder: 3,
+          isActive: true,
+          options: FALLBACK_GROUP_OPTIONS.outer_wrap.map((o) => ({
+            id: o.id,
+            groupId: 'outer_wrap',
+            label: o.title,
+            value: o.id,
+            priceModifierType: 'FIXED',
+            priceModifier: 0,
+            sortOrder: 1,
+            isDefault: o.id === 'coated_art',
+            isActive: true,
+          })),
+        },
+        {
+          id: 'finishing',
+          name: 'Finishing Options',
+          code: 'finishing',
+          inputType: 'SELECT',
+          description: 'Foil stamping, lamination & embossing',
+          isRequired: false,
+          isCustomerVisible: true,
+          sortOrder: 4,
+          isActive: true,
+          options: FALLBACK_GROUP_OPTIONS.finishing.map((o) => ({
+            id: o.id,
+            groupId: 'finishing',
+            label: o.title,
+            value: o.id,
+            priceModifierType: 'FIXED',
+            priceModifier: 0,
+            sortOrder: 1,
+            isDefault: o.id === 'none',
+            isActive: true,
+          })),
+        },
+      ] as ProductOptionGroup[];
+    }
+
+    // STRICT: No unwanted options! Only return connected option groups.
     return [];
-  }, [product.optionGroups]);
+  }, [product.optionGroups, product.slug]);
 
   // Selections state (single values or multi-select arrays)
   const [selectedOptions, setSelectedOptions] = useState<Record<string, any>>(() => {
@@ -228,6 +416,11 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       } else if (group.options && group.options.length > 0) {
         const def = group.options.find((o) => o.isDefault) || group.options[0];
         initial[group.code] = def.value;
+      } else {
+        const fallbacks = FALLBACK_GROUP_OPTIONS[group.code];
+        if (fallbacks && fallbacks.length > 0) {
+          initial[group.code] = fallbacks[0].id;
+        }
       }
     }
     return initial;
@@ -251,7 +444,7 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       api
         .getPublicPersonalizationTemplate(product.personalizationTemplateId)
         .then((tmpl) => setPersonalizationTemplate(tmpl))
-        .catch(() => { })
+        .catch(() => {})
         .finally(() => setIsLoadingPersonalization(false));
     }
   }, [product.personalizationTemplate, product.personalizationTemplateId, personalizationTemplate]);
@@ -463,6 +656,79 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
   const [selectedQuantity, setSelectedQuantity] = useState<number>(() => {
     return quantityTiers[0]?.quantity || minQty;
   });
+
+  const isSingleQuantityMode =
+    isRangeBracketMode || product.pricingModel === 'SINGLE';
+  const isExceedingSingleMax = isSingleQuantityMode && selectedQuantity > maxQty;
+  const quantityValidationError = useMemo(() => {
+    if (selectedQuantity < minQty) {
+      return `Minimum order quantity is ${minQty}.`;
+    }
+    if (!isSingleQuantityMode) {
+      if (isIncrementalMode && quantityStep > 0 && (selectedQuantity - minQty) % quantityStep !== 0) {
+        return `Quantity must be in increments of ${quantityStep} starting from ${minQty}.`;
+      }
+      if (
+        !isIncrementalMode &&
+        quantityTiers.length > 0 &&
+        !quantityTiers.some((t) =>
+          t.isRange
+            ? selectedQuantity >= t.minQty && selectedQuantity <= t.maxQty
+            : selectedQuantity === t.quantity,
+        )
+      ) {
+        return 'Please select a valid quantity tier.';
+      }
+    }
+    return null;
+  }, [selectedQuantity, minQty, isSingleQuantityMode, isIncrementalMode, quantityStep, quantityTiers]);
+
+  const handleContactSalesWhatsapp = () => {
+    const whatsappClean = (settings.contactWhatsapp || '').replace(/[^0-9]/g, '');
+    if (!whatsappClean) return;
+
+    const specs: string[] = [];
+    if (hasDimensionalInputs) {
+      specs.push(`Dimensions: ${length} x ${width} x ${height} mm`);
+    }
+    for (const grp of effectiveOptionGroups) {
+      if (rulesEvaluation.groupStatus?.[grp.code]?.isHiddenByRule) continue;
+      const val = selectedOptions[grp.code];
+      if (val === undefined || val === null || val === '') continue;
+      if (Array.isArray(val)) {
+        const labels = val
+          .map((v) => grp.options.find((o) => o.value === v)?.label || v)
+          .join(', ');
+        if (labels) specs.push(`${grp.name}: ${labels}`);
+      } else {
+        const label = grp.options.find((o) => o.value === val)?.label || String(val);
+        specs.push(`${grp.name}: ${label}`);
+      }
+    }
+
+    const productUrl = typeof window !== 'undefined' ? window.location.href : '';
+    const message = [
+      'Hello Print Bazar Team,',
+      '',
+      'I would like to request a quotation for the following product.',
+      '',
+      `Product: ${product.name}`,
+      `Required Quantity: ${selectedQuantity}`,
+      `Selected Specifications: ${specs.length > 0 ? specs.join(' | ') : 'Standard'}`,
+      '',
+      'Please provide a quotation for this requirement.',
+      '',
+      `Product Link: ${productUrl}`,
+      '',
+      'Thank you.',
+    ].join('\n');
+
+    window.open(
+      `https://wa.me/${whatsappClean}?text=${encodeURIComponent(message)}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
+  };
 
   // -------------------------------------------------------------
   // RULES ENGINE INTEGRATION (ProductConfigurationRule)
@@ -716,16 +982,12 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
   const [isCheckingPincode, setIsCheckingPincode] = useState(false);
   const [pincodeMessage, setPincodeMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Left gallery compacting on scroll & Mobile sticky bottom bar visibility
-  const [isScrolled, setIsScrolled] = useState(false);
+  // Mobile sticky bottom bar visibility (gallery keeps a fixed 3:2 aspect)
   const [showMobileStickyBar, setShowMobileStickyBar] = useState(false);
   const priceSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
-      const scrollY = window.scrollY;
-      setIsScrolled(scrollY > 60);
-
       if (priceSectionRef.current) {
         const rect = priceSectionRef.current.getBoundingClientRect();
         const isReached = rect.top <= window.innerHeight - 50;
@@ -876,81 +1138,81 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
     );
   }, [product, selectedOptions]);
 
-  // Helper to detect if user selections, configuration rules, or product settings mandate design service
-  function detectIsDesignServiceSelected(
-    selectedOptions: Record<string, any>,
-    optionGroups: ProductOptionGroup[],
-    resolvedArtwork: { designFee?: number; designServiceRequirement?: string; artworkStatus?: string },
-    productDesignReq?: string
-  ): boolean {
-    // Check user selections
-    for (const [key, val] of Object.entries(selectedOptions || {})) {
-      if (val === undefined || val === null) continue;
-      const normKey = String(key).toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (normKey.includes('design') || normKey.includes('artworkservice') || normKey.includes('hireservice')) {
-        const strVal = String(val).toLowerCase().trim();
-        if (strVal === 'no' || strVal === 'false' || strVal === 'none' || strVal.includes('upload') || strVal.includes('own_file')) {
+// Helper to detect if user selections, configuration rules, or product settings mandate design service
+function detectIsDesignServiceSelected(
+  selectedOptions: Record<string, any>,
+  optionGroups: ProductOptionGroup[],
+  resolvedArtwork: { designFee?: number; designServiceRequirement?: string; artworkStatus?: string },
+  productDesignReq?: string
+): boolean {
+  // Check user selections
+  for (const [key, val] of Object.entries(selectedOptions || {})) {
+    if (val === undefined || val === null) continue;
+    const normKey = String(key).toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (normKey.includes('design') || normKey.includes('artworkservice') || normKey.includes('hireservice')) {
+      const strVal = String(val).toLowerCase().trim();
+      if (strVal === 'no' || strVal === 'false' || strVal === 'none' || strVal.includes('upload') || strVal.includes('own_file')) {
+        return false;
+      }
+      if (strVal === 'yes' || strVal === 'true' || strVal === 'required' || strVal.includes('hire') || strVal.includes('assist') || strVal.includes('need') || strVal.includes('yes_please')) {
+        return true;
+      }
+    }
+  }
+
+  // Check group names/codes
+  for (const grp of optionGroups || []) {
+    const normName = String(grp.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const normCode = String(grp.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (
+      normName.includes('design') ||
+      normCode.includes('design') ||
+      normName.includes('artwork') ||
+      normCode.includes('artwork') ||
+      normName.includes('designer')
+    ) {
+      const val = selectedOptions[grp.code] ?? selectedOptions[grp.id];
+      if (val !== undefined && val !== null) {
+        const opt = grp.options?.find((o) => o.value === val || (o as any).id === val);
+        const rawVal = opt?.label || opt?.value || val;
+        const strVal = String(rawVal).toLowerCase().trim();
+        if (
+          strVal === 'no' ||
+          strVal === 'false' ||
+          strVal === 'none' ||
+          strVal.includes('upload') ||
+          strVal.includes('own_file') ||
+          strVal.includes('self') ||
+          strVal.includes('provide_own') ||
+          strVal.includes('skip')
+        ) {
           return false;
         }
-        if (strVal === 'yes' || strVal === 'true' || strVal === 'required' || strVal.includes('hire') || strVal.includes('assist') || strVal.includes('need') || strVal.includes('yes_please')) {
+        if (
+          strVal === 'yes' ||
+          strVal === 'true' ||
+          strVal === 'required' ||
+          strVal.includes('hire') ||
+          strVal.includes('assist') ||
+          strVal.includes('need') ||
+          strVal.includes('yes_please')
+        ) {
           return true;
         }
       }
     }
-
-    // Check group names/codes
-    for (const grp of optionGroups || []) {
-      const normName = String(grp.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const normCode = String(grp.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (
-        normName.includes('design') ||
-        normCode.includes('design') ||
-        normName.includes('artwork') ||
-        normCode.includes('artwork') ||
-        normName.includes('designer')
-      ) {
-        const val = selectedOptions[grp.code] ?? selectedOptions[grp.id];
-        if (val !== undefined && val !== null) {
-          const opt = grp.options?.find((o) => o.value === val || (o as any).id === val);
-          const rawVal = opt?.label || opt?.value || val;
-          const strVal = String(rawVal).toLowerCase().trim();
-          if (
-            strVal === 'no' ||
-            strVal === 'false' ||
-            strVal === 'none' ||
-            strVal.includes('upload') ||
-            strVal.includes('own_file') ||
-            strVal.includes('self') ||
-            strVal.includes('provide_own') ||
-            strVal.includes('skip')
-          ) {
-            return false;
-          }
-          if (
-            strVal === 'yes' ||
-            strVal === 'true' ||
-            strVal === 'required' ||
-            strVal.includes('hire') ||
-            strVal.includes('assist') ||
-            strVal.includes('need') ||
-            strVal.includes('yes_please')
-          ) {
-            return true;
-          }
-        }
-      }
-    }
-
-    // Check rule outcome or product requirement
-    if (resolvedArtwork.designServiceRequirement === 'REQUIRED' || productDesignReq === 'REQUIRED') {
-      return true;
-    }
-    if (resolvedArtwork.designFee !== undefined && Number(resolvedArtwork.designFee) > 0 && resolvedArtwork.artworkStatus === 'DISABLED') {
-      return true;
-    }
-
-    return false;
   }
+
+  // Check rule outcome or product requirement
+  if (resolvedArtwork.designServiceRequirement === 'REQUIRED' || productDesignReq === 'REQUIRED') {
+    return true;
+  }
+  if (resolvedArtwork.designFee !== undefined && Number(resolvedArtwork.designFee) > 0 && resolvedArtwork.artworkStatus === 'DISABLED') {
+    return true;
+  }
+
+  return false;
+}
 
   // Real-time authoritative computation of active design fee and production totals
   const isDesignServiceSelected = useMemo(() => {
@@ -968,8 +1230,8 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       resolvedArtwork.designFee !== undefined && Number(resolvedArtwork.designFee) > 0
         ? Number(resolvedArtwork.designFee)
         : Number((product as any).designServiceFee ?? (product as any).designServicePrice) > 0
-          ? Number((product as any).designServiceFee ?? (product as any).designServicePrice)
-          : 150
+        ? Number((product as any).designServiceFee ?? (product as any).designServicePrice)
+        : 150
     );
   }, [isDesignServiceSelected, resolvedArtwork.designFee, product]);
 
@@ -982,8 +1244,8 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
     shippingQuote?.finalShippingAmount !== undefined && shippingQuote?.finalShippingAmount !== null
       ? Number(shippingQuote.finalShippingAmount)
       : shippingQuote?.isFreeShippingApplied
-        ? 0
-        : productCourier;
+      ? 0
+      : productCourier;
 
   const totalDesignCharge = Math.round((activeDesignFee + rawArtworkPrice) * 100) / 100;
   // Effective production subtotal including design service fee and artwork fee
@@ -1089,6 +1351,10 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
             optionCode: k,
             valueCode: Array.isArray(v) ? v.join(',') : String(v),
           }));
+
+        if (isExceedingSingleMax || selectedQuantity < minQty) {
+          return;
+        }
 
         const quote = await api.calculateQuote({
           productId: product.id,
@@ -1245,17 +1511,17 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       serverSubtotal > 0
         ? serverSubtotal
         : matched
-          ? (matched.isRange || selectedQuantity !== matched.quantity
+        ? (matched.isRange || selectedQuantity !== matched.quantity
             ? Math.round(matched.unitPrice * selectedQuantity)
             : matched.totalPrice)
-          : baseRate;
+        : baseRate;
 
     const finalUnitPrice =
       serverUnitPrice > 0
         ? serverUnitPrice
         : selectedQuantity > 0
-          ? Math.round((finalSubtotal / selectedQuantity) * 10000) / 10000
-          : matched?.unitPrice || 0;
+        ? Math.round((finalSubtotal / selectedQuantity) * 10000) / 10000
+        : matched?.unitPrice || 0;
 
     const finalTax =
       serverTax > 0 ? serverTax : Math.round(finalSubtotal * 0.18 * 100) / 100;
@@ -1358,7 +1624,8 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
           });
         } else {
           const optMatch = group.options?.find((o) => o.value === selectedVal);
-          const displayLabel = optMatch?.label || selectedVal;
+          const fallbackMatch = FALLBACK_GROUP_OPTIONS[group.code]?.find((o) => o.id === selectedVal);
+          const displayLabel = optMatch?.label || fallbackMatch?.title || selectedVal;
 
           if (displayLabel) {
             selectedOptionsSummary.push({
@@ -1406,8 +1673,8 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
 
     const rawDesignFee = isDesignApplicable
       ? (resolvedArtwork.designFee !== undefined && Number(resolvedArtwork.designFee) > 0
-        ? Number(resolvedArtwork.designFee)
-        : Number((product as any).designServiceFee ?? (product as any).designServicePrice) > 0
+          ? Number(resolvedArtwork.designFee)
+          : Number((product as any).designServiceFee ?? (product as any).designServicePrice) > 0
           ? Number((product as any).designServiceFee ?? (product as any).designServicePrice)
           : 150)
       : 0;
@@ -1421,8 +1688,8 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       shippingQuote?.finalShippingAmount !== undefined && shippingQuote?.finalShippingAmount !== null
         ? Number(shippingQuote.finalShippingAmount)
         : shippingQuote?.isFreeShippingApplied
-          ? 0
-          : productCourier;
+        ? 0
+        : productCourier;
     const taxableAmount = Math.round((computedSubtotal + finalShippingFee) * 100) / 100;
     const computedTax = Math.round(taxableAmount * 0.18 * 100) / 100;
     const computedGrandTotal = Math.round((taxableAmount + computedTax) * 100) / 100;
@@ -1486,8 +1753,8 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
           hasDesignService
             ? 'REQUIRED'
             : (resolvedArtwork.designServiceRequirement && resolvedArtwork.designServiceRequirement !== 'DISABLED'
-              ? resolvedArtwork.designServiceRequirement
-              : product.designServiceRequirement === 'REQUIRED'
+                ? resolvedArtwork.designServiceRequirement
+                : product.designServiceRequirement === 'REQUIRED'
                 ? 'REQUIRED'
                 : 'DISABLED'),
         designServiceFee: isDesignApplicable ? rawDesignFee : 0,
@@ -1498,6 +1765,7 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       artworkUrl: preservedEdit?.artworkUrl,
       artworkStorageKey: preservedEdit?.artworkStorageKey,
       designNotes: preservedEdit?.designNotes,
+      designBrief: (preservedEdit as any)?.designBrief,
       personalization: personalizationPayload,
       paymentMode: 'FULL',
     };
@@ -1597,8 +1865,8 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
           targetIdx >= 0
             ? targetIdx
             : editingCartItemRef.current?.index !== undefined
-              ? editingCartItemRef.current.index
-              : -1;
+            ? editingCartItemRef.current.index
+            : -1;
         if (fallbackIdx >= 0 && fallbackIdx < cart.length) {
           cart[fallbackIdx] = item;
         } else {
@@ -1626,31 +1894,25 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
   return (
     <div className="min-h-screen bg-white pb-24 lg:pb-16">
       {/* Separate Backend Product Banner (No Text) */}
-      {hasEnabledBanner &&
-        productBanner &&
-        (resolveImageUrl(productBanner.desktopImageUrl) ||
-          resolveImageUrl(productBanner.mobileImageUrl)) && (
-        <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+      {hasEnabledBanner && productBanner && (
+        <div className="store-container pt-4 sm:pt-6">
           <div className="overflow-hidden rounded-[14px] sm:rounded-2xl border border-neutral-200/80 bg-white shadow-xs">
-            {resolveImageUrl(productBanner.mobileImageUrl) && (
+            {productBanner.mobileImageUrl && (
               <img
                 src={resolveImageUrl(productBanner.mobileImageUrl)}
                 alt={product.name}
                 className="w-full h-auto max-h-[260px] object-cover block sm:hidden"
               />
             )}
-            {(resolveImageUrl(productBanner.desktopImageUrl) ||
-              resolveImageUrl(productBanner.mobileImageUrl)) && (
-              <img
-                src={
-                  resolveImageUrl(productBanner.desktopImageUrl) ||
-                  resolveImageUrl(productBanner.mobileImageUrl)
-                }
-                alt={product.name}
-                className={`w-full h-auto max-h-[240px] sm:max-h-[320px] lg:max-h-[380px] object-cover ${resolveImageUrl(productBanner.mobileImageUrl) ? 'hidden sm:block' : 'block'
-                  }`}
-              />
-            )}
+            <img
+              src={resolveImageUrl(
+                productBanner.desktopImageUrl || productBanner.mobileImageUrl
+              )}
+              alt={product.name}
+              className={`w-full h-auto max-h-[240px] sm:max-h-[320px] lg:max-h-[380px] object-cover ${
+                productBanner.mobileImageUrl ? 'hidden sm:block' : 'block'
+              }`}
+            />
           </div>
         </div>
       )}
@@ -1658,23 +1920,37 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       {/* ======================================================== */}
       {/* MAIN TWO-COLUMN LAYOUT                                   */}
       {/* ======================================================== */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+      <div className="store-container py-4 sm:py-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* ====================================================== */}
           {/* LEFT COLUMN: STICKY GALLERY (~5 Cols)                  */}
           {/* ====================================================== */}
-          <div className="lg:col-span-5 lg:sticky lg:top-20 self-start space-y-2.5 sm:space-y-3">
-            {/* Main Product Showcase Box */}
+          <div className="lg:col-span-5 lg:sticky lg:top-20 self-start space-y-4">
+            {/* Main Product Showcase Box — fixed 3:2 aspect ratio, ~6px radius */}
             <div
-              className={`relative rounded-2xl overflow-hidden bg-[#EAE8E4] border border-slate-200/90 shadow-sm flex items-center justify-center group transition-all duration-300 ease-in-out ${isScrolled
-                ? 'h-[240px] sm:h-[280px] lg:h-[290px]'
-                : 'h-[280px] sm:h-[340px] lg:h-[340px]'
-                }`}
+              className="relative rounded-lg overflow-hidden bg-white border border-slate-200 shadow-sm aspect-square sm:aspect-[4/3.6] lg:aspect-[3/2.7] flex items-center justify-center group touch-pan-y"
+              onTouchStart={(e) => {
+                mainImageTouchXRef.current = e.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                const startX = mainImageTouchXRef.current;
+                const endX = e.changedTouches[0]?.clientX;
+                mainImageTouchXRef.current = null;
+                if (startX == null || endX == null || galleryImages.length < 2) return;
+                const deltaX = endX - startX;
+                if (Math.abs(deltaX) < 40) return;
+                if (deltaX < 0) {
+                  setActiveImageIdx((prev) => (prev < galleryImages.length - 1 ? prev + 1 : 0));
+                } else {
+                  setActiveImageIdx((prev) => (prev > 0 ? prev - 1 : galleryImages.length - 1));
+                }
+              }}
             >
               <img
                 src={galleryImages[activeImageIdx]?.url || galleryImages[0]?.url}
                 alt={galleryImages[activeImageIdx]?.alt || product.name}
-                className="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-102"
+                className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
+                draggable={false}
               />
 
               {galleryImages.length > 1 && (
@@ -1684,7 +1960,7 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
                     onClick={() =>
                       setActiveImageIdx((prev) => (prev > 0 ? prev - 1 : galleryImages.length - 1))
                     }
-                    className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-transparent hover:bg-black/10 text-slate-700 hover:text-black flex items-center justify-center transition-all cursor-pointer"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 text-black shadow-md hover:bg-white flex items-center justify-center transition-all cursor-pointer z-10"
                     aria-label="Previous image"
                   >
                     <RiArrowLeftSLine className="w-6 h-6" />
@@ -1695,7 +1971,7 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
                     onClick={() =>
                       setActiveImageIdx((prev) => (prev < galleryImages.length - 1 ? prev + 1 : 0))
                     }
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-transparent hover:bg-black/10 text-slate-700 hover:text-black flex items-center justify-center transition-all cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 text-black shadow-md hover:bg-white flex items-center justify-center transition-all cursor-pointer z-10"
                     aria-label="Next image"
                   >
                     <RiArrowRightSLine className="w-6 h-6" />
@@ -1707,96 +1983,40 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
                 <button
                   type="button"
                   onClick={() => setIsPreviewModalOpen(true)}
-                  className="absolute bottom-3 right-3 z-10 bg-white/95 hover:bg-white text-slate-900 text-[11px] sm:text-xs font-bold px-3 py-1 rounded-lg shadow-sm border border-slate-200 flex items-center gap-1.5 transition-all cursor-pointer"
+                  className="absolute bottom-3 right-3 z-10 bg-white/95 hover:bg-white text-slate-900 text-[11px] sm:text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm border border-slate-200 flex items-center gap-1.5 transition-all cursor-pointer"
                 >
-                  <RiBox3Line className="w-3.5 h-3.5 text-amber-500" />
+                  <RiBox3Line className="w-3.5 h-3.5 text-[#F4C41C]" />
                   <span>View 3D</span>
                 </button>
               )}
             </div>
 
-            {/* Thumbnails Row */}
+            {/* Thumbnails Row — edge-to-edge images, no internal padding */}
             {galleryImages.length > 1 && (
-              <div className="grid grid-cols-5 gap-2">
-                {galleryImages.slice(0, 5).map((img, idx) => (
+              <div
+                ref={thumbStripRef}
+                className="flex gap-2.5 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory touch-pan-x pb-1"
+              >
+                {galleryImages.map((img, idx) => (
                   <button
                     key={idx}
                     type="button"
+                    data-thumb-idx={idx}
                     onClick={() => setActiveImageIdx(idx)}
-                    className={`rounded-lg overflow-hidden h-12 sm:h-14 border-2 transition-all cursor-pointer bg-slate-100 ${activeImageIdx === idx
-                      ? 'border-[#F4C41C] shadow-sm scale-98'
-                      : 'border-slate-200/80 hover:border-slate-400 opacity-80 hover:opacity-100'
-                      }`}
+                    aria-label={`View image ${idx + 1}`}
+                    aria-current={activeImageIdx === idx}
+                    className={`shrink-0 w-20 h-20 sm:w-24 sm:h-24 snap-start rounded-md overflow-hidden border-2 transition-all cursor-pointer bg-slate-50 p-0 ${
+                      activeImageIdx === idx
+                        ? 'border-[#F4C41C] shadow-sm'
+                        : 'border-slate-200 hover:border-slate-300'
+                    }`}
                   >
-                    <img src={img.url} alt={img.alt} className="w-full h-full object-contain p-1" />
+                    <img src={img.url} alt={img.alt} className="w-full h-full object-cover p-0 m-0 block" draggable={false} />
                   </button>
                 ))}
               </div>
             )}
 
-            {/* ====================================================== */}
-            {/* PRIMARY & SECONDARY CTA BUTTONS (Desktop Sticky Only)  */}
-            {/* ====================================================== */}
-            <div className="hidden lg:block space-y-2.5 pt-1">
-              {!isVariantAllocationValid && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-900 flex items-start gap-2 shadow-2xs">
-                  <RiErrorWarningLine className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5">
-                    <p className="font-bold text-red-800">Variant Quantity Allocation Incomplete</p>
-                    <p className="text-[11px] text-red-700 leading-tight">
-                      {totalVariantAllocated < selectedQuantity
-                        ? `Please allocate ${remainingVariantQty} more units across variants to reach your order quantity of ${selectedQuantity} (Current: ${totalVariantAllocated}).`
-                        : `Total allocated (${totalVariantAllocated}) exceeds order quantity of ${selectedQuantity} by ${totalVariantAllocated - selectedQuantity}. Please reduce variant quantities.`}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {rulesEvaluation.invalidCombinations && rulesEvaluation.invalidCombinations.length > 0 && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-900 flex items-start gap-2 shadow-2xs">
-                  <RiErrorWarningLine className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5">
-                    <p className="font-bold text-red-800">Configuration Rule Conflict</p>
-                    <p className="text-[11px] text-red-700 leading-tight">
-                      {rulesEvaluation.invalidCombinations[0].message}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleAddToCart}
-                  disabled={isCalculatingPrice || !isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0}
-                  className={`h-11 sm:h-12 font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs flex items-center justify-center gap-1.5 sm:gap-2 transition-transform active:scale-[0.99] ${(!isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0)
-                    ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                    : 'bg-[#F4C41C] hover:bg-[#E0B212] text-black cursor-pointer'
-                    }`}
-                >
-                  <RiShoppingCart2Line className="w-4 h-4 sm:w-4.5 sm:h-4.5 shrink-0" />
-                  <span className="truncate">
-                    {rulesEvaluation.invalidCombinations.length > 0
-                      ? 'Rule Conflict'
-                      : !isVariantAllocationValid
-                        ? `Allocate (${totalVariantAllocated}/${selectedQuantity})`
-                        : isEditCartMode
-                          ? 'Update Cart'
-                          : 'Add to Cart'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setIsDesignerModalOpen(true)}
-                  className="h-11 sm:h-12 px-3 sm:px-4 bg-white hover:bg-slate-50 text-slate-900 text-xs sm:text-sm font-bold rounded-xl border border-slate-300 flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shadow-2xs"
-                  title="Contact Designer Support"
-                >
-                  <RiCustomerService2Line className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-slate-700 shrink-0" />
-                  <span>Contact</span>
-                </button>
-              </div>
-            </div>
           </div>
 
           {/* ====================================================== */}
@@ -1805,18 +2025,6 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
           <div className="lg:col-span-7 space-y-6">
             {/* Header Title & Badges */}
             <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <span
-                  className="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase block font-sans"
-                  style={{ color: '#F4C41C' }}
-                >
-                  {product.category?.name?.toUpperCase() || 'COMMERCIAL PRINT'}
-                </span>
-                <span className="text-xs font-sans font-medium text-slate-400">
-                  • SKU: {product.sku || 'PRD-PRINT-001'}
-                </span>
-              </div>
-
               <div className="flex items-start justify-between gap-3">
                 <h1 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-neutral-900 tracking-tight font-sans">
                   {product.name}
@@ -1825,10 +2033,11 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
                   type="button"
                   onClick={() => toggleWishlist(product.id, product.slug)}
                   aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-                  className={`p-2 sm:px-3 sm:py-1.5 rounded-xl border transition-all cursor-pointer shrink-0 shadow-2xs active:scale-95 flex items-center gap-1.5 ${wishlisted
-                    ? 'bg-rose-50 border-rose-200 text-rose-600'
-                    : 'bg-white border-slate-200 text-slate-500 hover:text-black hover:border-slate-300'
-                    }`}
+                  className={`p-2 sm:px-3 sm:py-1.5 rounded-xl border transition-all cursor-pointer shrink-0 shadow-2xs active:scale-95 flex items-center gap-1.5 ${
+                    wishlisted
+                      ? 'bg-rose-50 border-rose-200 text-rose-600'
+                      : 'bg-white border-slate-200 text-slate-500 hover:text-black hover:border-slate-300'
+                  }`}
                   title={wishlisted ? 'Saved in wishlist' : 'Save to wishlist'}
                 >
                   <RiHeartFill className={`w-4 h-4 sm:w-4.5 sm:h-4.5 ${wishlisted ? 'text-rose-500' : 'text-slate-400'}`} />
@@ -1838,13 +2047,7 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
                 </button>
               </div>
 
-              {/* Stock Status Badge */}
-              <div className="flex items-center gap-3 pt-0.5 text-xs font-sans">
-                <div className="flex items-center gap-1.5 text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>In Stock • Ready to Configure</span>
-                </div>
-              </div>
+              {/* Stock Status Badge removed per requirement */}
 
               {/* Starting Price from Stage 5 Pricing */}
               <div className="flex items-baseline gap-2 pt-1 pb-0.5">
@@ -1858,18 +2061,13 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
                   (₹{((Number(product.basePrice) || (quantityTiers[0]?.totalPrice ?? 0)) / minQty).toFixed(2)}/unit for {minQty} pcs)
                 </span>
               </div>
-
-              <p className="text-xs sm:text-sm text-neutral-600 font-sans leading-relaxed pt-1">
-                {product.description ||
-                  'Premium custom printing with vibrant colors and sharp detail.'}
-              </p>
             </div>
 
             {/* Checklist: Dynamic Key Points in 2 columns */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700 py-1">
               {displayedKeyPoints.map((point, idx) => (
                 <div key={idx} className="flex items-start gap-2">
-                  <RiCheckLine className="w-4 h-4 text-amber-500 stroke-[2] flex-shrink-0 mt-0.5" />
+                  <RiCheckLine className="w-4 h-4 text-[#F4C41C] stroke-[2] flex-shrink-0 mt-0.5" />
                   <span className="leading-snug">{point}</span>
                 </div>
               ))}
@@ -1908,55 +2106,49 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
             {hasDimensionalInputs && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                  <label className="text-[13px] font-bold text-slate-900 flex items-center gap-1.5">
                     <span>1. Dimensions (mm)</span>
-                    <RiInformationLine className="w-3.5 h-3.5 text-slate-400" />
                   </label>
 
-                  <div className="text-right">
-                    <span className="text-xs font-mono font-bold text-slate-900">
-                      Volume: {volume.toLocaleString()} mm³
-                    </span>
-                    <span className="text-[10px] text-slate-400 font-mono block">
-                      ({length} × {width} × {height})
-                    </span>
-                  </div>
+                  <span className="text-[13px] font-mono font-semibold text-slate-700">
+                    {length} × {width} × {height} mm
+                  </span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-3">
                   <div className="space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-slate-500">Length (L)</span>
+                    <span className="text-[11px] uppercase font-bold text-slate-500">Length (L)</span>
                     <input
                       type="number"
                       min="50"
                       max="600"
                       value={length}
                       onChange={(e) => handleCustomDimensionChange('L', parseInt(e.target.value) || 0)}
-                      className="w-full h-9 px-3 text-xs font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-black focus:ring-1 focus:ring-black"
+                      className="w-full h-9 px-3 text-[13px] font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-black focus:ring-1 focus:ring-black"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-slate-500">Width (W)</span>
+                    <span className="text-[11px] uppercase font-bold text-slate-500">Width (W)</span>
                     <input
                       type="number"
                       min="50"
                       max="600"
                       value={width}
                       onChange={(e) => handleCustomDimensionChange('W', parseInt(e.target.value) || 0)}
-                      className="w-full h-9 px-3 text-xs font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-black focus:ring-1 focus:ring-black"
+                      className="w-full h-9 px-3 text-[13px] font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-black focus:ring-1 focus:ring-black"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-slate-500">Height (H)</span>
+                    <span className="text-[11px] uppercase font-bold text-slate-500">Height (H)</span>
                     <input
                       type="number"
                       min="20"
                       max="300"
                       value={height}
                       onChange={(e) => handleCustomDimensionChange('H', parseInt(e.target.value) || 0)}
-                      className="w-full h-9 px-3 text-xs font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-black focus:ring-1 focus:ring-black"
+                      className="w-full h-9 px-3 text-[13px] font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-black focus:ring-1 focus:ring-black"
                     />
                   </div>
                 </div>
@@ -1969,10 +2161,11 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
                         key={preset.id}
                         type="button"
                         onClick={() => handleSelectPreset(preset)}
-                        className={`px-3 py-1 text-xs rounded-lg transition-colors cursor-pointer font-medium ${isSelected
-                          ? 'bg-[#F4C41C] text-black font-bold border border-amber-300 shadow-2xs'
-                          : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200'
-                          }`}
+                        className={`px-3 py-1 text-[13px] rounded-lg transition-colors cursor-pointer font-medium ${
+                          isSelected
+                            ? 'bg-[#F4C41C] text-black font-bold border border-amber-300 shadow-2xs'
+                            : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200'
+                        }`}
                       >
                         {preset.name}
                       </button>
@@ -2006,16 +2199,20 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
             {/* ====================================================== */}
             {(() => {
               let hasRenderedCombinedMatrix = false;
+              let renderedStepCounter = hasDimensionalInputs ? 1 : 0;
+              const visibleOptionGroups = effectiveOptionGroups.filter(
+                (group) =>
+                  group.isCustomerVisible !== false &&
+                  rulesEvaluation.groupStatus?.[group.code]?.isVisible !== false
+              );
 
-              return effectiveOptionGroups
-                .filter((group) => group.isCustomerVisible !== false && rulesEvaluation.groupStatus?.[group.code]?.isVisible !== false)
-                .map((group, groupIdx) => {
-                  const isMulti = group.inputType === 'MULTI_SELECT' || group.selectionBehavior === 'MULTIPLE';
-                  const isInputText = ['TEXT', 'TEXTAREA', 'NUMBER', 'DATE'].includes((group.inputType || '').toUpperCase());
+              return visibleOptionGroups.map((group) => {
+                const isMulti = group.inputType === 'MULTI_SELECT' || group.selectionBehavior === 'MULTIPLE';
+                const isInputText = ['TEXT', 'TEXTAREA', 'NUMBER', 'DATE'].includes((group.inputType || '').toUpperCase());
 
-                  const options =
-                    group.options && group.options.length > 0
-                      ? group.options.map((o) => {
+                const options =
+                  group.options && group.options.length > 0
+                    ? group.options.map((o) => {
                         let modifierText = '';
                         const addonCharge = getOptionAdditionalTierCharge(
                           product.additionalPricings,
@@ -2045,524 +2242,457 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
                         return {
                           id: o.value,
                           title: cleanOptionLabel(o.label),
-                          subtitle: undefined as string | undefined,
+                          subtitle: undefined,
+                          imageUrl: o.imageUrl || null,
                           isExcluded: addonCharge?.isExcluded || isRuleDisabled,
                           disabledReason: ruleReason,
                         };
                       })
-                      : [];
+                    : FALLBACK_GROUP_OPTIONS[group.code] || [];
 
-                  const currentVal = selectedOptions[group.code];
-                  const groupStepNum = (hasDimensionalInputs ? 1 : 0) + groupIdx + 1;
+                const currentVal = selectedOptions[group.code];
 
-                  // ======================================================
-                  // CASE 1: COMBINED VARIANT MATRIX (e.g. Colors x Size)
-                  // ======================================================
-                  const isDimOfCombined = Boolean(
-                    combinedDimensions &&
-                    (group.code.toLowerCase() === combinedDimensions.dim1.code.toLowerCase() ||
-                      group.code.toLowerCase() === combinedDimensions.dim2.code.toLowerCase())
-                  );
+                // ======================================================
+                // CASE 1: COMBINED VARIANT MATRIX (e.g. Colors x Size)
+                // ======================================================
+                const isDimOfCombined = Boolean(
+                  combinedDimensions &&
+                  (group.code.toLowerCase() === combinedDimensions.dim1.code.toLowerCase() ||
+                   group.code.toLowerCase() === combinedDimensions.dim2.code.toLowerCase())
+                );
 
-                  if (group.selectionBehavior === 'VARIANT_WISE') {
-                    if (isCombinedVariantMatrix && isDimOfCombined) {
-                      if (hasRenderedCombinedMatrix) {
-                        // Already rendered the combined matrix table for this group set
-                        return null;
-                      }
-                      if (combinedDimensions) {
-                        hasRenderedCombinedMatrix = true;
-                        const { dim1, dim2 } = combinedDimensions;
+                if (group.selectionBehavior === 'VARIANT_WISE') {
+                  if (isCombinedVariantMatrix && isDimOfCombined) {
+                    if (hasRenderedCombinedMatrix) {
+                      // Already rendered the combined matrix table for this group set
+                      return null;
+                    }
+                    if (combinedDimensions) {
+                      hasRenderedCombinedMatrix = true;
+                      const groupStepNum = ++renderedStepCounter;
+                      const { dim1, dim2 } = combinedDimensions;
 
-                        return (
-                          <div key="combined-variant-matrix" className="space-y-3 p-4 bg-white border border-slate-200/90 rounded-2xl shadow-xs">
-                            {/* Header with Title and Live Counter */}
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <h4 className="font-bold text-slate-900 text-sm">
-                                    {groupStepNum}. {dim1.name} × {dim2.name} Breakdown
-                                  </h4>
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
-                                    Combined Matrix
-                                  </span>
-                                </div>
-                                <p className="text-[11px] text-slate-500 mt-0.5">
-                                  Specify quantities for each size and color combination. Total must equal {selectedQuantity.toLocaleString()} units.
-                                </p>
-                              </div>
+                      return (
+                        <div key="combined-variant-matrix" className="space-y-2.5">
+                          {/* Header with Title and Live Counter */}
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <label className="text-[13px] font-bold text-slate-900 flex items-center gap-1.5">
+                              <span>
+                                {groupStepNum}. {dim1.name} × {dim2.name}
+                              </span>
+                            </label>
 
-                              {/* Live Allocation Status Pill */}
-                              <div className="flex items-center gap-2">
-                                <span
-                                  className={`text-xs font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 transition-colors ${totalVariantAllocated === selectedQuantity
+                            {/* Live Allocation Status Pill */}
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`text-[13px] font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 transition-colors ${
+                                  totalVariantAllocated === selectedQuantity
                                     ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                                     : totalVariantAllocated < selectedQuantity
-                                      ? 'bg-amber-50 text-amber-800 border-amber-300'
-                                      : 'bg-rose-50 text-rose-800 border-rose-300'
-                                    }`}
-                                >
-                                  <span
-                                    className={`w-2 h-2 rounded-full ${totalVariantAllocated === selectedQuantity
+                                    ? 'bg-amber-50 text-amber-800 border-amber-300'
+                                    : 'bg-rose-50 text-rose-800 border-rose-300'
+                                }`}
+                              >
+                                <span
+                                  className={`w-2 h-2 rounded-full ${
+                                    totalVariantAllocated === selectedQuantity
                                       ? 'bg-emerald-500 animate-pulse'
                                       : totalVariantAllocated < selectedQuantity
-                                        ? 'bg-amber-500'
-                                        : 'bg-rose-500'
-                                      }`}
-                                  />
-                                  {totalVariantAllocated === selectedQuantity
-                                    ? `${totalVariantAllocated} / ${selectedQuantity} Allocated (Complete)`
-                                    : totalVariantAllocated < selectedQuantity
-                                      ? `${totalVariantAllocated} / ${selectedQuantity} Allocated (${remainingVariantQty} Remaining)`
-                                      : `${totalVariantAllocated} / ${selectedQuantity} (Over by ${totalVariantAllocated - selectedQuantity})`}
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Desktop / Tablet Matrix Table */}
-                            <div className="hidden sm:block overflow-x-auto">
-                              <table className="w-full text-left text-xs border-collapse">
-                                <thead>
-                                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                                    <th className="py-2.5 px-3">{dim1.name} \ {dim2.name}</th>
-                                    {dim2.options.map((colOpt) => (
-                                      <th key={colOpt.value} className="py-2.5 px-3 text-center">
-                                        <div>{colOpt.label}</div>
-                                      </th>
-                                    ))}
-                                    <th className="py-2.5 px-3 text-right">Row Total</th>
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100">
-                                  {dim1.options.map((rowOpt) => {
-                                    let rowTotal = 0;
-                                    return (
-                                      <tr key={rowOpt.value} className="hover:bg-slate-50/60 transition-colors">
-                                        <td className="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">
-                                          <span className="flex items-center gap-1.5">
-                                            <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
-                                            <span>{rowOpt.label}</span>
-                                          </span>
-                                        </td>
-                                        {dim2.options.map((colOpt) => {
-                                          const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
-                                          const isCellDisabled =
-                                            rowOpt.isActive === false ||
-                                            colOpt.isActive === false ||
-                                            Boolean(rulesEvaluation.optionStatus?.[`${dim1.code}:${rowOpt.value}`]?.isDisabled) ||
-                                            Boolean(rulesEvaluation.optionStatus?.[`${dim2.code}:${colOpt.value}`]?.isDisabled);
-                                          const cellQty = isCellDisabled ? 0 : Number(variantQuantities[cellKey]) || 0;
-                                          rowTotal += cellQty;
-
-                                          return (
-                                            <td key={colOpt.value} className="py-2 px-2 text-center">
-                                              <div
-                                                title={isCellDisabled ? 'Unavailable or disabled combination' : undefined}
-                                                className={`inline-flex items-center border rounded-lg transition-all ${isCellDisabled
-                                                  ? 'border-slate-200 bg-slate-100 opacity-40 cursor-not-allowed'
-                                                  : cellQty > 0
-                                                    ? 'border-slate-900 bg-amber-50/30 shadow-2xs'
-                                                    : 'border-slate-200 bg-white'
-                                                  }`}
-                                              >
-                                                <button
-                                                  type="button"
-                                                  onClick={() => {
-                                                    if (isCellDisabled) return;
-                                                    const next = Math.max(0, cellQty - 1);
-                                                    setVariantQuantities((prev) => ({ ...prev, [cellKey]: next }));
-                                                  }}
-                                                  disabled={isCellDisabled || cellQty <= 0}
-                                                  className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent rounded-l-lg cursor-pointer disabled:cursor-not-allowed"
-                                                >
-                                                  -
-                                                </button>
-                                                <input
-                                                  type="number"
-                                                  min={0}
-                                                  value={cellQty}
-                                                  disabled={isCellDisabled}
-                                                  onChange={(e) => {
-                                                    if (isCellDisabled) return;
-                                                    const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                                                    setVariantQuantities((prev) => ({ ...prev, [cellKey]: val }));
-                                                  }}
-                                                  className="w-10 text-center text-xs font-bold bg-transparent border-none focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none text-slate-900 disabled:text-slate-400"
-                                                />
-                                                <button
-                                                  type="button"
-                                                  onClick={() => {
-                                                    if (isCellDisabled) return;
-                                                    setVariantQuantities((prev) => ({ ...prev, [cellKey]: cellQty + 1 }));
-                                                  }}
-                                                  disabled={isCellDisabled}
-                                                  className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent rounded-r-lg cursor-pointer disabled:cursor-not-allowed"
-                                                >
-                                                  +
-                                                </button>
-                                              </div>
-                                            </td>
-                                          );
-                                        })}
-                                        <td className="py-3 px-3 text-right font-mono font-bold text-slate-700">
-                                          {rowTotal}
-                                        </td>
-                                      </tr>
-                                    );
-                                  })}
-                                </tbody>
-                                <tfoot>
-                                  <tr className="bg-slate-50 border-t border-slate-200 font-bold text-slate-800">
-                                    <td className="py-2.5 px-3">Column Totals</td>
-                                    {dim2.options.map((colOpt) => {
-                                      const colTotal = dim1.options.reduce((sum, rowOpt) => {
-                                        const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
-                                        return sum + (Number(variantQuantities[cellKey]) || 0);
-                                      }, 0);
-                                      return (
-                                        <td key={colOpt.value} className="py-2.5 px-3 text-center font-mono">
-                                          {colTotal}
-                                        </td>
-                                      );
-                                    })}
-                                    <td className="py-2.5 px-3 text-right font-mono text-amber-900 bg-amber-100/50">
-                                      {totalVariantAllocated}
-                                    </td>
-                                  </tr>
-                                </tfoot>
-                              </table>
-                            </div>
-
-                            {/* Mobile View (Cards per Dim1) */}
-                            <div className="sm:hidden space-y-3">
-                              {dim1.options.map((rowOpt) => (
-                                <div key={rowOpt.value} className="border border-slate-200 rounded-xl p-3 bg-slate-50/50">
-                                  <div className="font-bold text-xs text-slate-900 mb-2 flex items-center justify-between">
-                                    <span>{rowOpt.label}</span>
-                                    <span className="text-[11px] font-mono font-semibold text-slate-500">
-                                      {dim2.options.reduce((sum, colOpt) => {
-                                        const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
-                                        return sum + (Number(variantQuantities[cellKey]) || 0);
-                                      }, 0)} units
-                                    </span>
-                                  </div>
-                                  <div className="grid grid-cols-2 gap-2">
-                                    {dim2.options.map((colOpt) => {
-                                      const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
-                                      const isCellDisabled =
-                                        rowOpt.isActive === false ||
-                                        colOpt.isActive === false ||
-                                        Boolean(rulesEvaluation.optionStatus?.[`${dim1.code}:${rowOpt.value}`]?.isDisabled) ||
-                                        Boolean(rulesEvaluation.optionStatus?.[`${dim2.code}:${colOpt.value}`]?.isDisabled);
-                                      const cellQty = isCellDisabled ? 0 : Number(variantQuantities[cellKey]) || 0;
-                                      return (
-                                        <div
-                                          key={colOpt.value}
-                                          title={isCellDisabled ? 'Unavailable or disabled combination' : undefined}
-                                          className={`p-2 rounded-lg border flex items-center justify-between ${isCellDisabled
-                                            ? 'bg-slate-100 opacity-40 border-slate-200 cursor-not-allowed'
-                                            : 'bg-white border-slate-200'
-                                            }`}
-                                        >
-                                          <span className="text-xs font-semibold">{colOpt.label}</span>
-                                          <div className="flex items-center border border-slate-200 rounded">
-                                            <button
-                                              type="button"
-                                              onClick={() => {
-                                                if (isCellDisabled) return;
-                                                const next = Math.max(0, cellQty - 1);
-                                                setVariantQuantities((prev) => ({ ...prev, [cellKey]: next }));
-                                              }}
-                                              disabled={isCellDisabled || cellQty <= 0}
-                                              className="w-6 h-6 flex items-center justify-center text-xs disabled:opacity-30 disabled:cursor-not-allowed"
-                                            >-</button>
-                                            <input
-                                              type="number"
-                                              min={0}
-                                              value={cellQty}
-                                              disabled={isCellDisabled}
-                                              onChange={(e) => {
-                                                if (isCellDisabled) return;
-                                                const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                                                setVariantQuantities((prev) => ({ ...prev, [cellKey]: val }));
-                                              }}
-                                              className="w-8 text-center text-xs font-bold border-none disabled:text-slate-400"
-                                            />
-                                            <button
-                                              type="button"
-                                              onClick={() => {
-                                                if (isCellDisabled) return;
-                                                setVariantQuantities((prev) => ({ ...prev, [cellKey]: cellQty + 1 }));
-                                              }}
-                                              disabled={isCellDisabled}
-                                              className="w-6 h-6 flex items-center justify-center text-xs disabled:opacity-30 disabled:cursor-not-allowed"
-                                            >+</button>
-                                          </div>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-
-                            {/* Inline Validation Alert */}
-                            {totalVariantAllocated !== selectedQuantity && (
-                              <div className={`p-3 rounded-xl text-xs flex items-center gap-2 border ${totalVariantAllocated < selectedQuantity
-                                ? 'bg-amber-50 text-amber-900 border-amber-200'
-                                : 'bg-rose-50 text-rose-900 border-rose-200'
-                                }`}>
-                                <RiErrorWarningLine className="w-4 h-4 shrink-0" />
-                                <span>
-                                  {totalVariantAllocated < selectedQuantity
-                                    ? `Please distribute ${remainingVariantQty} more units across sizes and colors to match your total order quantity of ${selectedQuantity}.`
-                                    : `Total variant quantity (${totalVariantAllocated}) exceeds your order quantity of ${selectedQuantity} by ${totalVariantAllocated - selectedQuantity}. Please reduce allocated quantities.`}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      }
-                    }
-
-                    // Single 1D Variant Group
-                    const groupSum = (group.options || []).reduce(
-                      (sum, o) => sum + (Number(variantQuantities[o.value]) || 0),
-                      0
-                    );
-                    const isValid = groupSum === selectedQuantity;
-
-                    return (
-                      <div key={group.id || group.code} className="space-y-1.5">
-                        <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
-                          <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex justify-between items-center">
-                            <div className="flex items-center gap-2">
-                              <h4 className="font-bold text-slate-800 text-sm">
-                                {groupStepNum}. {group.name}
-                              </h4>
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 uppercase tracking-wider">
-                                Variant-Wise
+                                      ? 'bg-amber-500'
+                                      : 'bg-rose-500'
+                                  }`}
+                                />
+                                {totalVariantAllocated === selectedQuantity
+                                  ? `${totalVariantAllocated} / ${selectedQuantity} Allocated (Complete)`
+                                  : totalVariantAllocated < selectedQuantity
+                                  ? `${totalVariantAllocated} / ${selectedQuantity} Allocated (${remainingVariantQty} Remaining)`
+                                  : `${totalVariantAllocated} / ${selectedQuantity} (Over by ${totalVariantAllocated - selectedQuantity})`}
                               </span>
                             </div>
-                            <span
-                              className={`text-xs font-bold px-2.5 py-1 rounded-full ${isValid
-                                ? 'bg-emerald-100 text-emerald-700'
-                                : 'bg-amber-100 text-amber-800'
-                                }`}
-                            >
-                              {isValid ? `${groupSum} / ${selectedQuantity} Allocated` : `${groupSum} / ${selectedQuantity} Allocated`}
-                            </span>
                           </div>
 
-                          <div className="p-3 bg-white">
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-                              {(group.options && group.options.length > 0 ? group.options : []).map((opt) => {
-                                const currentQty = Number(variantQuantities[opt.value]) || 0;
-                                const isSelected = currentQty > 0;
+                          <div className="p-4 bg-white border border-slate-200/90 rounded-2xl shadow-xs space-y-3">
 
-                                return (
-                                  <div
-                                    key={opt.id || opt.value}
-                                    className={`p-3 rounded-xl border transition-all flex flex-col justify-between items-center text-center ${isSelected
-                                      ? 'border-slate-900 bg-amber-50/20 shadow-xs'
-                                      : 'border-slate-200 bg-white hover:border-slate-300'
-                                      }`}
-                                  >
-                                    <div className="mb-2 w-full">
-                                      <span className="text-xs font-bold text-slate-800 block truncate">
-                                        {opt.label}
-                                      </span>
-                                    </div>
+                          {/* Desktop / Tablet Matrix Table */}
+                          <div className="hidden sm:block overflow-x-auto">
+                            <table className="w-full text-left text-xs border-collapse">
+                              <thead>
+                                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                                  <th className="py-2.5 px-3">{dim1.name} \ {dim2.name}</th>
+                                  {dim2.options.map((colOpt) => (
+                                    <th key={colOpt.value} className="py-2.5 px-3 text-center">
+                                      <div>{colOpt.label}</div>
+                                    </th>
+                                  ))}
+                                  <th className="py-2.5 px-3 text-right">Row Total</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100">
+                                {dim1.options.map((rowOpt) => {
+                                  let rowTotal = 0;
+                                  return (
+                                    <tr key={rowOpt.value} className="hover:bg-slate-50/60 transition-colors">
+                                      <td className="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">
+                                        <span className="flex items-center gap-1.5">
+                                          <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
+                                          <span>{rowOpt.label}</span>
+                                        </span>
+                                      </td>
+                                      {dim2.options.map((colOpt) => {
+                                        const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
+                                        const isCellDisabled =
+                                          rowOpt.isActive === false ||
+                                          colOpt.isActive === false ||
+                                          Boolean(rulesEvaluation.optionStatus?.[`${dim1.code}:${rowOpt.value}`]?.isDisabled) ||
+                                          Boolean(rulesEvaluation.optionStatus?.[`${dim2.code}:${colOpt.value}`]?.isDisabled);
+                                        const cellQty = isCellDisabled ? 0 : Number(variantQuantities[cellKey]) || 0;
+                                        rowTotal += cellQty;
 
-                                    <div className="flex items-center gap-1.5">
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setVariantQuantities((prev) => ({
-                                            ...prev,
-                                            [opt.value]: Math.max(0, currentQty - 1),
-                                          }));
-                                        }}
-                                        disabled={currentQty <= 0}
-                                        className="w-7 h-7 rounded-full border border-slate-300 flex items-center justify-center hover:bg-slate-100 transition-colors text-slate-700 font-bold disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-xs"
-                                      >
-                                        -
-                                      </button>
-                                      <input
-                                        type="number"
-                                        min={0}
-                                        value={currentQty}
-                                        onChange={(e) => {
-                                          const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                                          setVariantQuantities((prev) => ({ ...prev, [opt.value]: val }));
-                                        }}
-                                        className="w-10 text-center font-bold text-xs border-none bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none text-slate-900"
-                                      />
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setVariantQuantities((prev) => ({ ...prev, [opt.value]: currentQty + 1 }));
-                                        }}
-                                        className="w-7 h-7 rounded-full border border-slate-300 flex items-center justify-center hover:bg-slate-100 transition-colors text-slate-700 font-bold cursor-pointer text-xs"
-                                      >
-                                        +
-                                      </button>
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
+                                        return (
+                                          <td key={colOpt.value} className="py-2 px-2 text-center">
+                                            <div
+                                              title={isCellDisabled ? 'Unavailable or disabled combination' : undefined}
+                                              className={`inline-flex items-center border rounded-lg transition-all ${
+                                                isCellDisabled
+                                                  ? 'border-slate-200 bg-slate-100 opacity-40 cursor-not-allowed'
+                                                  : cellQty > 0
+                                                  ? 'border-slate-900 bg-amber-50/30 shadow-2xs'
+                                                  : 'border-slate-200 bg-white'
+                                              }`}
+                                            >
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  if (isCellDisabled) return;
+                                                  const next = Math.max(0, cellQty - 1);
+                                                  setVariantQuantities((prev) => ({ ...prev, [cellKey]: next }));
+                                                }}
+                                                disabled={isCellDisabled || cellQty <= 0}
+                                                className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent rounded-l-lg cursor-pointer disabled:cursor-not-allowed"
+                                              >
+                                                -
+                                              </button>
+                                              <input
+                                                type="number"
+                                                min={0}
+                                                value={cellQty}
+                                                disabled={isCellDisabled}
+                                                onChange={(e) => {
+                                                  if (isCellDisabled) return;
+                                                  const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+                                                  setVariantQuantities((prev) => ({ ...prev, [cellKey]: val }));
+                                                }}
+                                                className="w-10 text-center text-xs font-bold bg-transparent border-none focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none text-slate-900 disabled:text-slate-400"
+                                              />
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  if (isCellDisabled) return;
+                                                  setVariantQuantities((prev) => ({ ...prev, [cellKey]: cellQty + 1 }));
+                                                }}
+                                                disabled={isCellDisabled}
+                                                className="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent rounded-r-lg cursor-pointer disabled:cursor-not-allowed"
+                                              >
+                                                +
+                                              </button>
+                                            </div>
+                                          </td>
+                                        );
+                                      })}
+                                      <td className="py-3 px-3 text-right font-mono font-bold text-slate-700">
+                                        {rowTotal}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                              <tfoot>
+                                <tr className="bg-slate-50 border-t border-slate-200 font-bold text-slate-800">
+                                  <td className="py-2.5 px-3">Column Totals</td>
+                                  {dim2.options.map((colOpt) => {
+                                    const colTotal = dim1.options.reduce((sum, rowOpt) => {
+                                      const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
+                                      return sum + (Number(variantQuantities[cellKey]) || 0);
+                                    }, 0);
+                                    return (
+                                      <td key={colOpt.value} className="py-2.5 px-3 text-center font-mono">
+                                        {colTotal}
+                                      </td>
+                                    );
+                                  })}
+                                  <td className="py-2.5 px-3 text-right font-mono text-amber-900 bg-amber-100/50">
+                                    {totalVariantAllocated}
+                                  </td>
+                                </tr>
+                              </tfoot>
+                            </table>
                           </div>
 
-                          <div className="bg-slate-50 px-4 py-2.5 border-t border-slate-200 text-xs text-slate-600">
-                            <span>
-                              Total {group.name} Allocated: <strong className="text-slate-900 font-bold">{groupSum}</strong> of <strong className="text-slate-900 font-bold">{selectedQuantity}</strong>
-                            </span>
-                          </div>
-                        </div>
-
-                        {!isValid && (
-                          <p className="text-rose-600 text-xs mt-1.5 font-medium flex items-center gap-1.5">
-                            <RiErrorWarningLine className="w-4 h-4 shrink-0" />
-                            <span>Please adjust quantities to match the total order quantity of {selectedQuantity} (Current: {groupSum}).</span>
-                          </p>
-                        )}
-                      </div>
-                    );
-                  }
-
-                  // ======================================================
-                  // CASE 2: DIRECT TEXT / NUMBER / DATE INPUT GROUPS
-                  // ======================================================
-                  if (isInputText) {
-                    return (
-                      <div key={group.id || group.code} className="space-y-2">
-                        <label className="text-xs font-bold text-slate-900 flex items-center justify-between">
-                          <span className="flex items-center gap-1.5">
-                            <span>{groupStepNum}. {group.name}</span>
-                            {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
-                          </span>
-                          {group.description && <span className="text-[10px] text-slate-400 font-normal">{group.description}</span>}
-                        </label>
-
-                        {group.inputType === 'TEXTAREA' ? (
-                          <textarea
-                            rows={2}
-                            value={currentVal || ''}
-                            onChange={(e) => setSelectedOptions((prev) => ({ ...prev, [group.code]: e.target.value }))}
-                            placeholder={group.description || `Enter ${group.name}...`}
-                            className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 shadow-2xs"
-                          />
-                        ) : (
-                          <input
-                            type={group.inputType === 'NUMBER' ? 'number' : group.inputType === 'DATE' ? 'date' : 'text'}
-                            value={currentVal || ''}
-                            onChange={(e) => setSelectedOptions((prev) => ({ ...prev, [group.code]: e.target.value }))}
-                            placeholder={group.description || `Enter ${group.name}...`}
-                            className="w-full h-10 px-3 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 shadow-2xs"
-                          />
-                        )}
-                      </div>
-                    );
-                  }
-
-                  // ======================================================
-                  // CASE 3: DROPDOWN (inputType === 'SELECT')
-                  // ======================================================
-                  if (group.inputType === 'SELECT') {
-                    if (isMulti) {
-                      const currentArr: string[] = Array.isArray(currentVal) ? currentVal : [];
-                      return (
-                        <div key={group.id || group.code} className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                              <span>{groupStepNum}. {group.name}</span>
-                              {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
-                              <span className="text-[10px] text-amber-700 font-medium">(Multi-Select)</span>
-                            </label>
-                            {group.description && <span className="text-[10px] text-slate-400 font-normal">{group.description}</span>}
-                          </div>
-
-                          <div className="relative">
-                            <select
-                              value=""
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                if (val && !currentArr.includes(val)) {
-                                  setSelectedOptions((prev) => ({ ...prev, [group.code]: [...currentArr, val] }));
-                                }
-                              }}
-                              className="w-full h-11 pl-3.5 pr-10 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 shadow-2xs cursor-pointer appearance-none"
-                            >
-                              <option value="">+ Add {group.name} option...</option>
-                              {options.map((opt) => (
-                                <option
-                                  key={opt.id}
-                                  value={opt.id}
-                                  disabled={opt.isExcluded || currentArr.includes(opt.id)}
-                                >
-                                  {cleanOptionLabel(opt.title)} {opt.isExcluded ? '(Unavailable)' : ''}
-                                </option>
-                              ))}
-                            </select>
-                            <RiArrowDownSLine className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                          </div>
-
-                          {/* Removable Selected Pills */}
-                          {currentArr.length > 0 && (
-                            <div className="flex flex-wrap gap-2 pt-1">
-                              {currentArr.map((val) => {
-                                const matched = options.find((o) => o.id === val);
-                                return (
-                                  <span
-                                    key={val}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 border border-amber-300 text-amber-950 rounded-xl text-xs font-semibold shadow-2xs"
-                                  >
-                                    <span>{cleanOptionLabel(matched?.title || val)}</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setSelectedOptions((prev) => ({
-                                          ...prev,
-                                          [group.code]: currentArr.filter((item) => item !== val),
-                                        }));
-                                      }}
-                                      className="p-0.5 hover:bg-amber-200/60 rounded-full transition-colors cursor-pointer"
-                                    >
-                                      <RiCloseLine className="w-3.5 h-3.5 text-amber-900" />
-                                    </button>
+                          {/* Mobile View (Cards per Dim1) */}
+                          <div className="sm:hidden space-y-3">
+                            {dim1.options.map((rowOpt) => (
+                              <div key={rowOpt.value} className="border border-slate-200 rounded-xl p-3 bg-slate-50/50">
+                                <div className="font-bold text-xs text-slate-900 mb-2 flex items-center justify-between">
+                                  <span>{rowOpt.label}</span>
+                                  <span className="text-[11px] font-mono font-semibold text-slate-500">
+                                    {dim2.options.reduce((sum, colOpt) => {
+                                      const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
+                                      return sum + (Number(variantQuantities[cellKey]) || 0);
+                                    }, 0)} units
                                   </span>
-                                );
-                              })}
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                  {dim2.options.map((colOpt) => {
+                                    const cellKey = `${dim1.code}:${rowOpt.value}|${dim2.code}:${colOpt.value}`;
+                                    const isCellDisabled =
+                                      rowOpt.isActive === false ||
+                                      colOpt.isActive === false ||
+                                      Boolean(rulesEvaluation.optionStatus?.[`${dim1.code}:${rowOpt.value}`]?.isDisabled) ||
+                                      Boolean(rulesEvaluation.optionStatus?.[`${dim2.code}:${colOpt.value}`]?.isDisabled);
+                                    const cellQty = isCellDisabled ? 0 : Number(variantQuantities[cellKey]) || 0;
+                                    return (
+                                      <div
+                                        key={colOpt.value}
+                                        title={isCellDisabled ? 'Unavailable or disabled combination' : undefined}
+                                        className={`p-2 rounded-lg border flex items-center justify-between ${
+                                          isCellDisabled
+                                            ? 'bg-slate-100 opacity-40 border-slate-200 cursor-not-allowed'
+                                            : 'bg-white border-slate-200'
+                                        }`}
+                                      >
+                                        <span className="text-xs font-semibold">{colOpt.label}</span>
+                                        <div className="flex items-center border border-slate-200 rounded">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              if (isCellDisabled) return;
+                                              const next = Math.max(0, cellQty - 1);
+                                              setVariantQuantities((prev) => ({ ...prev, [cellKey]: next }));
+                                            }}
+                                            disabled={isCellDisabled || cellQty <= 0}
+                                            className="w-6 h-6 flex items-center justify-center text-xs disabled:opacity-30 disabled:cursor-not-allowed"
+                                          >-</button>
+                                          <input
+                                            type="number"
+                                            min={0}
+                                            value={cellQty}
+                                            disabled={isCellDisabled}
+                                            onChange={(e) => {
+                                              if (isCellDisabled) return;
+                                              const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+                                              setVariantQuantities((prev) => ({ ...prev, [cellKey]: val }));
+                                            }}
+                                            className="w-8 text-center text-xs font-bold border-none disabled:text-slate-400"
+                                          />
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              if (isCellDisabled) return;
+                                              setVariantQuantities((prev) => ({ ...prev, [cellKey]: cellQty + 1 }));
+                                            }}
+                                            disabled={isCellDisabled}
+                                            className="w-6 h-6 flex items-center justify-center text-xs disabled:opacity-30 disabled:cursor-not-allowed"
+                                          >+</button>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Inline Validation Alert */}
+                          {totalVariantAllocated !== selectedQuantity && (
+                            <div className={`p-3 rounded-xl text-xs flex items-center gap-2 border ${
+                              totalVariantAllocated < selectedQuantity
+                                ? 'bg-amber-50 text-amber-900 border-amber-200'
+                                : 'bg-rose-50 text-rose-900 border-rose-200'
+                            }`}>
+                              <RiErrorWarningLine className="w-4 h-4 shrink-0" />
+                              <span>
+                                {totalVariantAllocated < selectedQuantity
+                                  ? `Please distribute ${remainingVariantQty} more units across sizes and colors to match your total order quantity of ${selectedQuantity}.`
+                                  : `Total variant quantity (${totalVariantAllocated}) exceeds your order quantity of ${selectedQuantity} by ${totalVariantAllocated - selectedQuantity}. Please reduce allocated quantities.`}
+                              </span>
                             </div>
                           )}
+                          </div>
                         </div>
                       );
                     }
+                  }
 
-                    // Single Select Dropdown
-                    return (
-                      <div key={group.id || group.code} className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                            <span>{groupStepNum}. {group.name}</span>
-                            {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
-                          </label>
-                          {group.description && <span className="text-[10px] text-slate-400 font-normal">{group.description}</span>}
+                  // Single 1D Variant Group
+                  const groupStepNum = ++renderedStepCounter;
+                  const groupSum = (group.options || []).reduce(
+                    (sum, o) => sum + (Number(variantQuantities[o.value]) || 0),
+                    0
+                  );
+                  const isValid = groupSum === selectedQuantity;
+
+                  return (
+                    <div key={group.id || group.code} className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-[13px] font-bold text-slate-900 flex items-center gap-1.5">
+                          <span>{groupStepNum}. {group.name}</span>
+                          {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
+                        </label>
+                        <span
+                          className={`text-[13px] font-bold px-2.5 py-0.5 rounded-full ${
+                            isValid
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {groupSum} / {selectedQuantity} Allocated
+                        </span>
+                      </div>
+
+                      <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+
+                        <div className="p-3 bg-white">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                            {(group.options && group.options.length > 0 ? group.options : []).map((opt) => {
+                              const currentQty = Number(variantQuantities[opt.value]) || 0;
+                              const isSelected = currentQty > 0;
+
+                              return (
+                                <div
+                                  key={opt.id || opt.value}
+                                  className={`p-3 rounded-xl border transition-all flex flex-col justify-between items-center text-center ${
+                                    isSelected
+                                      ? 'border-slate-900 bg-amber-50/20 shadow-xs'
+                                      : 'border-slate-200 bg-white hover:border-slate-300'
+                                  }`}
+                                >
+                                  <div className="mb-2 w-full">
+                                    <span className="text-xs font-bold text-slate-800 block truncate">
+                                      {opt.label}
+                                    </span>
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setVariantQuantities((prev) => ({
+                                          ...prev,
+                                          [opt.value]: Math.max(0, currentQty - 1),
+                                        }));
+                                      }}
+                                      disabled={currentQty <= 0}
+                                      className="w-7 h-7 rounded-full border border-slate-300 flex items-center justify-center hover:bg-slate-100 transition-colors text-slate-700 font-bold disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-xs"
+                                    >
+                                      -
+                                    </button>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      value={currentQty}
+                                      onChange={(e) => {
+                                        const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+                                        setVariantQuantities((prev) => ({ ...prev, [opt.value]: val }));
+                                      }}
+                                      className="w-10 text-center font-bold text-xs border-none bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none text-slate-900"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setVariantQuantities((prev) => ({ ...prev, [opt.value]: currentQty + 1 }));
+                                      }}
+                                      className="w-7 h-7 rounded-full border border-slate-300 flex items-center justify-center hover:bg-slate-100 transition-colors text-slate-700 font-bold cursor-pointer text-xs"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
+
+                        <div className="bg-slate-50 px-4 py-2.5 border-t border-slate-200 text-xs text-slate-600">
+                          <span>
+                            Total {group.name} Allocated: <strong className="text-slate-900 font-bold">{groupSum}</strong> of <strong className="text-slate-900 font-bold">{selectedQuantity}</strong>
+                          </span>
+                        </div>
+                      </div>
+
+                      {!isValid && (
+                        <p className="text-rose-600 text-xs mt-1.5 font-medium flex items-center gap-1.5">
+                          <RiErrorWarningLine className="w-4 h-4 shrink-0" />
+                          <span>Please adjust quantities to match the total order quantity of {selectedQuantity} (Current: {groupSum}).</span>
+                        </p>
+                      )}
+                    </div>
+                  );
+                }
+
+                // ======================================================
+                // CASE 2: DIRECT TEXT / NUMBER / DATE INPUT GROUPS
+                // ======================================================
+                const groupStepNum = ++renderedStepCounter;
+
+                if (isInputText) {
+                  return (
+                    <div key={group.id || group.code} className="space-y-2.5">
+                      <label className="text-[13px] font-bold text-slate-900 flex items-center gap-1.5">
+                        <span>{groupStepNum}. {group.name}</span>
+                        {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
+                      </label>
+
+                      {group.inputType === 'TEXTAREA' ? (
+                        <textarea
+                          rows={2}
+                          value={currentVal || ''}
+                          onChange={(e) => setSelectedOptions((prev) => ({ ...prev, [group.code]: e.target.value }))}
+                          placeholder={`Enter ${group.name}...`}
+                          className="w-full px-3 py-2 text-[13px] bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 shadow-2xs"
+                        />
+                      ) : (
+                        <input
+                          type={group.inputType === 'NUMBER' ? 'number' : group.inputType === 'DATE' ? 'date' : 'text'}
+                          value={currentVal || ''}
+                          onChange={(e) => setSelectedOptions((prev) => ({ ...prev, [group.code]: e.target.value }))}
+                          placeholder={`Enter ${group.name}...`}
+                          className="w-full h-10 px-3 text-[13px] bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 shadow-2xs"
+                        />
+                      )}
+                    </div>
+                  );
+                }
+
+                // ======================================================
+                // CASE 3: DROPDOWN (inputType === 'SELECT' without images)
+                // ======================================================
+                if (group.inputType === 'SELECT' && !options.some((o: any) => Boolean(o.imageUrl))) {
+                  if (isMulti) {
+                    const currentArr: string[] = Array.isArray(currentVal) ? currentVal : [];
+                    return (
+                      <div key={group.id || group.code} className="space-y-2.5">
+                        <label className="text-[13px] font-bold text-slate-900 flex items-center gap-1.5">
+                          <span>{groupStepNum}. {group.name}</span>
+                          {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
+                        </label>
 
                         <div className="relative">
                           <select
-                            value={currentVal || ''}
-                            onChange={(e) => setSelectedOptions((prev) => ({ ...prev, [group.code]: e.target.value }))}
-                            className="w-full h-11 pl-3.5 pr-10 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 shadow-2xs cursor-pointer appearance-none"
+                            value=""
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              if (val && !currentArr.includes(val)) {
+                                setSelectedOptions((prev) => ({ ...prev, [group.code]: [...currentArr, val] }));
+                              }
+                            }}
+                            className="w-full h-11 pl-3.5 pr-10 bg-white border border-slate-300 rounded-xl text-[13px] font-semibold text-slate-900 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 shadow-2xs cursor-pointer appearance-none"
                           >
-                            <option value="" disabled>Select {group.name}...</option>
+                            <option value="">+ Add {group.name} option...</option>
                             {options.map((opt) => (
                               <option
                                 key={opt.id}
                                 value={opt.id}
-                                disabled={opt.isExcluded}
+                                disabled={opt.isExcluded || currentArr.includes(opt.id)}
                               >
                                 {cleanOptionLabel(opt.title)} {opt.isExcluded ? '(Unavailable)' : ''}
                               </option>
@@ -2570,727 +2700,596 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
                           </select>
                           <RiArrowDownSLine className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                         </div>
+
+                        {/* Removable Selected Pills */}
+                        {currentArr.length > 0 && (
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            {currentArr.map((val) => {
+                              const matched = options.find((o) => o.id === val);
+                              return (
+                                <span
+                                  key={val}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 border border-amber-300 text-amber-950 rounded-xl text-[13px] font-semibold shadow-2xs"
+                                >
+                                  <span>{cleanOptionLabel(matched?.title || val)}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedOptions((prev) => ({
+                                        ...prev,
+                                        [group.code]: currentArr.filter((item) => item !== val),
+                                      }));
+                                    }}
+                                    className="p-0.5 hover:bg-amber-200/60 rounded-full transition-colors cursor-pointer"
+                                  >
+                                    <RiCloseLine className="w-3.5 h-3.5 text-amber-900" />
+                                  </button>
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
                     );
                   }
 
-                  // ======================================================
-                  // CASE 4: CHECKBOX GROUP (inputType === 'CHECKBOX')
-                  // ======================================================
-                  if (group.inputType === 'CHECKBOX') {
-                    return (
-                      <div key={group.id || group.code} className="space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                            <span>{groupStepNum}. {group.name}</span>
-                            {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
-                            {isMulti && <span className="text-[10px] text-amber-700 font-medium">(Select Multiple)</span>}
-                          </label>
-                          {group.description && <span className="text-[10px] text-slate-400 font-normal">{group.description}</span>}
-                        </div>
-
-                        <div className="space-y-2">
-                          {options.map((opt) => {
-                            const isChecked = isMulti
-                              ? Array.isArray(currentVal) && currentVal.includes(opt.id)
-                              : currentVal === opt.id;
-
-                            const toggleCheck = () => {
-                              if (opt.isExcluded) return;
-                              if (isMulti) {
-                                const cur = Array.isArray(currentVal) ? [...currentVal] : [];
-                                const next = isChecked ? cur.filter((x) => x !== opt.id) : [...cur, opt.id];
-                                setSelectedOptions((prev) => ({ ...prev, [group.code]: next }));
-                              } else {
-                                setSelectedOptions((prev) => ({ ...prev, [group.code]: isChecked ? '' : opt.id }));
-                              }
-                            };
-
-                            return (
-                              <div
-                                key={opt.id}
-                                onClick={toggleCheck}
-                                className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${opt.isExcluded
-                                  ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
-                                  : isChecked
-                                    ? 'border-slate-900 bg-amber-50/20 shadow-2xs'
-                                    : 'border-slate-200 bg-white hover:border-slate-300'
-                                  }`}
-                              >
-                                <div className="flex items-center gap-2.5">
-                                  {isChecked ? (
-                                    <RiCheckboxCircleFill className="w-5 h-5 text-slate-900 shrink-0" />
-                                  ) : (
-                                    <RiCheckboxBlankCircleLine className="w-5 h-5 text-slate-400 shrink-0" />
-                                  )}
-                                  <div>
-                                    <span className="text-xs font-bold text-slate-900">{cleanOptionLabel(opt.title)}</span>
-                                    {opt.isExcluded && (
-                                      <span className="text-[10px] text-rose-500 block font-medium">Unavailable</span>
-                                    )}
-                                  </div>
-                                </div>
-                                {opt.subtitle && !opt.subtitle.includes('₹') && !opt.subtitle.includes('+') && (
-                                  <span className="text-xs font-medium text-slate-500 font-mono">
-                                    {opt.subtitle}
-                                  </span>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  }
-
-                  // ======================================================
-                  // CASE 5: TOGGLE SWITCH (inputType === 'TOGGLE')
-                  // ======================================================
-                  if (group.inputType === 'TOGGLE') {
-                    const activeVal = options[0]?.id || 'true';
-                    const isCurrentlyOn = currentVal === activeVal || currentVal === true || currentVal === 'yes';
-
-                    return (
-                      <div key={group.id || group.code} className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 bg-white shadow-2xs">
-                        <div>
-                          <span className="text-xs font-bold text-slate-900 block">{groupStepNum}. {group.name}</span>
-                          {group.description && <span className="text-[11px] text-slate-500 block mt-0.5">{group.description}</span>}
-                          {options[0]?.subtitle && !options[0].subtitle.includes('₹') && !options[0].subtitle.includes('+') && (
-                            <span className="text-[11px] font-medium text-slate-500 font-mono mt-0.5 block">
-                              {options[0].subtitle}
-                            </span>
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedOptions((prev) => ({
-                              ...prev,
-                              [group.code]: isCurrentlyOn ? (options[1]?.id || '') : activeVal,
-                            }));
-                          }}
-                          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${isCurrentlyOn ? 'bg-slate-900' : 'bg-slate-200'
-                            }`}
-                        >
-                          <span
-                            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${isCurrentlyOn ? 'translate-x-5' : 'translate-x-0'
-                              }`}
-                          />
-                        </button>
-                      </div>
-                    );
-                  }
-
-                  // ======================================================
-                  // CASE 6: RADIO CARDS (inputType === 'RADIO' or default)
-                  // ======================================================
+                  // Single Select Dropdown
                   return (
                     <div key={group.id || group.code} className="space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                          <span>{groupStepNum}. {group.name}</span>
-                          {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
-                          {isMulti && <span className="text-[10px] text-amber-700 font-medium">(Select Multiple)</span>}
-                        </label>
-                        {group.description && <span className="text-[10px] text-slate-400 font-normal">{group.description}</span>}
+                      <label className="text-[13px] font-bold text-slate-900 flex items-center gap-1.5">
+                        <span>{groupStepNum}. {group.name}</span>
+                        {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
+                      </label>
+
+                      <div className="relative">
+                        <select
+                          value={currentVal || ''}
+                          onChange={(e) => setSelectedOptions((prev) => ({ ...prev, [group.code]: e.target.value }))}
+                          className="w-full h-11 pl-3.5 pr-10 bg-white border border-slate-300 rounded-xl text-[13px] font-semibold text-slate-900 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 shadow-2xs cursor-pointer appearance-none"
+                        >
+                          <option value="" disabled>Select {group.name}...</option>
+                          {options.map((opt) => (
+                            <option
+                              key={opt.id}
+                              value={opt.id}
+                              disabled={opt.isExcluded}
+                            >
+                              {cleanOptionLabel(opt.title)} {opt.isExcluded ? '(Unavailable)' : ''}
+                            </option>
+                          ))}
+                        </select>
+                        <RiArrowDownSLine className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                       </div>
+                    </div>
+                  );
+                }
 
-                      <div
-                        className={`grid gap-2.5 ${options.length <= 4
-                          ? 'grid-cols-2 sm:grid-cols-4'
-                          : options.length <= 5
-                            ? 'grid-cols-2 sm:grid-cols-5'
-                            : 'grid-cols-3 sm:grid-cols-6'
-                          }`}
-                      >
-                        {options.map((opt, optIdx) => {
-                          const isSelected = isMulti
+                // ======================================================
+                // CASE 4: CHECKBOX GROUP (inputType === 'CHECKBOX')
+                // ======================================================
+                if (group.inputType === 'CHECKBOX') {
+                  return (
+                    <div key={group.id || group.code} className="space-y-2.5">
+                      <label className="text-[13px] font-bold text-slate-900 flex items-center gap-1.5">
+                        <span>{groupStepNum}. {group.name}</span>
+                        {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
+                      </label>
+
+                      <div className="space-y-2">
+                        {options.map((opt) => {
+                          const isChecked = isMulti
                             ? Array.isArray(currentVal) && currentVal.includes(opt.id)
-                            : (currentVal || options[0]?.id) === opt.id;
+                            : currentVal === opt.id;
 
-                          const handleCardClick = () => {
+                          const toggleCheck = () => {
                             if (opt.isExcluded) return;
                             if (isMulti) {
-                              const currentArr = Array.isArray(currentVal) ? [...currentVal] : [];
-                              const nextArr = isSelected
-                                ? currentArr.filter((item) => item !== opt.id)
-                                : [...currentArr, opt.id];
-                              setSelectedOptions((prev) => ({
-                                ...prev,
-                                [group.code]: nextArr,
-                              }));
+                              const cur = Array.isArray(currentVal) ? [...currentVal] : [];
+                              const next = isChecked ? cur.filter((x) => x !== opt.id) : [...cur, opt.id];
+                              setSelectedOptions((prev) => ({ ...prev, [group.code]: next }));
                             } else {
-                              setSelectedOptions((prev) => ({
-                                ...prev,
-                                [group.code]: opt.id,
-                              }));
+                              setSelectedOptions((prev) => ({ ...prev, [group.code]: isChecked ? '' : opt.id }));
                             }
                           };
 
                           return (
-                            <button
-                              key={`${group.code}-${opt.id || optIdx}`}
-                              type="button"
-                              disabled={opt.isExcluded}
-                              onClick={handleCardClick}
-                              className={`relative p-3 rounded-xl border text-center transition-all cursor-pointer ${opt.isExcluded
-                                ? 'border-slate-200 bg-slate-100 opacity-60 cursor-not-allowed'
-                                : isSelected
-                                  ? 'border-neutral-900 bg-amber-50/20 shadow-xs'
+                            <div
+                              key={opt.id}
+                              onClick={toggleCheck}
+                              className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${
+                                opt.isExcluded
+                                  ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
+                                  : isChecked
+                                  ? 'border-slate-900 bg-amber-50/20 shadow-2xs'
                                   : 'border-slate-200 bg-white hover:border-slate-300'
-                                }`}
+                              }`}
                             >
-                              {isSelected && !opt.isExcluded && (
-                                <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#F4C41C] text-black flex items-center justify-center">
-                                  <RiCheckLine className="w-3 h-3 stroke-[2.5]" />
+                              <div className="flex items-center gap-2.5">
+                                {isChecked ? (
+                                  <RiCheckboxCircleFill className="w-5 h-5 text-slate-900 shrink-0" />
+                                ) : (
+                                  <RiCheckboxBlankCircleLine className="w-5 h-5 text-slate-400 shrink-0" />
+                                )}
+                                <div>
+                                  <span className="text-[13px] font-bold text-slate-900">{cleanOptionLabel(opt.title)}</span>
+                                  {opt.isExcluded && (
+                                    <span className="text-[11px] text-rose-500 block font-medium">Unavailable</span>
+                                  )}
                                 </div>
-                              )}
-                              <span className="text-xs font-bold text-slate-900 block">
-                                {cleanOptionLabel(opt.title)}
-                              </span>
-                              {opt.isExcluded ? (
-                                <span className="text-[10px] text-rose-500 block mt-0.5 font-medium">
-                                  Unavailable
-                                </span>
-                              ) : opt.subtitle && !opt.subtitle.includes('₹') && !opt.subtitle.includes('+') ? (
-                                <span className="text-[11px] text-slate-500 font-medium block mt-0.5 font-mono">
-                                  {opt.subtitle}
-                                </span>
-                              ) : null}
-                            </button>
+                              </div>
+                            </div>
                           );
                         })}
                       </div>
                     </div>
                   );
-                });
+                }
+
+                // ======================================================
+                // CASE 5: TOGGLE SWITCH (inputType === 'TOGGLE')
+                // ======================================================
+                if (group.inputType === 'TOGGLE') {
+                  const activeVal = options[0]?.id || 'true';
+                  const isCurrentlyOn = currentVal === activeVal || currentVal === true || currentVal === 'yes';
+
+                  return (
+                    <div key={group.id || group.code} className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 bg-white shadow-2xs">
+                      <span className="text-[13px] font-bold text-slate-900 flex items-center gap-1.5">
+                        <span>{groupStepNum}. {group.name}</span>
+                        {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedOptions((prev) => ({
+                            ...prev,
+                            [group.code]: isCurrentlyOn ? (options[1]?.id || '') : activeVal,
+                          }));
+                        }}
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                          isCurrentlyOn ? 'bg-slate-900' : 'bg-slate-200'
+                        }`}
+                      >
+                        <span
+                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                            isCurrentlyOn ? 'translate-x-5' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  );
+                }
+
+                // ======================================================
+                // CASE 6: RADIO / IMAGE OPTION CARDS
+                // ======================================================
+                return (
+                  <div key={group.id || group.code} className="space-y-2.5">
+                    <label className="text-[13px] font-bold text-slate-900 flex items-center gap-1.5">
+                      <span>{groupStepNum}. {group.name}</span>
+                      {group.isRequired && <span className="text-rose-500 font-bold">*</span>}
+                    </label>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                      {options.map((opt: any, optIdx: number) => {
+                        const isSelected = isMulti
+                          ? Array.isArray(currentVal) && currentVal.includes(opt.id)
+                          : (currentVal || options[0]?.id) === opt.id;
+                        const hasImage = Boolean(opt.imageUrl);
+
+                        const handleCardClick = () => {
+                          if (opt.isExcluded) return;
+                          if (isMulti) {
+                            const currentArr = Array.isArray(currentVal) ? [...currentVal] : [];
+                            const nextArr = isSelected
+                              ? currentArr.filter((item) => item !== opt.id)
+                              : [...currentArr, opt.id];
+                            setSelectedOptions((prev) => ({
+                              ...prev,
+                              [group.code]: nextArr,
+                            }));
+                          } else {
+                            setSelectedOptions((prev) => ({
+                              ...prev,
+                              [group.code]: opt.id,
+                            }));
+                          }
+                        };
+
+                        return (
+                          <button
+                            key={`${group.code}-${opt.id || optIdx}`}
+                            type="button"
+                            disabled={opt.isExcluded}
+                            onClick={handleCardClick}
+                            className={`relative rounded-lg text-left transition-all h-full border-[1.5px] ${
+                              hasImage
+                                ? 'p-2 flex flex-col justify-between'
+                                : 'px-3 py-2 flex flex-col justify-center min-h-[44px]'
+                            } ${
+                              opt.isExcluded
+                                ? 'border-dashed border-slate-300 bg-slate-50 text-slate-400 cursor-not-allowed'
+                                : isSelected
+                                ? 'border-[#F4C41C] bg-[#FFF9E0] text-slate-900 cursor-pointer'
+                                : 'border-slate-300 bg-white hover:border-slate-400 text-slate-800 cursor-pointer'
+                            }`}
+                          >
+                            {hasImage && (
+                              <div className="w-full aspect-square rounded-md bg-[#F7F7F7] overflow-hidden flex items-center justify-center p-1.5">
+                                <img
+                                  src={resolveImageUrl(opt.imageUrl)}
+                                  alt={cleanOptionLabel(opt.title)}
+                                  className={`w-full h-full object-contain ${opt.isExcluded ? 'opacity-65' : ''}`}
+                                />
+                              </div>
+                            )}
+
+                            <div className={hasImage ? 'mt-1.5' : ''}>
+                              <span
+                                className={`text-[13px] leading-snug block ${
+                                  opt.isExcluded
+                                    ? 'font-normal text-slate-500'
+                                    : isSelected
+                                    ? 'font-semibold text-slate-900'
+                                    : 'font-normal text-slate-800'
+                                }`}
+                              >
+                                {cleanOptionLabel(opt.title)}
+                              </span>
+                              {opt.isExcluded ? (
+                                <span className="text-[11px] text-slate-400 block mt-0.5">
+                                  Incompatible
+                                </span>
+                              ) : null}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              });
             })()}
 
             {/* ====================================================== */}
             {/* PERSONALIZATION SECTION (/admin/personalization-templates) */}
             {/* ====================================================== */}
-            {personalizationTemplate && personalizationTemplate.isActive && (
-              <div className="p-5 bg-gradient-to-br from-purple-50/40 via-white to-indigo-50/20 border border-purple-200 rounded-2xl shadow-xs space-y-4">
-                <div className="flex items-center justify-between border-b border-purple-100 pb-3">
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-purple-700 text-xs font-black uppercase tracking-wider">
-                      <RiMagicLine className="w-4 h-4" />
-                      <span>Custom Personalization</span>
-                    </div>
-                    <h3 className="text-sm font-black text-slate-950 font-display">
-                      {personalizationTemplate.name}
-                    </h3>
-                  </div>
+            {(() => {
+              const visibleGroupsList = effectiveOptionGroups.filter(
+                (group) =>
+                  group.isCustomerVisible !== false &&
+                  rulesEvaluation.groupStatus?.[group.code]?.isVisible !== false
+              );
+              const combinedCollapsedCount =
+                isCombinedVariantMatrix && combinedDimensions
+                  ? Math.max(
+                      0,
+                      visibleGroupsList.filter(
+                        (g) =>
+                          g.selectionBehavior === 'VARIANT_WISE' &&
+                          (g.code.toLowerCase() === combinedDimensions.dim1.code.toLowerCase() ||
+                            g.code.toLowerCase() === combinedDimensions.dim2.code.toLowerCase())
+                      ).length - 1
+                    )
+                  : 0;
+              const baseCount =
+                (hasDimensionalInputs ? 1 : 0) +
+                visibleGroupsList.length -
+                combinedCollapsedCount;
+              const hasPersonalization = Boolean(
+                personalizationTemplate && personalizationTemplate.isActive
+              );
+              const personalizationStepNum = baseCount + 1;
+              const quantityStepNum = baseCount + (hasPersonalization ? 1 : 0) + 1;
+              const deliveryStepNum = quantityStepNum + 1;
 
-                  <span className="text-[10px] font-mono font-bold bg-purple-100 text-purple-800 px-2.5 py-1 rounded-full border border-purple-200 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-purple-600 animate-pulse" />
-                    <span>
-                      {personalizationTemplate.fields.some((f) => f.scope === 'PER_ITEM')
-                        ? `${selectedQuantity} Items Configured`
-                        : 'Order Level'}
-                    </span>
-                  </span>
-                </div>
+              return (
+                <>
+                  {hasPersonalization && personalizationTemplate && (
+                    <div className="space-y-2.5">
+                      <label className="text-[13px] font-bold text-slate-900 flex items-center gap-1.5">
+                        <span>{personalizationStepNum}. Personalization</span>
+                      </label>
 
-                {personalizationTemplate.description && (
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {personalizationTemplate.description}
-                  </p>
-                )}
+                      {/* 1. Shared Event Details (PER_ORDER) */}
+                      {personalizationTemplate.fields.filter((f) => f.scope === 'PER_ORDER').length > 0 && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-white rounded-xl border border-slate-200">
+                          {personalizationTemplate.fields
+                            .filter((f) => f.scope === 'PER_ORDER')
+                            .map((field) => {
+                              const err = personalizationErrors[field.code];
+                              return (
+                                <div key={field.code} className="space-y-1">
+                                  <label className="text-[13px] font-semibold text-slate-800 flex items-center gap-1">
+                                    <span>{field.name}</span>
+                                    {field.isRequired && <span className="text-rose-500 font-bold">*</span>}
+                                  </label>
 
-                {/* 1. Shared Event Details (PER_ORDER) */}
-                {personalizationTemplate.fields.filter((f) => f.scope === 'PER_ORDER').length > 0 && (
-                  <div className="space-y-3 p-4 bg-white rounded-xl border border-purple-100">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800 block">
-                      Shared Event & Commemoration Details
-                    </span>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {personalizationTemplate.fields
-                        .filter((f) => f.scope === 'PER_ORDER')
-                        .map((field) => {
-                          const err = personalizationErrors[field.code];
-                          return (
-                            <div key={field.code} className="space-y-1">
-                              <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                                <span className="flex items-center gap-1">
-                                  <span>{field.name}</span>
-                                  {field.isRequired && <span className="text-rose-500 font-bold">*</span>}
-                                </span>
-                              </label>
-
-                              {field.inputType === 'SELECT' && field.options && field.options.length > 0 ? (
-                                <select
-                                  value={personalizationSharedValues[field.code] || ''}
-                                  onChange={(e) => {
-                                    setPersonalizationSharedValues((prev) => ({
-                                      ...prev,
-                                      [field.code]: e.target.value,
-                                    }));
-                                    if (personalizationErrors[field.code]) {
-                                      setPersonalizationErrors((prev) => {
-                                        const cp = { ...prev };
-                                        delete cp[field.code];
-                                        return cp;
-                                      });
-                                    }
-                                  }}
-                                  className={`w-full h-9 px-3 text-xs bg-slate-50 border rounded-lg focus:outline-none focus:bg-white ${err ? 'border-rose-400 bg-rose-50' : 'border-slate-200'
-                                    }`}
-                                >
-                                  <option value="">Select {field.name}...</option>
-                                  {field.options.map((opt) => (
-                                    <option key={opt.value} value={opt.value}>
-                                      {opt.label}
-                                    </option>
-                                  ))}
-                                </select>
-                              ) : field.inputType === 'TEXTAREA' ? (
-                                <textarea
-                                  rows={2}
-                                  placeholder={field.placeholder || ''}
-                                  value={personalizationSharedValues[field.code] || ''}
-                                  onChange={(e) => {
-                                    setPersonalizationSharedValues((prev) => ({
-                                      ...prev,
-                                      [field.code]: e.target.value,
-                                    }));
-                                    if (personalizationErrors[field.code]) {
-                                      setPersonalizationErrors((prev) => {
-                                        const cp = { ...prev };
-                                        delete cp[field.code];
-                                        return cp;
-                                      });
-                                    }
-                                  }}
-                                  className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-lg focus:outline-none focus:bg-white ${err ? 'border-rose-400 bg-rose-50' : 'border-slate-200'
-                                    }`}
-                                />
-                              ) : (
-                                <input
-                                  type={field.inputType === 'DATE' ? 'date' : field.inputType === 'NUMBER' ? 'number' : 'text'}
-                                  placeholder={field.placeholder || ''}
-                                  value={personalizationSharedValues[field.code] || ''}
-                                  onChange={(e) => {
-                                    setPersonalizationSharedValues((prev) => ({
-                                      ...prev,
-                                      [field.code]: e.target.value,
-                                    }));
-                                    if (personalizationErrors[field.code]) {
-                                      setPersonalizationErrors((prev) => {
-                                        const cp = { ...prev };
-                                        delete cp[field.code];
-                                        return cp;
-                                      });
-                                    }
-                                  }}
-                                  className={`w-full h-9 px-3 text-xs bg-slate-50 border rounded-lg focus:outline-none focus:bg-white ${err ? 'border-rose-400 bg-rose-50' : 'border-slate-200'
-                                    }`}
-                                />
-                              )}
-                              {err && <p className="text-[10px] text-rose-500 font-semibold">{err}</p>}
-                            </div>
-                          );
-                        })}
-                    </div>
-                  </div>
-                )}
-
-                {/* 2. Itemized Recipient Details (PER_ITEM) */}
-                {personalizationTemplate.fields.filter((f) => f.scope === 'PER_ITEM').length > 0 && (
-                  <div className="space-y-3 p-4 bg-white rounded-xl border border-purple-100">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800">
-                        Individual Names / Line Items ({selectedQuantity} Units)
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={() => setIsBulkPasteModalOpen(true)}
-                        className="text-xs font-bold text-purple-700 hover:text-purple-900 flex items-center gap-1 cursor-pointer bg-purple-50 hover:bg-purple-100 px-2.5 py-1 rounded-md border border-purple-200 transition-colors"
-                      >
-                        <RiFileList3Line className="w-3.5 h-3.5" />
-                        <span>Bulk Paste Names</span>
-                      </button>
-                    </div>
-
-                    <div className="space-y-2">
-                      {Array.from({ length: selectedQuantity })
-                        .slice(0, showAllPersonalizationItems || selectedQuantity <= 5 ? selectedQuantity : 5)
-                        .map((_, itemIdx) => {
-                          const perItemFields = personalizationTemplate.fields.filter((f) => f.scope === 'PER_ITEM');
-                          return (
-                            <div
-                              key={itemIdx}
-                              className="p-2.5 bg-slate-50/70 border border-slate-200 rounded-lg flex flex-col sm:flex-row sm:items-center gap-2"
-                            >
-                              <span className="text-[11px] font-mono font-bold text-slate-500 sm:w-16 flex-shrink-0">
-                                #{itemIdx + 1}
-                              </span>
-
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
-                                {perItemFields.map((field) => {
-                                  const errKey = `item_${itemIdx}_${field.code}`;
-                                  const err = personalizationErrors[errKey];
-                                  return (
-                                    <div key={field.code} className="space-y-0.5">
-                                      <input
-                                        type="text"
-                                        placeholder={`${field.name}${field.isRequired ? ' *' : ''}`}
-                                        value={personalizationItemValues[itemIdx]?.[field.code] || ''}
-                                        onChange={(e) => {
-                                          const val = e.target.value;
-                                          setPersonalizationItemValues((prev) => {
-                                            const next = [...prev];
-                                            if (!next[itemIdx]) next[itemIdx] = {};
-                                            next[itemIdx][field.code] = val;
-                                            return next;
+                                  {field.inputType === 'SELECT' && field.options && field.options.length > 0 ? (
+                                    <select
+                                      value={personalizationSharedValues[field.code] || ''}
+                                      onChange={(e) => {
+                                        setPersonalizationSharedValues((prev) => ({
+                                          ...prev,
+                                          [field.code]: e.target.value,
+                                        }));
+                                        if (personalizationErrors[field.code]) {
+                                          setPersonalizationErrors((prev) => {
+                                            const cp = { ...prev };
+                                            delete cp[field.code];
+                                            return cp;
                                           });
-                                          if (personalizationErrors[errKey]) {
-                                            setPersonalizationErrors((prev) => {
-                                              const cp = { ...prev };
-                                              delete cp[errKey];
-                                              return cp;
-                                            });
-                                          }
-                                        }}
-                                        className={`w-full h-8 px-2.5 text-xs bg-white border rounded-md focus:outline-none focus:border-purple-500 ${err ? 'border-rose-400 bg-rose-50' : 'border-slate-300'
-                                          }`}
-                                      />
-                                      {err && <p className="text-[9px] text-rose-500 font-medium">{err}</p>}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          );
-                        })}
+                                        }
+                                      }}
+                                      className={`w-full h-10 px-3 text-[13px] bg-slate-50 border rounded-lg focus:outline-none focus:bg-white ${
+                                        err ? 'border-rose-400 bg-rose-50' : 'border-slate-200'
+                                      }`}
+                                    >
+                                      <option value="">Select {field.name}...</option>
+                                      {field.options.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>
+                                          {opt.label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  ) : field.inputType === 'TEXTAREA' ? (
+                                    <textarea
+                                      rows={2}
+                                      placeholder={field.placeholder || ''}
+                                      value={personalizationSharedValues[field.code] || ''}
+                                      onChange={(e) => {
+                                        setPersonalizationSharedValues((prev) => ({
+                                          ...prev,
+                                          [field.code]: e.target.value,
+                                        }));
+                                        if (personalizationErrors[field.code]) {
+                                          setPersonalizationErrors((prev) => {
+                                            const cp = { ...prev };
+                                            delete cp[field.code];
+                                            return cp;
+                                          });
+                                        }
+                                      }}
+                                      className={`w-full px-3 py-2 text-[13px] bg-slate-50 border rounded-lg focus:outline-none focus:bg-white ${
+                                        err ? 'border-rose-400 bg-rose-50' : 'border-slate-200'
+                                      }`}
+                                    />
+                                  ) : (
+                                    <input
+                                      type={field.inputType === 'DATE' ? 'date' : field.inputType === 'NUMBER' ? 'number' : 'text'}
+                                      placeholder={field.placeholder || ''}
+                                      value={personalizationSharedValues[field.code] || ''}
+                                      onChange={(e) => {
+                                        setPersonalizationSharedValues((prev) => ({
+                                          ...prev,
+                                          [field.code]: e.target.value,
+                                        }));
+                                        if (personalizationErrors[field.code]) {
+                                          setPersonalizationErrors((prev) => {
+                                            const cp = { ...prev };
+                                            delete cp[field.code];
+                                            return cp;
+                                          });
+                                        }
+                                      }}
+                                      className={`w-full h-10 px-3 text-[13px] bg-slate-50 border rounded-lg focus:outline-none focus:bg-white ${
+                                        err ? 'border-rose-400 bg-rose-50' : 'border-slate-200'
+                                      }`}
+                                    />
+                                  )}
+                                  {err && <p className="text-[11px] text-rose-500 font-semibold">{err}</p>}
+                                </div>
+                              );
+                            })}
+                        </div>
+                      )}
 
-                      {selectedQuantity > 5 && (
-                        <button
-                          type="button"
-                          onClick={() => setShowAllPersonalizationItems(!showAllPersonalizationItems)}
-                          className="w-full py-2 text-xs font-bold text-purple-700 hover:text-purple-900 border border-purple-200 rounded-lg bg-purple-50/50 hover:bg-purple-100/50 transition-colors cursor-pointer"
-                        >
-                          {showAllPersonalizationItems
-                            ? 'Collapse to 5 items'
-                            : `View & edit all ${selectedQuantity} items`}
-                        </button>
+                      {/* 2. Itemized Recipient Details (PER_ITEM) */}
+                      {personalizationTemplate.fields.filter((f) => f.scope === 'PER_ITEM').length > 0 && (
+                        <div className="space-y-3 p-4 bg-white rounded-xl border border-slate-200">
+                          <div className="flex items-center justify-between pb-1">
+                            <span className="text-[13px] font-semibold text-slate-800">
+                              Individual Names ({selectedQuantity} Units)
+                            </span>
+
+                            <button
+                              type="button"
+                              onClick={() => setIsBulkPasteModalOpen(true)}
+                              className="text-[13px] font-semibold text-slate-700 hover:text-black flex items-center gap-1 cursor-pointer bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-md border border-slate-200 transition-colors"
+                            >
+                              <RiFileList3Line className="w-3.5 h-3.5" />
+                              <span>Bulk Paste Names</span>
+                            </button>
+                          </div>
+
+                          <div className="space-y-2">
+                            {Array.from({ length: selectedQuantity })
+                              .slice(0, showAllPersonalizationItems || selectedQuantity <= 5 ? selectedQuantity : 5)
+                              .map((_, itemIdx) => {
+                                const perItemFields = personalizationTemplate.fields.filter((f) => f.scope === 'PER_ITEM');
+                                return (
+                                  <div
+                                    key={itemIdx}
+                                    className="p-2.5 bg-slate-50/70 border border-slate-200 rounded-lg flex flex-col sm:flex-row sm:items-center gap-2"
+                                  >
+                                    <span className="text-[13px] font-mono font-bold text-slate-500 sm:w-14 flex-shrink-0">
+                                      #{itemIdx + 1}
+                                    </span>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
+                                      {perItemFields.map((field) => {
+                                        const errKey = `item_${itemIdx}_${field.code}`;
+                                        const err = personalizationErrors[errKey];
+                                        return (
+                                          <div key={field.code} className="space-y-0.5">
+                                            <input
+                                              type="text"
+                                              placeholder={`${field.name}${field.isRequired ? ' *' : ''}`}
+                                              value={personalizationItemValues[itemIdx]?.[field.code] || ''}
+                                              onChange={(e) => {
+                                                const val = e.target.value;
+                                                setPersonalizationItemValues((prev) => {
+                                                  const next = [...prev];
+                                                  if (!next[itemIdx]) next[itemIdx] = {};
+                                                  next[itemIdx][field.code] = val;
+                                                  return next;
+                                                });
+                                                if (personalizationErrors[errKey]) {
+                                                  setPersonalizationErrors((prev) => {
+                                                    const cp = { ...prev };
+                                                    delete cp[errKey];
+                                                    return cp;
+                                                  });
+                                                }
+                                              }}
+                                              className={`w-full h-9 px-2.5 text-[13px] bg-white border rounded-md focus:outline-none focus:border-slate-900 ${
+                                                err ? 'border-rose-400 bg-rose-50' : 'border-slate-300'
+                                              }`}
+                                            />
+                                            {err && <p className="text-[11px] text-rose-500 font-medium">{err}</p>}
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+
+                            {selectedQuantity > 5 && (
+                              <button
+                                type="button"
+                                onClick={() => setShowAllPersonalizationItems(!showAllPersonalizationItems)}
+                                className="w-full py-2 text-[13px] font-semibold text-slate-700 hover:text-black border border-slate-200 rounded-lg bg-slate-50 hover:bg-slate-100 transition-colors cursor-pointer"
+                              >
+                                {showAllPersonalizationItems
+                                  ? 'Collapse to 5 items'
+                                  : `View & edit all ${selectedQuantity} items`}
+                              </button>
+                            )}
+                          </div>
+                        </div>
                       )}
                     </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* ====================================================== */}
-            {/* QUANTITY & PRICING                                     */}
-            {/* ====================================================== */}
-            <div className="space-y-3 pt-1">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2">
-                  <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                    <span>
-                      {(hasDimensionalInputs ? 1 : 0) +
-                        effectiveOptionGroups.length +
-                        (personalizationTemplate?.isActive ? 1 : 0) +
-                        1}
-                      . Quantity
-                    </span>
-                    <RiInformationLine className="w-3.5 h-3.5 text-slate-400" />
-                  </label>
-
-                  {isIncrementalMode ? (
-                    <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/90 px-2 py-0.5 rounded-md inline-flex items-center gap-1">
-                      <RiArrowUpCircleLine className="w-3 h-3 text-amber-600" />
-                      Step: +{quantityStep} units
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-bold text-slate-700 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded-md inline-flex items-center gap-1">
-                      <RiLockLine className="w-3 h-3 text-slate-500" />
-                      Fixed Quantities Only
-                    </span>
                   )}
-                </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedQuantity(quantityTiers[0]?.quantity || minQty);
-                  }}
-                  className="text-xs text-slate-500 hover:text-black hover:underline cursor-pointer"
-                >
-                  Reset Quantity
-                </button>
-              </div>
+                  {/* ====================================================== */}
+                  {/* QUANTITY & PRICING                                     */}
+                  {/* ====================================================== */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-[13px] font-bold text-slate-900 flex items-center gap-1.5">
+                        <span>{quantityStepNum}. Quantity</span>
+                      </label>
 
-              {/* ============================================================ */}
-              {/* CONDITIONAL RENDERING BASED ON INCREMENTAL MODE (STAGE 5)    */}
-              {/* If Incremental ON: Show ONLY the increment option (stepper)  */}
-              {/* If Incremental OFF: Show ONLY fixed quantity tier cards grid */}
-              {/* ============================================================ */}
-              {isIncrementalMode ? (
-                /* ONLY INCREMENT OPTION */
-                <div className="p-4 bg-slate-50/90 border border-slate-200 rounded-2xl space-y-3.5 shadow-2xs">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono">
-                          Select Order Quantity
-                        </span>
-                        <span className="text-[10px] font-bold text-amber-800 bg-amber-100/90 border border-amber-300 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                          <RiArrowUpCircleLine className="w-3 h-3 text-amber-600" />
-                          Step: +{quantityStep} units
-                        </span>
-                      </div>
-                      <span className="text-xs text-slate-500 block mt-0.5">
-                        Adjust order quantity in increments of {quantityStep} units (Min: {minQty} • Max: {maxQty.toLocaleString()})
-                      </span>
-                    </div>
-
-                    {/* Stepper Controls */}
-                    <div className="flex items-center gap-2 self-start sm:self-auto">
                       <button
                         type="button"
-                        onClick={handleDecrementQty}
-                        disabled={selectedQuantity <= minQty}
-                        className="w-10 h-10 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-slate-800 font-bold transition shadow-2xs cursor-pointer active:scale-95"
-                        title={`Decrease by ${quantityStep}`}
+                        onClick={() => {
+                          setSelectedQuantity(quantityTiers[0]?.quantity || minQty);
+                        }}
+                        className="text-[13px] text-slate-500 hover:text-black hover:underline cursor-pointer"
                       >
-                        <RiSubtractLine className="w-4 h-4" />
+                        Reset Quantity
                       </button>
+                    </div>
 
-                      <div className="relative flex items-center">
+                    <QuantityTierDropdown
+                      tiers={quantityTierDropdownOptions}
+                      selectedQuantity={selectedQuantity}
+                      onSelectQuantity={setSelectedQuantity}
+                      minQty={minQty}
+                      maxQty={maxQty}
+                      isSingleMode={isSingleQuantityMode}
+                      validationError={quantityValidationError}
+                      isExceedingMax={isExceedingSingleMax}
+                      onContactSales={handleContactSalesWhatsapp}
+                      excludesGst={true}
+                    />
+                  </div>
+
+                  {/* Validation Error Banner */}
+                  {Object.keys(personalizationErrors).length > 0 && (
+                    <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2 text-[13px] text-rose-800 font-semibold">
+                      <RiErrorWarningLine className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                      <span>Please complete the required personalization fields highlighted above.</span>
+                    </div>
+                  )}
+
+                  {/* Delivery */}
+                  <div ref={priceSectionRef} className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-[13px] font-bold text-slate-900 flex items-center gap-1.5">
+                        <span>{deliveryStepNum}. Delivery</span>
+                      </label>
+                      {shippingQuote?.estimatedDeliveryDays && (
+                        <span className="text-[13px] text-slate-500">
+                          ETA: {shippingQuote.estimatedDeliveryDays}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <div className="relative flex-1">
                         <input
-                          type="number"
-                          min={minQty}
-                          max={maxQty}
-                          step={quantityStep}
-                          value={selectedQuantity}
-                          onChange={(e) => {
-                            const val = parseInt(e.target.value);
-                            if (!isNaN(val)) {
-                              handleDirectQuantityChange(val);
-                            }
-                          }}
-                          className="w-28 h-10 px-3 text-center text-sm font-black font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                          type="text"
+                          maxLength={6}
+                          placeholder="Enter 6-digit PIN code..."
+                          value={deliveryPincode}
+                          onChange={(e) => setDeliveryPincode(e.target.value.replace(/\D/g, ''))}
+                          className="w-full h-10 px-3 font-mono text-[13px] border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
                         />
-                        <span className="absolute right-2 text-[10px] font-bold text-slate-400 pointer-events-none uppercase">
-                          pcs
-                        </span>
                       </div>
-
                       <button
                         type="button"
-                        onClick={handleIncrementQty}
-                        disabled={selectedQuantity >= maxQty}
-                        className="w-10 h-10 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-slate-800 font-bold transition shadow-2xs cursor-pointer active:scale-95"
-                        title={`Increase by ${quantityStep}`}
+                        disabled={deliveryPincode.length !== 6 || isCalculatingPrice}
+                        className="h-10 px-4 bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold rounded-xl transition disabled:opacity-40 cursor-pointer"
                       >
-                        <RiAddLine className="w-4 h-4" />
+                        Check
                       </button>
                     </div>
-                  </div>
 
-                  {/* Quick Step Buttons */}
-                  <div className="flex items-center gap-1.5 flex-wrap pt-2.5 border-t border-slate-200/80">
-                    <span className="text-[11px] font-semibold text-slate-500">Quick add:</span>
-                    {[quantityStep, quantityStep * 2, quantityStep * 5, quantityStep * 10]
-                      .filter((stepAdd) => selectedQuantity + stepAdd <= maxQty)
-                      .map((stepAdd) => (
-                        <button
-                          key={stepAdd}
-                          type="button"
-                          onClick={() => handleDirectQuantityChange(selectedQuantity + stepAdd)}
-                          className="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-900 transition shadow-2xs cursor-pointer"
-                        >
-                          +{stepAdd} units
-                        </button>
-                      ))}
-                    <button
-                      type="button"
-                      onClick={() => handleDirectQuantityChange(minQty)}
-                      className="px-2.5 py-1 text-xs font-mono font-medium rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition shadow-2xs cursor-pointer ml-auto"
-                    >
-                      Min ({minQty})
-                    </button>
-                  </div>
-
-                  {/* Live Rate Breakdown Banner inside Increment Box */}
-                  <div className="p-3 bg-white border border-slate-200/90 rounded-xl flex items-center justify-between flex-wrap gap-2">
-                    <div>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-mono">
-                        Base Order Rate ({selectedQuantity.toLocaleString()} units)
-                      </span>
-                      <div className="flex items-baseline gap-2 mt-0.5">
-                        <span className="text-base font-black text-slate-950 font-mono">
-                          {formatCurrency(Math.round((activeMatchedTier?.unitPrice || 0) * selectedQuantity * 100) / 100)}
+                    {shippingQuote && deliveryPincode.length === 6 ? (
+                      <div className="text-[13px] text-slate-600 flex items-center justify-between">
+                        <span className="text-emerald-700 font-semibold flex items-center gap-1">
+                          <RiCheckboxCircleLine className="w-3.5 h-3.5 text-emerald-600" />
+                          Serviceable ({shippingQuote.zoneCode} Zone)
                         </span>
-                        <span className="text-xs text-slate-600 font-mono">
-                          (₹{(activeMatchedTier?.unitPrice || 0).toFixed(2)} / unit base)
+                        <span className="font-mono font-bold text-slate-900">
+                          {Number(shippingQuote.finalShippingAmount) > 0
+                            ? formatCurrency(shippingQuote.finalShippingAmount)
+                            : shippingQuote.isFreeShippingApplied || Number(shippingQuote.finalShippingAmount) === 0
+                            ? 'FREE'
+                            : 'Pending'}
                         </span>
                       </div>
-                    </div>
-                    <span className="text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-md inline-flex items-center gap-1 font-mono">
-                      Base Tier Rate
-                    </span>
+                    ) : (
+                      <div className="text-[13px] text-slate-400 flex items-center justify-between">
+                        <span>PIN Code required for accurate shipping</span>
+                        <span className="font-semibold text-amber-600">TBD</span>
+                      </div>
+                    )}
                   </div>
-
-                  {/* Active Bulk Range Alert Banner if applicable */}
-                  {(activeMatchedTier?.isRange || isRangeBracketMode) && (
-                    <div className="p-2.5 bg-amber-50/90 border border-amber-300 rounded-xl flex items-center justify-between text-xs text-amber-950 flex-wrap gap-2">
-                      <div className="flex items-center gap-2">
-                        <RiSparklingFill className="w-4 h-4 text-amber-600 shrink-0" />
-                        <div>
-                          <span className="font-bold">Bulk Range Applied: </span>
-                          <span>
-                            Ordering <strong>{selectedQuantity} units</strong> qualifies for the{' '}
-                            <strong className="font-mono">{activeMatchedTier?.minQty}–{activeMatchedTier?.maxQty} pcs</strong> rate (
-                            <strong className="font-mono">₹{(activeMatchedTier?.unitPrice || 0).toFixed(2)} / unit</strong>
-                            ). Total: <strong className="font-mono">{formatCurrency(Math.round(selectedQuantity * (activeMatchedTier?.unitPrice || 0) * 100) / 100)}</strong>.
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {configuredBracketWeightGrams !== null && (
-                          <span className="font-mono font-bold text-slate-700 text-[11px] bg-white px-2 py-0.5 rounded border border-slate-300">
-                            Weight: {configuredBracketWeightGrams >= 1000 ? `${(configuredBracketWeightGrams / 1000).toFixed(2)} kg` : `${configuredBracketWeightGrams} g`}/pc
-                          </span>
-                        )}
-                        <span className="font-mono font-bold text-amber-800 text-[11px] bg-amber-100/90 px-2 py-0.5 rounded border border-amber-300 shrink-0">
-                          ₹{(activeMatchedTier?.unitPrice || 0).toFixed(2)}/pc Active
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                /* QUANTITY TIER DROPDOWN */
-                <div className="space-y-3">
-                  <QuantityTierDropdown
-                    tiers={quantityTierDropdownOptions}
-                    selectedQuantity={selectedQuantity}
-                    onSelectQuantity={setSelectedQuantity}
-                    excludesGst={true}
-                  />
-
-                  {activeMatchedTier?.isRange && (
-                    <div className="p-2.5 bg-amber-50/90 border border-amber-300 rounded-xl flex items-center justify-between text-xs text-amber-950">
-                      <div className="flex items-center gap-2">
-                        <RiSparklingFill className="w-4 h-4 text-amber-600 shrink-0" />
-                        <div>
-                          <span className="font-bold">Bulk Range Applied: </span>
-                          <span>
-                            Ordering <strong>{selectedQuantity} units</strong> qualifies for the{' '}
-                            <strong className="font-mono">{activeMatchedTier.minQty}–{activeMatchedTier.maxQty} pcs</strong> rate (
-                            <strong className="font-mono">₹{activeMatchedTier.unitPrice.toFixed(2)} / unit</strong>
-                            ). Base Price = <strong className="font-mono">{selectedQuantity} × ₹{activeMatchedTier.unitPrice.toFixed(2)} = {formatCurrency(Math.round(selectedQuantity * activeMatchedTier.unitPrice * 100) / 100)}</strong>.
-                          </span>
-                        </div>
-                      </div>
-                      <span className="hidden sm:inline-block font-mono font-bold text-amber-800 text-[11px] bg-amber-100/90 px-2 py-0.5 rounded border border-amber-300 shrink-0">
-                        ₹{activeMatchedTier.unitPrice.toFixed(2)}/pc Base
-                      </span>
-                    </div>
-                  )}
-
-                </div>
-              )}
-            </div>
-
-            {/* Validation Error Banner */}
-            {Object.keys(personalizationErrors).length > 0 && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2 text-xs text-rose-800 font-semibold">
-                <RiErrorWarningLine className="w-4 h-4 text-rose-600 flex-shrink-0" />
-                <span>Please complete the required personalization fields highlighted above.</span>
-              </div>
-            )}
-
-            {/* Delivery Pincode Check (Price Section Anchor for Mobile) */}
-            <div ref={priceSectionRef} className="p-3 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                  <RiTruckLine className="w-4 h-4 text-sky-600" />
-                  Delivery Availability
-                </span>
-                {shippingQuote?.estimatedDeliveryDays && (
-                  <span className="text-[11px] font-semibold text-slate-500">
-                    ETA: {shippingQuote.estimatedDeliveryDays}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <input
-                    type="text"
-                    maxLength={6}
-                    placeholder="Enter 6-digit PIN code..."
-                    value={deliveryPincode}
-                    onChange={(e) => setDeliveryPincode(e.target.value.replace(/\D/g, ''))}
-                    className="w-full px-3 py-1.5 font-mono text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
-                  />
-                </div>
-                <button
-                  type="button"
-                  disabled={deliveryPincode.length !== 6 || isCalculatingPrice}
-                  className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg transition disabled:opacity-40 cursor-pointer"
-                >
-                  Check
-                </button>
-              </div>
-
-              {shippingQuote && deliveryPincode.length === 6 ? (
-                <div className="text-[11px] text-slate-600 flex items-center justify-between pt-1 border-t border-slate-100">
-                  <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                    <RiCheckboxCircleLine className="w-3.5 h-3.5 text-emerald-600" />
-                    Serviceable ({shippingQuote.zoneCode} Zone)
-                  </span>
-                  <span className="font-mono font-bold text-slate-900">
-                    {Number(shippingQuote.finalShippingAmount) > 0
-                      ? formatCurrency(shippingQuote.finalShippingAmount)
-                      : shippingQuote.isFreeShippingApplied || Number(shippingQuote.finalShippingAmount) === 0
-                        ? 'FREE Delivery'
-                        : 'Pending Quote'}
-                  </span>
-                </div>
-              ) : (
-                <div className="text-[11px] text-slate-400 flex items-center justify-between pt-1 border-t border-slate-100">
-                  <span className="italic">Delivery Pincode:</span>
-                  <span className="font-semibold text-amber-600">Enter PIN to calculate</span>
-                </div>
-              )}
-            </div>
+                </>
+              );
+            })()}
 
             {/* ====================================================== */}
             {/* AUTHORITATIVE PRICING SUMMARY CARD (STAGE 5 DRIVEN)    */}
             {/* ====================================================== */}
-            <div className="p-4 bg-slate-900 text-white rounded-2xl shadow-card space-y-3">
+            <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-400">
-                      Authoritative Quotation
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Price Summary
                     </span>
-                    {isCalculatingPrice ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-mono text-amber-300">
-                        <RiLoader4Line className="w-3 h-3 animate-spin" />
-                        Calculating...
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400">
-                        <RiCheckboxCircleLine className="w-3 h-3" />
-                        Stage 5 Verified
-                      </span>
-                    )}
                   </div>
-                  <div className="text-xs text-slate-300 font-mono">
-                    {selectedQuantity} units × ₹{serverUnitPrice.toFixed(2)} / unit
+                  <div className="text-xs text-slate-500 font-mono">
+                    {selectedQuantity} units @ {formatCurrency(serverUnitPrice)}/unit
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <div className="text-2xl sm:text-3xl font-black font-mono text-white">
+                  <div className="text-2xl font-bold font-mono text-slate-900">
                     {formatCurrency(effectiveSubtotal)}
                   </div>
                   <div className="text-[10px] text-slate-400 font-mono">
@@ -3300,57 +3299,107 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
               </div>
 
               {/* Price Details Bar */}
-              <div className="pt-2.5 border-t border-slate-800 space-y-1.5">
-                <div className="flex items-center justify-between text-xs text-slate-300 font-mono">
-                  <span className="text-slate-400">Total Product Price:</span>
-                  <span className="font-bold text-white">{formatCurrency(basePrintSubtotal)}</span>
+              <div className="pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
+                <div className="flex items-center justify-between">
+                  <span>Product Price</span>
+                  <span className="font-semibold">{formatCurrency(basePrintSubtotal)}</span>
                 </div>
                 {activeDesignFee > 0 && (
-                  <div className="flex items-center justify-between text-xs text-amber-300 font-mono">
-                    <span className="flex items-center gap-1.5 text-amber-400">
-                      <RiSparklingFill className="w-3.5 h-3.5 text-amber-400" />
-                      Design Charge:
-                    </span>
-                    <span className="font-bold">+{formatCurrency(activeDesignFee)}</span>
+                  <div className="flex items-center justify-between">
+                    <span>Design Fee</span>
+                    <span className="font-semibold">+{formatCurrency(activeDesignFee)}</span>
                   </div>
                 )}
                 {rawArtworkPrice > 0 && (
-                  <div className="flex items-center justify-between text-xs text-amber-300 font-mono">
-                    <span className="flex items-center gap-1.5 text-amber-400">
-                      Prepress Artwork Fee:
-                    </span>
-                    <span className="font-bold">+{formatCurrency(rawArtworkPrice)}</span>
+                  <div className="flex items-center justify-between">
+                    <span>Artwork Fee</span>
+                    <span className="font-semibold">+{formatCurrency(rawArtworkPrice)}</span>
                   </div>
                 )}
-                <div className="flex items-center justify-between text-xs text-slate-300 font-mono">
-                  <span className="flex items-center gap-1.5 text-sky-400">
-                    <RiTruckLine className="w-3.5 h-3.5" />
-                    Delivery Charge{deliveryPincode.length === 6 && shippingQuote?.zoneCode ? ` (${shippingQuote.zoneCode})` : ''}:
-                  </span>
-                  <span className="font-bold">
+                <div className="flex items-center justify-between">
+                  <span>Delivery</span>
+                  <span className="font-semibold">
                     {deliveryPincode.length === 6 && shippingQuote && shippingQuote.status !== 'PENDING' ? (
                       effectiveShippingFee > 0 ? (
                         `+${formatCurrency(effectiveShippingFee)}`
-                      ) : shippingQuote.isFreeShippingApplied ? (
-                        <span className="text-emerald-400">FREE</span>
+                      ) : shippingQuote.isFreeShippingApplied || Number(shippingQuote.finalShippingAmount) === 0 ? (
+                        'FREE'
                       ) : (
-                        <span className="text-slate-400 font-normal">Calculated at checkout</span>
+                        'TBD'
                       )
                     ) : (
-                      <span className="text-slate-400 font-normal">Calculated at checkout</span>
+                      'TBD'
                     )}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-xs text-slate-300 flex-wrap gap-2 pt-1 border-t border-slate-800/80">
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-400">GST (18% on Product + Design + Delivery):</span>
-                    <span className="font-mono text-slate-200">+{formatCurrency(effectiveTax)}</span>
-                  </div>
-                  <div className="flex items-center gap-2 font-bold text-white">
-                    <span className="text-slate-300">Total Payable:</span>
-                    <span className="font-mono text-amber-400 font-black text-base">{formatCurrency(effectiveGrandTotal)}</span>
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100 font-bold text-slate-900">
+                  <span>Total (incl. GST)</span>
+                  <span className="text-sm font-mono">{formatCurrency(effectiveGrandTotal)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* ====================================================== */}
+            {/* PRIMARY & SECONDARY CTA BUTTONS (Desktop - Below Spec)  */}
+            {/* ====================================================== */}
+            <div className="hidden lg:block space-y-2.5 pt-4">
+              {!isVariantAllocationValid && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-900 flex items-start gap-2 shadow-2xs">
+                  <RiErrorWarningLine className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <p className="font-bold text-red-800">Variant Quantity Allocation Incomplete</p>
+                    <p className="text-[11px] text-red-700 leading-tight">
+                      {totalVariantAllocated < selectedQuantity
+                        ? `Please allocate ${remainingVariantQty} more units across variants to reach your order quantity of ${selectedQuantity} (Current: ${totalVariantAllocated}).`
+                        : `Total allocated (${totalVariantAllocated}) exceeds order quantity of ${selectedQuantity} by ${totalVariantAllocated - selectedQuantity}. Please reduce variant quantities.`}
+                    </p>
                   </div>
                 </div>
+              )}
+
+              {rulesEvaluation.invalidCombinations && rulesEvaluation.invalidCombinations.length > 0 && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-900 flex items-start gap-2 shadow-2xs">
+                  <RiErrorWarningLine className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <p className="font-bold text-red-800">Configuration Rule Conflict</p>
+                    <p className="text-[11px] text-red-700 leading-tight">
+                      {rulesEvaluation.invalidCombinations[0].message}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="w-full">
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={
+                    isCalculatingPrice ||
+                    !isVariantAllocationValid ||
+                    rulesEvaluation.invalidCombinations.length > 0 ||
+                    isExceedingSingleMax ||
+                    Boolean(quantityValidationError)
+                  }
+                  className={`w-full h-[48px] font-semibold text-sm rounded-[8px] flex items-center justify-center gap-2 transition-colors ${
+                    (!isVariantAllocationValid ||
+                      rulesEvaluation.invalidCombinations.length > 0 ||
+                      isExceedingSingleMax ||
+                      Boolean(quantityValidationError))
+                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      : 'bg-[#F4C41C] hover:bg-[#E0B212] text-black cursor-pointer'
+                  }`}
+                >
+                  <span className="truncate">
+                    {rulesEvaluation.invalidCombinations.length > 0
+                      ? 'Rule Conflict'
+                      : !isVariantAllocationValid
+                      ? `Allocate (${totalVariantAllocated}/${selectedQuantity})`
+                      : isEditCartMode
+                      ? 'Update Cart'
+                      : 'Add to cart'}
+                  </span>
+                  <RiShoppingBag3Line className="w-4 h-4 shrink-0" />
+                </button>
               </div>
             </div>
           </div>
@@ -3379,6 +3428,8 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
               prev.quantity === updated.quantity &&
               prev.designServiceFee === updated.designServiceFee &&
               prev.artworkFile?.fileUrl === updated.artworkFile?.fileUrl &&
+              prev.designNotes === updated.designNotes &&
+              JSON.stringify(prev.designBrief || null) === JSON.stringify(updated.designBrief || null) &&
               JSON.stringify(prev.artworkFiles || {}) === JSON.stringify(updated.artworkFiles || {})
             ) {
               return prev;
@@ -3513,54 +3564,21 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
         </div>
       )}
 
-      {/* Designer Support Helpline Modal */}
-      {isDesignerModalOpen && (
-        <div className="fixed inset-0 z-[200] bg-black/60 backdrop-blur-2xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 space-y-4 shadow-2xl animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <RiCustomerService2Line className="w-5 h-5 text-amber-500" />
-                <h3 className="text-sm font-bold text-slate-900">Print & Packaging Specialist</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsDesignerModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700"
-              >
-                <RiCloseLine className="w-5 h-5" />
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Need custom die-lines, structural inserts, or artwork layout assistance for{' '}
-              <strong>{product.name}</strong>? Our specialists are available for consultation.
-            </p>
-
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1 text-xs">
-              <p className="font-semibold text-slate-800">Direct Desk Helpline:</p>
-              <p className="text-amber-800 font-mono font-bold">+91 (022) 2840-2100</p>
-              <p className="text-slate-500 text-[11px]">Email: support@printbazzar.in (Mon-Sat 9AM-8PM IST)</p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setIsDesignerModalOpen(false)}
-              className="w-full h-10 bg-[#F4C41C] hover:bg-[#E0B212] text-black text-xs font-bold rounded-lg transition-colors border border-amber-300"
-            >
-              Understood
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Standalone Hire a Designer Enquiry Modal */}
+      <HireDesignerModal
+        isOpen={isDesignerModalOpen}
+        onClose={() => setIsDesignerModalOpen(false)}
+      />
 
       {/* ======================================================== */}
       {/* MOBILE STICKY BOTTOM ACTION BAR (Appears at Price Sec)    */}
       {/* ======================================================== */}
       <div
-        className={`lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.12)] px-4 py-2.5 transition-all duration-300 ease-in-out ${showMobileStickyBar
-          ? 'translate-y-0 opacity-100 pointer-events-auto'
-          : 'translate-y-full opacity-0 pointer-events-none'
-          }`}
+        className={`lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.12)] px-4 py-2.5 transition-all duration-300 ease-in-out ${
+          showMobileStickyBar
+            ? 'translate-y-0 opacity-100 pointer-events-auto'
+            : 'translate-y-full opacity-0 pointer-events-none'
+        }`}
         style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom, 0.625rem))' }}
       >
         <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
@@ -3584,20 +3602,21 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
             type="button"
             onClick={handleAddToCart}
             disabled={isCalculatingPrice || !isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0}
-            className={`h-11 px-5 sm:px-6 font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs flex items-center justify-center gap-1.5 shrink-0 transition-transform active:scale-95 ${(!isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0)
-              ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-              : 'bg-[#F4C41C] hover:bg-[#E0B212] text-black cursor-pointer'
-              }`}
+            className={`h-11 px-5 sm:px-6 font-bold text-xs sm:text-sm rounded-xl border border-black/10 shadow-xs flex items-center justify-center gap-1.5 shrink-0 transition-transform active:scale-95 ${
+              (!isVariantAllocationValid || rulesEvaluation.invalidCombinations.length > 0)
+                ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                : 'bg-[#F4C41C] hover:bg-[#E0B212] text-black cursor-pointer'
+            }`}
           >
             <RiShoppingCart2Line className="w-4 h-4 shrink-0" />
             <span>
               {rulesEvaluation.invalidCombinations.length > 0
                 ? 'Conflict'
                 : !isVariantAllocationValid
-                  ? 'Allocate'
-                  : isEditCartMode
-                    ? 'Update Cart'
-                    : 'Add to Cart'}
+                ? 'Allocate'
+                : isEditCartMode
+                ? 'Update Cart'
+                : 'Add to Cart'}
             </span>
           </button>
         </div>

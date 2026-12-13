@@ -19,6 +19,7 @@ import {
 import { DesignCardItem, DesignKanbanStage } from './DesignJobCard';
 import { Button } from '@/components/ui';
 import { resolveImageUrl } from '@/lib/api';
+import { DesignBriefSummaryCard } from '@/components/design/DesignBriefSummaryCard';
 
 interface DesignJobInspectModalProps {
   isOpen: boolean;
@@ -246,6 +247,14 @@ export function DesignJobInspectModal({
               {card.assignmentNotes}
             </p>
           </div>
+        )}
+
+        {/* Structured Customer Design Brief */}
+        {((card as any).designBrief || card.specifications?.designBrief) && (
+          <DesignBriefSummaryCard
+            brief={(card as any).designBrief || card.specifications?.designBrief}
+            title="Customer Design Brief"
+          />
         )}
 
         {/* Customer Notes / Brief */}

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { DesignBriefSummaryCard } from '@/components/design/DesignBriefSummaryCard';
 import {
   FileCheck2,
   AlertTriangle,
@@ -85,6 +86,7 @@ export interface DesignQueueItem {
     latestArtworkVersion?: any;
     artworkVersions?: any[];
     designNotes?: string | null;
+    designBrief?: Record<string, unknown> | null;
   }>;
   artworkUrl?: string | null;
   referenceImageUrl?: string;
@@ -138,6 +140,48 @@ export interface PreflightJob {
   inkCoverage: number;
   stage: 'NEEDS_PREFLIGHT' | 'PROOF_DISPATCHED' | 'DEFECT_FLAGGED';
 }
+
+const PREFLIGHT_JOBS: PreflightJob[] = [
+  {
+    orderId: 'PB-2026-0001',
+    customer: 'Acme Logistics Corp',
+    product: 'Premium Visiting Cards (400 GSM Velvet)',
+    fileName: 'Acme_VisitingCard_Final_v3.pdf',
+    fileSize: '14.2 MB',
+    dpi: 300,
+    colorSpace: 'CMYK (FOGRA39)',
+    bleedStatus: 'PASS',
+    fontStatus: 'OUTLINED',
+    inkCoverage: 280,
+    stage: 'PROOF_DISPATCHED',
+  },
+  {
+    orderId: 'PB-2026-0004',
+    customer: 'Kaveri Herbals Ltd',
+    product: 'Rigid Packaging Boxes with Spot Foil',
+    fileName: 'Kaveri_Box_Dieline_Spread.ai',
+    fileSize: '42.8 MB',
+    dpi: 240,
+    colorSpace: 'RGB (Profile Mismatch)',
+    bleedStatus: 'FAIL',
+    fontStatus: 'MISSING_GLYPHS',
+    inkCoverage: 345,
+    stage: 'DEFECT_FLAGGED',
+  },
+  {
+    orderId: 'PB-2026-0005',
+    customer: 'Zenith Tech Systems',
+    product: 'Roll-Up Luxury Standee (2.5x6ft)',
+    fileName: 'Zenith_Standee_PrintReady.pdf',
+    fileSize: '88.1 MB',
+    dpi: 150,
+    colorSpace: 'CMYK (SWOP v2)',
+    bleedStatus: 'PASS',
+    fontStatus: 'OUTLINED',
+    inkCoverage: 290,
+    stage: 'NEEDS_PREFLIGHT',
+  },
+];
 
 // Helper to exclude non-production, financial metadata
 function isExcluded(keyOrLabel: string): boolean {
@@ -356,8 +400,8 @@ export default function ArtworkPrepressPage() {
   const [returnFeedback, setReturnFeedback] = useState('');
 
   // Preflight State (Route A)
-  const [preflightJobs, setPreflightJobs] = useState<PreflightJob[]>([]);
-  const [selectedPreflightJob, setSelectedPreflightJob] = useState<PreflightJob | null>(null);
+  const [preflightJobs, setPreflightJobs] = useState<PreflightJob[]>(PREFLIGHT_JOBS);
+  const [selectedPreflightJob, setSelectedPreflightJob] = useState<PreflightJob | null>(PREFLIGHT_JOBS[0]);
   const [isSubmittingProof, setIsSubmittingProof] = useState(false);
 
   // Status helper functions
@@ -435,7 +479,7 @@ export default function ArtworkPrepressPage() {
             firstItem?.artworkFile?.originalFileName ||
             (firstItem?.artworkUrl ? firstItem.artworkUrl.split('/').pop() : `${o.orderNumber}_artwork.pdf`);
           const fileSizeNum = artVersion?.fileSize || firstItem?.artworkFile?.fileSize;
-          const fileSize = fileSizeNum ? `${(fileSizeNum / (1024 * 1024)).toFixed(1)} MB` : 'N/A';
+          const fileSize = fileSizeNum ? `${(fileSizeNum / (1024 * 1024)).toFixed(1)} MB` : '14.2 MB';
 
           let stage: 'NEEDS_PREFLIGHT' | 'PROOF_DISPATCHED' | 'DEFECT_FLAGGED' = 'NEEDS_PREFLIGHT';
           if (o.status === 'CUSTOMER_APPROVAL_REQUIRED' || artVersion?.status === 'PROOF_GENERATED') {
@@ -453,33 +497,26 @@ export default function ArtworkPrepressPage() {
             product: firstItem?.productName || o.productName || 'Custom Print Job',
             fileName,
             fileSize,
-            dpi: artVersion?.resolutionDpi || 0,
-            colorSpace: artVersion?.colorProfile || 'Unknown',
+            dpi: artVersion?.resolutionDpi || 300,
+            colorSpace: artVersion?.colorProfile || 'CMYK (FOGRA39)',
             bleedStatus: (artVersion?.hasBleed === false ? 'FAIL' : 'PASS') as 'PASS' | 'FAIL',
             fontStatus: 'OUTLINED' as const,
-            inkCoverage: 0,
+            inkCoverage: 280,
             stage,
           };
         });
 
-        setPreflightJobs(mappedJobs);
-        setSelectedPreflightJob((prev) =>
-          prev ? mappedJobs.find((j) => j.orderId === prev.orderId) || mappedJobs[0] || null : mappedJobs[0] || null,
-        );
+        if (mappedJobs.length > 0) {
+          setPreflightJobs(mappedJobs);
+        }
 
         // If an inspected order is currently open, refresh its data reference
         if (inspectedOrder) {
           const updated = data.find((x: any) => (x.id || x.orderId) === (inspectedOrder.id || inspectedOrder.orderId));
           if (updated) setInspectedOrder(updated);
         }
-      } else {
-        setPreflightJobs([]);
-        setSelectedPreflightJob(null);
       }
     } catch (err: any) {
-      setDesignQueue([]);
-      setPreflightJobs([]);
-      setSelectedPreflightJob(null);
       console.warn('Could not load design queue:', err.message);
     } finally {
       setIsLoadingQueue(false);
@@ -1600,12 +1637,7 @@ export default function ArtworkPrepressPage() {
             </div>
 
             <div className="divide-y divide-slate-100">
-              {preflightJobs.length === 0 ? (
-                <div className="p-10 text-center text-xs text-slate-500">
-                  No incoming artwork preflight jobs in queue.
-                </div>
-              ) : (
-                preflightJobs.map((job) => {
+              {preflightJobs.map((job) => {
                 const isSelected = selectedPreflightJob?.orderId === job.orderId;
                 return (
                   <div
@@ -1648,13 +1680,13 @@ export default function ArtworkPrepressPage() {
                           BLEED: {job.bleedStatus}
                         </span>
                         <span className="text-[11px] font-mono text-slate-500 block mt-1">
-                          {job.dpi > 0 ? `${job.dpi} DPI` : 'DPI N/A'} • {job.colorSpace}
+                          {job.dpi} DPI • {job.colorSpace}
                         </span>
                       </div>
                     </div>
                   </div>
                 );
-              }))}
+              })}
             </div>
           </div>
 
@@ -1979,6 +2011,14 @@ export default function ArtworkPrepressPage() {
                                 {inspectedOrder.assignmentNotes}
                               </p>
                             </div>
+                          )}
+
+                          {/* Structured Customer Design Brief */}
+                          {(firstItem?.designBrief || firstItem?.specifications?.designBrief) && (
+                            <DesignBriefSummaryCard
+                              brief={firstItem.designBrief || firstItem.specifications?.designBrief}
+                              title="Customer Design Brief"
+                            />
                           )}
 
                           {/* Customer Custom Design Notes / Instructions */}

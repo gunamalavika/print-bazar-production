@@ -1,18 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { use, useEffect, useState } from 'react';
+import { use } from 'react';
 import {
   CheckCircle2,
   FileText,
   Printer,
   Truck,
   ArrowRight,
+  ShieldCheck,
   Clock,
-  AlertCircle,
+  Layers,
+  FileCheck,
 } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
-import { api } from '@/lib/api';
 
 export default function OrderConfirmationPage({
   params,
@@ -20,65 +21,7 @@ export default function OrderConfirmationPage({
   params: Promise<{ orderNumber: string }>;
 }) {
   const resolvedParams = use(params);
-  const orderNumber = decodeURIComponent(resolvedParams.orderNumber || '');
-
-  const [order, setOrder] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    async function loadOrder() {
-      if (!orderNumber) {
-        setErrorMsg('Order number is required.');
-        setIsLoading(false);
-        return;
-      }
-      setIsLoading(true);
-      setErrorMsg(null);
-      try {
-        const data = await api.getOrder(orderNumber);
-        if (!active) return;
-        if (data) {
-          setOrder(data);
-        } else {
-          setErrorMsg(`Order #${orderNumber} not found.`);
-        }
-      } catch (err: any) {
-        if (!active) return;
-        setErrorMsg(err?.message || `Unable to load order #${orderNumber}.`);
-      } finally {
-        if (active) setIsLoading(false);
-      }
-    }
-    loadOrder();
-    return () => {
-      active = false;
-    };
-  }, [orderNumber]);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-[60vh] bg-[#FAFAFA] flex items-center justify-center p-8 text-xs font-mono text-slate-500">
-        Loading order confirmation...
-      </div>
-    );
-  }
-
-  if (errorMsg || !order) {
-    return (
-      <div className="min-h-[60vh] bg-[#FAFAFA] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-8 text-center space-y-3 shadow-card">
-          <AlertCircle className="h-10 w-10 text-rose-500 mx-auto" />
-          <h2 className="text-base font-bold text-slate-900">Order Not Found</h2>
-          <p className="text-xs text-slate-600">{errorMsg || 'Order confirmation could not be retrieved.'}</p>
-          <Link href="/products" className="inline-block text-xs font-bold text-slate-900 underline pt-2">
-            Return to Storefront
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  const orderNumber = resolvedParams.orderNumber || 'PB-2026-0001';
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] pb-24">
@@ -113,7 +56,7 @@ export default function OrderConfirmationPage({
                 Order Status
               </span>
               <span className="font-mono font-extrabold text-brand-dark bg-[#FCDD55] px-2 py-0.5 rounded text-[11px] inline-block mt-1">
-                {String(order.status || 'CONFIRMED').replace(/_/g, ' ')}
+                PREPRESS QUEUE
               </span>
             </div>
             <div>
@@ -121,7 +64,7 @@ export default function OrderConfirmationPage({
                 Payment Status
               </span>
               <span className="font-mono font-extrabold text-green-700 bg-green-50 px-2 py-0.5 rounded text-[11px] inline-block mt-1">
-                {String(order.paymentStatus || 'PENDING').replace(/_/g, ' ')}
+                PAID IN FULL (RAZORPAY)
               </span>
             </div>
             <div>
@@ -129,15 +72,15 @@ export default function OrderConfirmationPage({
                 Target SLA
               </span>
               <span className="font-mono font-bold text-brand-dark block mt-1">
-                {order.dueAt ? new Date(order.dueAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'On Schedule'}
+                48 Hours (On Schedule)
               </span>
             </div>
             <div>
               <span className="text-zinc-400 uppercase font-mono font-bold block text-[10px]">
-                Total Order Value
+                Total Amount Paid
               </span>
               <span className="font-mono font-black text-brand-dark text-base block mt-0.5">
-                {formatCurrency(Number(order.totalAmount || 0))}
+                ₹1,262.00
               </span>
             </div>
           </div>

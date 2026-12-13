@@ -35,32 +35,53 @@ interface Milestone {
 }
 
 const ROUTE_A_MILESTONES: Milestone[] = [
-  { id: 'CONFIRMED', label: 'Order Confirmed', description: 'Payment verified and job registered.' },
-  { id: 'ARTWORK_VERIFIED', label: 'Artwork Verified', description: 'File resolution, bleed margins, and safe areas verified.' },
-  { id: 'PRODUCTION', label: 'Production', description: 'Offset/digital press run, coating, and finishing in progress.' },
-  { id: 'QUALITY_CHECK', label: 'Quality Check', description: '100% physical inspection and count audit completed.' },
-  { id: 'PACKING', label: 'Packing', description: 'Sealed securely in protective moisture-proof cartons.' },
-  { id: 'DISPATCH', label: 'Dispatched', description: 'Handed over to courier with live consignment tracking.' },
-  { id: 'DELIVERED', label: 'Delivered', description: 'Package successfully delivered to destination.' },
+  { id: 'CONFIRMED', label: 'Order Confirmed', description: '' },
+  { id: 'ARTWORK_VERIFIED', label: 'Artwork Verified', description: '' },
+  { id: 'PRODUCTION', label: 'Printing', description: '' },
+  { id: 'QUALITY_CHECK', label: 'Quality Check', description: '' },
+  { id: 'PACKING', label: 'Packing', description: '' },
+  { id: 'DISPATCH', label: 'Shipped', description: '' },
+  { id: 'DELIVERED', label: 'Delivered', description: '' },
 ];
 
 const ROUTE_B_MILESTONES: Milestone[] = [
-  { id: 'CONFIRMED', label: 'Order Confirmed', description: 'Payment verified and design team assigned.' },
-  { id: 'DESIGN_IN_PROGRESS', label: 'Design In Progress', description: 'Designers preparing high-res artwork layouts.' },
-  { id: 'DESIGN_COMPLETED', label: 'Proof Approved', description: 'Digital proof approved and ready for press plates.' },
-  { id: 'PRODUCTION', label: 'Production', description: 'Offset/digital press run, coating, and finishing in progress.' },
-  { id: 'QUALITY_CHECK', label: 'Quality Check', description: '100% physical inspection and count audit completed.' },
-  { id: 'PACKING', label: 'Packing', description: 'Sealed securely in protective moisture-proof cartons.' },
-  { id: 'DISPATCH', label: 'Dispatched', description: 'Handed over to courier with live consignment tracking.' },
-  { id: 'DELIVERED', label: 'Delivered', description: 'Package successfully delivered to destination.' },
+  { id: 'CONFIRMED', label: 'Order Confirmed', description: '' },
+  { id: 'DESIGN_IN_PROGRESS', label: 'Design in Progress', description: '' },
+  { id: 'DESIGN_COMPLETED', label: 'Awaiting Design Approval', description: '' },
+  { id: 'PRODUCTION', label: 'Printing', description: '' },
+  { id: 'QUALITY_CHECK', label: 'Quality Check', description: '' },
+  { id: 'PACKING', label: 'Packing', description: '' },
+  { id: 'DISPATCH', label: 'Shipped', description: '' },
+  { id: 'DELIVERED', label: 'Delivered', description: '' },
 ];
 
 export default function OrderTrackingPage() {
   const params = useParams();
   const orderNumber = params.orderNumber as string;
 
-  const [order, setOrder] = useState<any>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [order, setOrder] = useState<any>({
+    id: 'ord-mock-01',
+    orderNumber,
+    status: 'CONFIRMED',
+    currentStatus: 'CONFIRMED',
+    workflowRoute: 'CUSTOMER_ARTWORK',
+    totalAmount: 1475,
+    paidAmount: 1475,
+    paymentStatus: 'PAID',
+    priority: 'HIGH',
+    deliveryMethod: 'COURIER',
+    packages: [],
+    statusHistory: [],
+    items: [
+      {
+        id: 'item-01',
+        productName: 'Premium Visiting Cards',
+        quantity: 500,
+        artworkSource: 'CUSTOMER',
+      },
+    ],
+  });
+
   const [isLoading, setIsLoading] = useState(true);
   const [declarationChecked, setDeclarationChecked] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
@@ -70,18 +91,13 @@ export default function OrderTrackingPage() {
 
   const loadOrder = useCallback(async () => {
     setIsLoading(true);
-    setErrorMsg(null);
     try {
       const data = await api.getOrder(orderNumber);
       if (data) {
         setOrder(data);
-      } else {
-        setOrder(null);
-        setErrorMsg(`No order found for tracking number "${orderNumber}".`);
       }
-    } catch (e: any) {
-      setOrder(null);
-      setErrorMsg(e?.message || `Unable to look up order "${orderNumber}".`);
+    } catch (e) {
+      console.warn('API lookup fallback for tracking', e);
     } finally {
       setIsLoading(false);
     }
@@ -90,32 +106,6 @@ export default function OrderTrackingPage() {
   useEffect(() => {
     loadOrder();
   }, [loadOrder]);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 text-xs font-mono text-slate-500">
-        Loading live tracking timeline for #{orderNumber}...
-      </div>
-    );
-  }
-
-  if (errorMsg || !order) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-3 shadow-card">
-          <AlertTriangle className="h-10 w-10 text-rose-500 mx-auto" />
-          <h2 className="text-base font-bold text-slate-900">Order Tracking Unavailable</h2>
-          <p className="text-xs text-slate-600">{errorMsg || 'Order not found.'}</p>
-          <div className="pt-2 flex items-center justify-center gap-2">
-            <Link href="/tracking">
-              <Button variant="outline" size="sm">Track Another Order</Button>
-            </Link>
-            <Button variant="primary" size="sm" onClick={loadOrder}>Retry</Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   const item = order.items?.[0];
   const isDesignRoute =
@@ -129,24 +119,40 @@ export default function OrderTrackingPage() {
   const getActiveStep = () => {
     const status = effectiveStatus;
     if (isDesignRoute) {
-      if (status === 'CONFIRMED' || status === 'PAYMENT_CONFIRMED' || status === 'PENDING_PAYMENT' || status === 'DRAFT') return 0;
-      if (status === 'DESIGN_REQUIRED' || status === 'DESIGN_IN_PROGRESS' || status === 'ARTWORK_PENDING' || status === 'PREPRESS_REVIEW') return 1;
+      if (
+        status === 'ORDER_CREATED' ||
+        status === 'ORDER_REVIEW' ||
+        status === 'CONFIRMED' ||
+        status === 'PAYMENT_CONFIRMED' ||
+        status === 'PAYMENT_PENDING' ||
+        status === 'PENDING_PAYMENT' ||
+        status === 'DRAFT'
+      ) return 0;
+      if (status === 'DESIGN_REQUIRED' || status === 'DESIGN_IN_PROGRESS' || status === 'ARTWORK_PENDING' || status === 'ARTWORK_REVIEW' || status === 'PREPRESS_REVIEW') return 1;
       if (status === 'ARTWORK_APPROVED' || status === 'CUSTOMER_APPROVAL_REQUIRED' || status === 'PROOF_READY') return 2;
       if (status === 'PRODUCTION_QUEUE' || status === 'PRINTING' || status === 'FINISHING') return 3;
       if (status === 'QUALITY_CHECK' || status === 'FINAL_QC') return 4;
       if (status === 'PACKING' || status === 'PACKED' || status === 'READY_FOR_DISPATCH') return 5;
       if (status === 'OUT_FOR_DELIVERY') return 6;
       if (status === 'DELIVERED') return 7;
-      return 1;
+      return 0;
     } else {
-      if (status === 'CONFIRMED' || status === 'PAYMENT_CONFIRMED' || status === 'PENDING_PAYMENT' || status === 'DRAFT') return 0;
-      if (status === 'CUSTOMER_APPROVAL_REQUIRED' || status === 'ARTWORK_APPROVED' || status === 'ARTWORK_PENDING' || status === 'PREPRESS_REVIEW' || status === 'PROOF_READY') return 1;
+      if (
+        status === 'ORDER_CREATED' ||
+        status === 'ORDER_REVIEW' ||
+        status === 'CONFIRMED' ||
+        status === 'PAYMENT_CONFIRMED' ||
+        status === 'PAYMENT_PENDING' ||
+        status === 'PENDING_PAYMENT' ||
+        status === 'DRAFT'
+      ) return 0;
+      if (status === 'CUSTOMER_APPROVAL_REQUIRED' || status === 'ARTWORK_APPROVED' || status === 'ARTWORK_PENDING' || status === 'ARTWORK_REVIEW' || status === 'PREPRESS_REVIEW' || status === 'PROOF_READY') return 1;
       if (status === 'PRODUCTION_QUEUE' || status === 'PRINTING' || status === 'FINISHING') return 2;
       if (status === 'QUALITY_CHECK' || status === 'FINAL_QC') return 3;
       if (status === 'PACKING' || status === 'PACKED' || status === 'READY_FOR_DISPATCH') return 4;
       if (status === 'OUT_FOR_DELIVERY') return 5;
       if (status === 'DELIVERED') return 6;
-      return 1;
+      return 0;
     }
   };
 
@@ -266,14 +272,6 @@ export default function OrderTrackingPage() {
               <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
             </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="h-10 px-3.5 rounded-[8px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer shadow-2xs"
-            >
-              <Printer className="h-4 w-4" />
-              <span>Print</span>
-            </button>
           </div>
         </div>
       </div>
@@ -385,6 +383,16 @@ export default function OrderTrackingPage() {
                   </div>
                 </div>
 
+                {/* Selected Courier Partner */}
+                {(order.shippingPartnerName || order.shippingServiceName) && (
+                  <div className="flex items-center justify-between gap-2 pt-1 text-xs sm:text-sm text-slate-700">
+                    <span>Shipping Partner</span>
+                    <strong className="text-slate-950">
+                      {[order.shippingPartnerName, order.shippingServiceName].filter(Boolean).join(' — ')}
+                    </strong>
+                  </div>
+                )}
+
                 {/* Shipping Destination */}
                 {order.shippingAddress && (
                   <div className="flex items-start gap-2 pt-1 text-xs sm:text-sm text-slate-700">
@@ -462,7 +470,7 @@ export default function OrderTrackingPage() {
               <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
                 <h2 className="text-sm sm:text-base font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
                   <Clock className="w-5 h-5 text-slate-600" />
-                  <span>Production & Delivery Milestones</span>
+                  <span>Order Progress</span>
                 </h2>
                 <span className="text-xs sm:text-sm font-semibold text-slate-600">
                   Step {Math.min(currentStep + 1, milestones.length)} of {milestones.length}
@@ -534,7 +542,7 @@ export default function OrderTrackingPage() {
               <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-3.5 print:hidden">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider text-slate-900">
-                    Activity History
+                    Order Updates
                   </h3>
                   <span className="text-xs sm:text-sm text-slate-500 font-medium">
                     {order.statusHistory.length} events

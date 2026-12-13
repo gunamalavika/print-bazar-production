@@ -296,8 +296,8 @@ export function Navbar() {
       <div className="w-full max-w-full bg-white border-b border-[#E5E5E5] sticky top-0 z-50 shadow-2xs">
         <TopMarqueeBar />
 
-        <header className="px-3 sm:px-8 py-2 sm:py-2.5 bg-white w-full relative z-30">
-          <div className="mx-auto max-w-7xl flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
+        <header className="py-2 sm:py-2.5 bg-white w-full relative z-30">
+          <div className="store-container flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
             {/* Brand Logo */}
             <Link
               href="/"
@@ -490,7 +490,7 @@ export function Navbar() {
           className="hidden md:block bg-white border-b border-[#E5E7EB] relative z-40"
           aria-label="Main Storefront Navigation"
         >
-          <div className="mx-auto max-w-7xl px-4 sm:px-8 py-2 relative">
+          <div className="store-container py-2 relative">
             {/* Offscreen measurement strip for responsive tablet/desktop overflow */}
             <div
               aria-hidden="true"
@@ -653,7 +653,7 @@ export function Navbar() {
               onMouseLeave={scheduleCloseMenu}
               className="absolute left-0 right-0 top-full bg-white border-t border-b border-[#E5E5E5] shadow-md z-50"
             >
-              <div className="mx-auto max-w-7xl px-6 sm:px-8 py-6 max-h-[70vh] overflow-y-auto">
+              <div className="store-container py-6 max-h-[70vh] overflow-y-auto">
                 <div
                   className="grid gap-6"
                   style={{

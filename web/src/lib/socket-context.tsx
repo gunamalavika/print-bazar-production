@@ -28,9 +28,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   const socketRef = useRef<Socket | null>(null);
 
   useEffect(() => {
-    const socketHost = getApiHost(process.env.NEXT_PUBLIC_SOCKET_URL);
+    const apiHost = getApiHost();
 
-    const socket = io(socketHost || undefined, {
+    const socket = io(apiHost, {
       transports: ['polling', 'websocket'],
       reconnectionAttempts: 10,
       reconnectionDelay: 2000,

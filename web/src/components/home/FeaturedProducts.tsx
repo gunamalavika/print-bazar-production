@@ -79,7 +79,7 @@ export function FeaturedProducts() {
 
   return (
     <section className="bg-white py-12 sm:py-16 lg:py-20 border-b border-neutral-200/70 w-full max-w-full overflow-hidden">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="store-container">
         {/* Section Header: Responsive Title & View All */}
         <div className="flex items-start sm:items-center justify-between gap-3 mb-4 sm:mb-6">
           <div className="min-w-0 flex-1">
@@ -149,7 +149,7 @@ export function FeaturedProducts() {
             const primaryImg = prod.images?.find((img) => img.isPrimary) || prod.images?.[0];
             const fallbackImg =
               PRODUCT_FALLBACK_IMAGES[prod.slug] || '/images/home/prod-cards.jpg';
-            const resolvedImg = (primaryImg?.url ? resolveImageUrl(primaryImg.url) : '') || fallbackImg;
+            const resolvedImg = primaryImg?.url ? resolveImageUrl(primaryImg.url) : fallbackImg;
             const pricing = resolveProductCardPricing(prod);
 
             return (

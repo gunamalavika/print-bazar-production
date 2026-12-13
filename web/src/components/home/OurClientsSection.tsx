@@ -81,7 +81,7 @@ export function OurClientsSection({ initialSettings }: OurClientsSectionProps) {
       aria-label="Our Clients"
       className="bg-white py-8 sm:py-10 lg:py-12 border-b border-neutral-200/70 w-full max-w-full overflow-hidden"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center mb-6 sm:mb-8">
+      <div className="store-container text-center mb-6 sm:mb-8">
         <div className="inline-flex items-center justify-center gap-3 mb-1.5">
           <span className="h-[1px] w-6 sm:w-8 bg-neutral-300" />
           <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.22em] uppercase text-neutral-400">

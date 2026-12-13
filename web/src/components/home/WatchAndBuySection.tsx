@@ -145,7 +145,7 @@ export function WatchAndBuySection({ initialSettings }: WatchAndBuySectionProps)
       aria-label={heading || 'WATCH & BUY'}
       className="py-8 sm:py-12 bg-white border-b border-neutral-100 w-full max-w-full overflow-hidden"
     >
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+      <div className="store-container">
         {/* Centered Section Heading */}
         <div className="flex flex-col items-center justify-center text-center mb-6 sm:mb-8">
           <h2 className="text-2xl sm:text-3xl lg:text-[32px] font-bold text-neutral-900 tracking-tight">
@@ -201,7 +201,7 @@ export function WatchAndBuySection({ initialSettings }: WatchAndBuySectionProps)
                 >
                   {/* Video 9:16 Thumbnail Area */}
                   <div className="relative aspect-[9/16] w-full bg-neutral-900 rounded-t-xl overflow-hidden">
-                    {resolveImageUrl(video.thumbnailUrl) ? (
+                    {video.thumbnailUrl ? (
                       <img
                         src={resolveImageUrl(video.thumbnailUrl)}
                         alt={video.title || prod?.name || 'Watch & Buy Video'}
@@ -253,7 +253,7 @@ export function WatchAndBuySection({ initialSettings }: WatchAndBuySectionProps)
                       className="p-2.5 sm:p-3 flex items-center gap-2.5 bg-white hover:bg-neutral-50 transition-colors border-t border-neutral-100 mt-auto"
                     >
                       <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg bg-neutral-50 border border-neutral-200/80 overflow-hidden shrink-0 flex items-center justify-center">
-                        {resolveImageUrl(prod.imageUrl) ? (
+                        {prod.imageUrl ? (
                           <img
                             src={resolveImageUrl(prod.imageUrl)}
                             alt={prod.name}
@@ -379,7 +379,7 @@ export function WatchAndBuySection({ initialSettings }: WatchAndBuySectionProps)
                   className="flex items-center gap-2.5 min-w-0 flex-1 group/prod"
                 >
                   <div className="w-9 h-9 rounded-lg bg-white overflow-hidden shrink-0">
-                    {resolveImageUrl(activeVideo.product.imageUrl) && (
+                    {activeVideo.product.imageUrl && (
                       <img
                         src={resolveImageUrl(activeVideo.product.imageUrl)}
                         alt={activeVideo.product.name}

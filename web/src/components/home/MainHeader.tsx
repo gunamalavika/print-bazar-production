@@ -32,8 +32,8 @@ export function MainHeader() {
   };
 
   return (
-    <header className="bg-white border-b border-brand-border px-4 sm:px-8 py-2.5 sm:py-3 sticky top-0 z-40">
-      <div className="mx-auto max-w-7xl flex items-center justify-between gap-6">
+    <header className="bg-white border-b border-brand-border py-2.5 sm:py-3 sticky top-0 z-40">
+      <div className="store-container flex items-center justify-between gap-6">
         {/* Brand Logo */}
         <Link href="/" className="flex items-center group flex-shrink-0" aria-label={`${settings.siteName || 'Print Bazzar'} Home`}>
           <img

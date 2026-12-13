@@ -403,6 +403,7 @@ export function ProductSetupStudio({
           fileCount: opt.fileCount || 0,
           fileSlotLabels: opt.fileSlotLabels || [],
           minMegapixels: opt.minMegapixels,
+          imageUrl: opt.imageUrl || null,
         })),
       })),
 

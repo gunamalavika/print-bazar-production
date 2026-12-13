@@ -100,7 +100,7 @@ export function Footer() {
           </Link>
         </div>
 
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="store-container space-y-10">
           {/* Equal 5-Column Grid: 4 Link Columns + Contact Us */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-8 pt-2">
             {columns.map((col) => (
@@ -253,7 +253,7 @@ export function Footer() {
 
       {/* Bottom Copyright Bar (#1A1C1B) */}
       <div className="w-full bg-[#1A1C1B] border-t border-neutral-800/80 py-4 text-neutral-400 text-xs pb-24 sm:pb-20 md:pb-4">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="store-container">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
             <p className="text-neutral-400">
               {settings.footerCopyright || '© 2026 Print Bazzar. All rights reserved.'}

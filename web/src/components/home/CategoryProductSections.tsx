@@ -76,7 +76,7 @@ function CategoryCarouselSection({ category }: { category: CategoryRowData }) {
 
   return (
     <section className="py-5 sm:py-7 border-b border-neutral-100 last:border-b-0 w-full max-w-full overflow-hidden">
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+      <div className="store-container">
         {/* Section Heading: Vertical yellow indicator + bold title on left, "View All ->" on right */}
         <div className="flex items-center justify-between gap-3 mb-4 sm:mb-5">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -288,7 +288,7 @@ export function CategoryProductSections() {
   if (isLoading) {
     return (
       <div className="py-6 bg-white">
-        <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8 animate-pulse space-y-8">
+        <div className="store-container animate-pulse space-y-8">
           {[1, 2].map((s) => (
             <div key={s} className="space-y-3">
               <div className="h-4 w-28 bg-[#F2E100]/40 rounded" />

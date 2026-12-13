@@ -52,7 +52,6 @@ interface OrderItemProduct {
   id: string;
   productId?: string;
   productName: string;
-  jobName?: string | null;
   sku?: string;
   quantity: number;
   unitPrice?: number;
@@ -369,7 +368,7 @@ export default function CustomerOrdersPage() {
         o.orderNumber?.toLowerCase().includes(q) ||
         o.status?.toLowerCase().includes(q) ||
         o.items?.some(
-          (i) =>
+          (i: any) =>
             i.productName?.toLowerCase().includes(q) ||
             i.jobName?.toLowerCase().includes(q) ||
             i.specifications?.jobName?.toLowerCase().includes(q)
@@ -409,8 +408,8 @@ export default function CustomerOrdersPage() {
   return (
     <div className="min-h-screen bg-[#F8F8F8] pb-28 md:pb-24 w-full max-w-full overflow-x-hidden">
       {/* 1. Page Header */}
-      <div className="bg-white border-b border-[#E5E5E5] blueprint-grid py-5 sm:py-7 px-4 sm:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+      <div className="bg-white border-b border-[#E5E5E5] blueprint-grid py-5 sm:py-7">
+        <div className="store-container flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
           <div>
             <div className="flex items-center gap-2 text-xs font-mono text-[#737373] uppercase tracking-widest mb-1.5">
               <Link href="/account" className="hover:text-black transition-colors">
@@ -451,7 +450,7 @@ export default function CustomerOrdersPage() {
       </div>
 
       {/* 2. Main Content Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 mt-6 space-y-6">
+      <div className="store-container mt-6 space-y-6">
         {/* Notification Banner */}
         {bannerMessage && (
           <div
@@ -800,11 +799,11 @@ export default function CustomerOrdersPage() {
                                   Qty: {item.quantity?.toLocaleString() || 1} pcs
                                 </span>
                               </div>
-                              {(item.jobName || item.specifications?.jobName) && (
+                              {((item as any).jobName || item.specifications?.jobName) && (
                                 <p className="text-xs text-slate-600 font-medium mt-0.5">
                                   Job Name:{' '}
                                   <span className="font-semibold text-slate-900">
-                                    {item.jobName || item.specifications?.jobName}
+                                    {(item as any).jobName || item.specifications?.jobName}
                                   </span>
                                 </p>
                               )}

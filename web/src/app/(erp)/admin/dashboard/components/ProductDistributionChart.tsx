@@ -35,10 +35,11 @@ export function ProductDistributionChart({ orders }: ProductDistributionChartPro
       const orderAmount = Number(o.totalAmount) || 0;
 
       if (items.length === 0) {
+        // Fallback for orders without explicit items array
         const key = 'Custom Commercial Print';
         const entry = map.get(key) || { name: key, orderCount: 0, totalUnits: 0, revenue: 0 };
         entry.orderCount += 1;
-        entry.totalUnits += 0;
+        entry.totalUnits += 100;
         entry.revenue += orderAmount;
         map.set(key, entry);
         return;
@@ -48,7 +49,7 @@ export function ProductDistributionChart({ orders }: ProductDistributionChartPro
         const key = item.productName || 'Print Product';
         const entry = map.get(key) || { name: key, orderCount: 0, totalUnits: 0, revenue: 0 };
         entry.orderCount += 1;
-        entry.totalUnits += Number(item.quantity) || 0;
+        entry.totalUnits += Number(item.quantity) || 100;
         entry.revenue += Number(item.totalPrice) || (orderAmount / items.length);
         map.set(key, entry);
       });

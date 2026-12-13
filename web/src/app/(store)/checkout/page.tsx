@@ -33,6 +33,7 @@ import {
 } from 'react-icons/ri';
 import { formatCurrency, getEstimatedDeliveryText } from '@/lib/utils';
 import { api, ShippingTaxCalculationResult } from '@/lib/api';
+import { validateDesignBrief } from '@/components/design/CommonDesignBriefForm';
 import { useAuth } from '@/lib/auth-context';
 import { CustomerAuthModal } from '@/components/auth/CustomerAuthModal';
 import { Button, Input, Badge } from '@/components/ui';
@@ -84,6 +85,7 @@ export interface CheckoutCartItem {
   referenceImageUrl?: string;
   selectedDesignService?: boolean;
   hasDesignService?: boolean;
+  designBrief?: any;
   designNotes?: string;
   customerNotes?: string;
   totalPrice?: number;
@@ -166,11 +168,13 @@ export default function CheckoutPage() {
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [isBusinessDetailsOpen, setIsBusinessDetailsOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
   // Authoritative Server Shipping & Tax Quote State
   const [shippingTaxQuote, setShippingTaxQuote] = useState<ShippingTaxCalculationResult | null>(null);
   const [enterpriseShippingQuote, setEnterpriseShippingQuote] = useState<any | null>(null);
+  const [selectedShippingServiceId, setSelectedShippingServiceId] = useState<string>('');
   const [isCalculatingQuote, setIsCalculatingQuote] = useState(false);
 
   // Load complete cart from sessionStorage or fallback to localStorage
@@ -342,6 +346,18 @@ export default function CheckoutPage() {
         if (!isCancelled) {
           if (entRes) {
             setEnterpriseShippingQuote(entRes);
+            if (deliveryMethod === 'STORE_PICKUP') {
+              if (selectedShippingServiceId) setSelectedShippingServiceId('');
+            } else if (Array.isArray(entRes.eligibleServices) && entRes.eligibleServices.length > 0) {
+              const stillValid = entRes.eligibleServices.some(
+                (svc: any) => svc.serviceId === selectedShippingServiceId
+              );
+              if (!stillValid) {
+                setSelectedShippingServiceId(entRes.eligibleServices[0].serviceId);
+              }
+            } else if (selectedShippingServiceId) {
+              setSelectedShippingServiceId('');
+            }
             // Auto-fill City & State when 6-digit PIN matches a configured Pincode record
             if (cleanPin.length === 6 && entRes.pincodeLocation?.city && entRes.pincodeLocation?.state) {
               setShippingAddress((prev) => ({
@@ -370,7 +386,7 @@ export default function CheckoutPage() {
     return () => {
       isCancelled = true;
     };
-  }, [subtotal, totalQuantity, shippingAddress.postalCode, deliveryMethod, cartItems.length]);
+  }, [subtotal, totalQuantity, shippingAddress.postalCode, deliveryMethod, cartItems.length, selectedShippingServiceId]);
 
   const hasValidEnterpriseQuote =
     enterpriseShippingQuote &&
@@ -378,6 +394,14 @@ export default function CheckoutPage() {
     enterpriseShippingQuote.status !== 'NON_SERVICEABLE';
   const isNonServiceablePincode =
     deliveryMethod === 'COURIER' && enterpriseShippingQuote?.status === 'NON_SERVICEABLE';
+
+  const eligibleServices: any[] = Array.isArray(enterpriseShippingQuote?.eligibleServices)
+    ? enterpriseShippingQuote.eligibleServices
+    : [];
+  const selectedShippingService =
+    eligibleServices.find((svc) => svc.serviceId === selectedShippingServiceId) ||
+    enterpriseShippingQuote?.selectedService ||
+    null;
 
   const courierShipping = hasValidEnterpriseQuote
     ? Number(enterpriseShippingQuote.finalShippingAmount ?? 0)
@@ -511,12 +535,28 @@ export default function CheckoutPage() {
     return cartItems.some(isItemMissingArtwork);
   }, [cartItems]);
 
+  const hasMissingDesignBrief = useMemo(() => {
+    return cartItems.some(
+      (item) =>
+        Boolean(
+          item.hasDesignService ||
+            item.selectedDesignService ||
+            item.artworkConfig?.designServiceRequirement === 'REQUIRED'
+        ) && !validateDesignBrief(item.designBrief).isValid
+    );
+  }, [cartItems]);
+
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
 
     if (hasMissingArtwork) {
       setErrorMessage('Please upload required artwork for all items before completing checkout.');
+      return;
+    }
+
+    if (hasMissingDesignBrief) {
+      setErrorMessage('Please complete the required Design Brief in your cart before placing the order.');
       return;
     }
 
@@ -597,6 +637,8 @@ export default function CheckoutPage() {
           referenceImageUrl: item.referenceImage?.fileUrl || item.referenceImageUrl || null,
           selectedDesignService: Boolean(item.selectedDesignService),
           hasDesignService: Boolean(item.selectedDesignService || item.hasDesignService),
+          designBrief:
+            item.selectedDesignService || item.hasDesignService ? item.designBrief || null : null,
           designNotes: item.designNotes || null,
           personalization: item.personalization || null,
         })),
@@ -641,8 +683,8 @@ export default function CheckoutPage() {
   return (
     <div className="min-h-screen bg-[#F8F8F8] pb-24 md:pb-20 w-full max-w-full overflow-x-hidden">
       {/* Header */}
-      <div className="bg-white border-b border-[#E5E5E5] py-4 sm:py-5 px-3.5 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl flex items-center justify-between gap-4">
+      <div className="bg-white border-b border-[#E5E5E5] py-4 sm:py-5">
+        <div className="store-container flex items-center justify-between gap-4">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight font-sans">
               Checkout
@@ -661,7 +703,7 @@ export default function CheckoutPage() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+      <div className="store-container pt-6 sm:pt-8">
         <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* Left Column: Checkout Stages */}
           <div className="lg:col-span-8 space-y-4 sm:space-y-6">
@@ -707,20 +749,46 @@ export default function CheckoutPage() {
                   onChange={(e) => setCustomerDetails({ ...customerDetails, phone: e.target.value })}
                   placeholder="+91 98765 43210"
                 />
-                <Input
-                  label="Company Name (Optional)"
-                  value={customerDetails.companyName}
-                  onChange={(e) => setCustomerDetails({ ...customerDetails, companyName: e.target.value })}
-                  placeholder="e.g. Acme Tech"
-                />
-                <div className="sm:col-span-2">
-                  <Input
-                    label="GSTIN (Optional)"
-                    value={customerDetails.gstin}
-                    onChange={(e) => setCustomerDetails({ ...customerDetails, gstin: e.target.value.toUpperCase() })}
-                    placeholder="27AAACA1234A1Z5"
+              </div>
+
+              {/* Optional Collapsible Business / GST Invoice Details */}
+              <div className="pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsBusinessDetailsOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-black cursor-pointer"
+                >
+                  <span>Business / GST Invoice Details (Optional)</span>
+                  <ChevronRight
+                    className={`w-3.5 h-3.5 transition-transform ${
+                      isBusinessDetailsOpen ? 'rotate-90' : ''
+                    }`}
                   />
-                </div>
+                </button>
+
+                {isBusinessDetailsOpen && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 mt-3">
+                    <Input
+                      label="Company Name (Optional)"
+                      value={customerDetails.companyName}
+                      onChange={(e) =>
+                        setCustomerDetails({ ...customerDetails, companyName: e.target.value })
+                      }
+                      placeholder="e.g. Acme Tech"
+                    />
+                    <Input
+                      label="GSTIN (Optional)"
+                      value={customerDetails.gstin}
+                      onChange={(e) =>
+                        setCustomerDetails({
+                          ...customerDetails,
+                          gstin: e.target.value.toUpperCase(),
+                        })
+                      }
+                      placeholder="27AAACA1234A1Z5"
+                    />
+                  </div>
+                )}
               </div>
             </div>
 
@@ -864,6 +932,8 @@ export default function CheckoutPage() {
                       </div>
                     </div>
                   )}
+
+                  {/* Shipping Partners selection temporarily on hold */}
                 </div>
               ) : (
                 <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-700 space-y-1">
@@ -881,10 +951,6 @@ export default function CheckoutPage() {
                   <span className="h-2 w-2 rounded-full bg-[#F4C41C] border border-[#E0B212]" />
                   3. Payment Method
                 </h2>
-                <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
-                  <Lock className="h-3.5 w-3.5" />
-                  <span>256-Bit SSL Secure</span>
-                </div>
               </div>
 
               {/* Payment Mode Selection Tiles */}
@@ -903,10 +969,10 @@ export default function CheckoutPage() {
                   </div>
                   <div>
                     <span className="text-xs sm:text-sm font-bold text-slate-900 block">
-                      Pay Online (Full Payment)
+                      Pay Online
                     </span>
                     <span className="text-[11px] sm:text-xs text-slate-500 mt-0.5 block">
-                      UPI (GPay, PhonePe, Paytm), Cards, Net Banking & Razorpay
+                      UPI, Debit / Credit Cards, Net Banking
                     </span>
                   </div>
                 </button>
@@ -972,7 +1038,6 @@ export default function CheckoutPage() {
                           </h4>
                           <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
                             <span className="font-semibold text-slate-700">{itemQty} units</span>
-                            {item.sku && <span>• SKU: {item.sku}</span>}
                           </div>
                         </div>
                         <span className="font-bold text-slate-900 text-xs sm:text-[13px] shrink-0">
@@ -1063,6 +1128,23 @@ export default function CheckoutPage() {
                               </div>
                             );
                           })}
+                        </div>
+                      )}
+
+                      {/* Design Brief Indicator */}
+                      {(item.selectedDesignService || item.hasDesignService) && (
+                        <div className="flex items-center justify-between gap-2 bg-amber-50/70 rounded-lg px-2.5 py-1.5 border border-amber-200 text-[11px]">
+                          <span className="font-semibold text-slate-800">
+                            {validateDesignBrief(item.designBrief).isValid
+                              ? 'Design Brief Provided'
+                              : 'Design Brief Incomplete'}
+                          </span>
+                          <Link
+                            href="/cart"
+                            className="font-semibold text-slate-900 underline hover:text-black"
+                          >
+                            Edit
+                          </Link>
                         </div>
                       )}
 

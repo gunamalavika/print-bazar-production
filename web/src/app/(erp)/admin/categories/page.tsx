@@ -37,6 +37,8 @@ export default function AdminCategoriesPage() {
   const [image, setImage] = useState('');
   const [sortOrder, setSortOrder] = useState(0);
   const [isActive, setIsActive] = useState(true);
+  const [categoryType, setCategoryType] = useState<'MAIN' | 'SUBCATEGORY'>('MAIN');
+  const [parentId, setParentId] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImg, setIsUploadingImg] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -123,7 +125,12 @@ export default function AdminCategoriesPage() {
     });
   }, [categories, searchQuery, statusFilter]);
 
-  const openCreateModal = () => {
+  const mainCategories = useMemo(
+    () => categories.filter((c) => !c.parentId),
+    [categories],
+  );
+
+  const openCreateModal = (presetParentId?: string) => {
     setEditingCategory(null);
     setName('');
     setSlug('');
@@ -131,6 +138,13 @@ export default function AdminCategoriesPage() {
     setImage('');
     setSortOrder(categories.length + 1);
     setIsActive(true);
+    if (presetParentId) {
+      setCategoryType('SUBCATEGORY');
+      setParentId(presetParentId);
+    } else {
+      setCategoryType('MAIN');
+      setParentId('');
+    }
     setFormError(null);
     setIsModalOpen(true);
   };
@@ -143,6 +157,8 @@ export default function AdminCategoriesPage() {
     setImage(cat.image || '');
     setSortOrder(cat.sortOrder ?? 0);
     setIsActive(cat.isActive);
+    setCategoryType(cat.parentId ? 'SUBCATEGORY' : 'MAIN');
+    setParentId(cat.parentId || '');
     setFormError(null);
     setIsModalOpen(true);
   };
@@ -164,8 +180,8 @@ export default function AdminCategoriesPage() {
     if (!file) return;
     setIsUploadingImg(true);
     try {
-      const res = await api.uploadMedia(file, 'categories');
-      setImage(res.url);
+      const res = await api.uploadReferenceImage(file);
+      setImage(res.fileUrl);
     } catch (err: any) {
       alert(err?.message || 'Failed to upload category image');
     } finally {
@@ -179,16 +195,22 @@ export default function AdminCategoriesPage() {
       setFormError('Category Name and Slug are required.');
       return;
     }
+    if (categoryType === 'SUBCATEGORY' && !parentId) {
+      setFormError('Please select a Parent Category for this subcategory.');
+      return;
+    }
 
     setIsSubmitting(true);
     setFormError(null);
     try {
+      const resolvedParentId = categoryType === 'SUBCATEGORY' ? parentId : null;
       if (editingCategory) {
         await api.adminUpdateCategory(editingCategory.id, {
           name: name.trim(),
           slug: slug.trim().toLowerCase(),
           description: description.trim() || undefined,
           image: image.trim() || undefined,
+          parentId: resolvedParentId,
           sortOrder: Number(sortOrder) || 0,
           isActive,
         });
@@ -198,6 +220,7 @@ export default function AdminCategoriesPage() {
           slug: slug.trim().toLowerCase(),
           description: description.trim() || undefined,
           image: image.trim() || undefined,
+          parentId: resolvedParentId,
           sortOrder: Number(sortOrder) || 0,
           isActive,
         });
@@ -762,6 +785,64 @@ export default function AdminCategoriesPage() {
               {formError && (
                 <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-600">
                   {formError}
+                </div>
+              )}
+
+              {/* Category Type */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+                  Category Type
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategoryType('MAIN');
+                      setParentId('');
+                    }}
+                    className={`h-9 px-3 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                      categoryType === 'MAIN'
+                        ? 'bg-[#FFF9E0] border-[#F4C41C] text-slate-900'
+                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    Main Category
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCategoryType('SUBCATEGORY')}
+                    className={`h-9 px-3 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                      categoryType === 'SUBCATEGORY'
+                        ? 'bg-[#FFF9E0] border-[#F4C41C] text-slate-900'
+                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    Subcategory
+                  </button>
+                </div>
+              </div>
+
+              {/* Parent Category (only for Subcategory) */}
+              {categoryType === 'SUBCATEGORY' && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-800 mb-1">
+                    Parent Category <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={parentId}
+                    onChange={(e) => setParentId(e.target.value)}
+                    required
+                    className="w-full h-10 px-3 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-900 focus:bg-white transition"
+                  >
+                    <option value="">Select Main Category...</option>
+                    {mainCategories
+                      .filter((mc) => mc.id !== editingCategory?.id)
+                      .map((mc) => (
+                        <option key={mc.id} value={mc.id}>
+                          {mc.name}
+                        </option>
+                      ))}
+                  </select>
                 </div>
               )}
 

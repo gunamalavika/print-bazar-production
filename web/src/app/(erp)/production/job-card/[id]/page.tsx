@@ -37,7 +37,7 @@ import {
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { Button } from '@/components/ui';
-import { api, downloadFile } from '@/lib/api';
+import { api, getApiHost } from '@/lib/api';
 import { formatDateTime, resolveArtworkUrl } from '@/lib/utils';
 
 // Helper to sanitize specification values & auto-hide non-applicable/empty specs
@@ -296,12 +296,41 @@ export default function ShopFloorJobCardPage({
 
   const downloadArtworkAsset = async (art: any, index = 1) => {
     const rawUrl = art?.storageKey || art?.fileUrl || art?.proofUrl;
-    if (!rawUrl && !art?.storageKey) return;
+    if (!rawUrl) return;
+    const apiBase = getApiHost();
+    let targetPath = String(rawUrl);
+    if (!targetPath.startsWith('http')) {
+      if (targetPath.startsWith('/uploads')) {
+        targetPath = `${apiBase}${targetPath}`;
+      } else if (targetPath.startsWith('uploads/')) {
+        targetPath = `${apiBase}/${targetPath}`;
+      } else if (targetPath.startsWith('artwork/')) {
+        targetPath = `${apiBase}/uploads/${targetPath}`;
+      } else if (targetPath.startsWith('/')) {
+        targetPath = `${apiBase}${targetPath}`;
+      } else {
+        targetPath = `${apiBase}/uploads/artwork/${targetPath}`;
+      }
+    }
     const fileName =
       art?.originalFileName ||
       `${jobData?.jobNumber || order?.orderNumber || 'Job'}_Approved_Artwork_V${art?.versionNumber || index}.pdf`;
 
-    await downloadFile(rawUrl, fileName, art?.storageKey);
+    try {
+      const res = await fetch(targetPath);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
+    } catch {
+      window.open(targetPath, '_blank');
+    }
   };
 
   const handleDownloadAllApprovedArtworks = async () => {
@@ -762,7 +791,7 @@ export default function ShopFloorJobCardPage({
 
               <div className="flex flex-wrap items-center gap-y-1 gap-x-4 text-xs font-mono text-slate-600 mt-1">
                 <span>
-                  Order ID: <strong className="text-black font-bold">#{order?.orderNumber || '—'}</strong>
+                  Order ID: <strong className="text-black font-bold">#{order?.orderNumber || 'PB-2026-0001'}</strong>
                 </span>
                 <span>•</span>
                 <span>
