@@ -190,3 +190,32 @@ export async function safeUnlinkTempFile(filePath?: string | null): Promise<void
     }
   }
 }
+
+/**
+ * Removes stale orphaned temporary upload files older than maxAgeMs (default 1 hour)
+ * so interrupted uploads cannot accumulate indefinitely on EC2 disk.
+ */
+export async function cleanupStaleTempUploads(maxAgeMs = 60 * 60 * 1000): Promise<number> {
+  try {
+    if (!fs.existsSync(TEMP_UPLOAD_ROOT)) return 0;
+    const entries = await fs.promises.readdir(TEMP_UPLOAD_ROOT);
+    const cutoff = Date.now() - maxAgeMs;
+    let removed = 0;
+    for (const name of entries) {
+      if (!name.startsWith('tmp-')) continue;
+      const fullPath = path.join(TEMP_UPLOAD_ROOT, name);
+      try {
+        const stat = await fs.promises.stat(fullPath);
+        if (stat.isFile() && stat.mtimeMs < cutoff) {
+          await fs.promises.unlink(fullPath);
+          removed++;
+        }
+      } catch {
+        // Ignore individual file race conditions
+      }
+    }
+    return removed;
+  } catch {
+    return 0;
+  }
+}

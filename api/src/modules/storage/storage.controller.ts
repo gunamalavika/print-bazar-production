@@ -67,6 +67,9 @@ export class StorageController {
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (key.toLowerCase().endsWith('.svg') || (obj.contentType || '').toLowerCase().includes('svg')) {
+      res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'");
+    }
 
     if (obj.contentLength !== undefined) {
       res.setHeader('Content-Length', String(obj.contentLength));
@@ -135,6 +138,11 @@ export class StorageController {
     res.setHeader('Content-Type', obj.contentType || 'application/octet-stream');
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (key.toLowerCase().endsWith('.svg') || (obj.contentType || '').toLowerCase().includes('svg')) {
+      const safeSvgName = this.sanitizeDispositionFilename(filename || obj.metadata?.originalfilename || key.split('/').pop());
+      res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
+      res.setHeader('Content-Disposition', `attachment; filename="${safeSvgName}"`);
+    }
 
     if (obj.contentLength !== undefined) {
       res.setHeader('Content-Length', String(obj.contentLength));

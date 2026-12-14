@@ -5,8 +5,11 @@ import {
   Body,
   Query,
   Headers,
+  Req,
+  RawBodyRequest,
   UseGuards,
 } from '@nestjs/common';
+import { Request } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import {
   PaymentsService,
@@ -70,8 +73,9 @@ export class PaymentsController {
   async handleWebhook(
     @Body() payload: unknown,
     @Headers('x-razorpay-signature') signature: string,
+    @Req() req: RawBodyRequest<Request>,
   ) {
-    return this.paymentsService.handleRazorpayWebhook(payload, signature || '');
+    return this.paymentsService.handleRazorpayWebhook(payload, signature || '', req?.rawBody);
   }
 
   @Post('manual')

@@ -28,11 +28,9 @@ export class DeveloperAuthGuard implements CanActivate {
   ) {}
 
   private extractClientIp(req: any): string {
-    const forwarded = req.headers?.['x-forwarded-for'];
-    if (typeof forwarded === 'string' && forwarded.trim()) {
-      return forwarded.split(',')[0].trim();
-    }
-    return req.ip || req.socket?.remoteAddress || '';
+    // Express `trust proxy: 1` resolves `req.ip` from the immediate Nginx hop;
+    // never read raw client-controlled `x-forwarded-for` first elements.
+    return String(req.ip || req.socket?.remoteAddress || '').replace(/^::ffff:/i, '').trim();
   }
 
   private isHttpsRequest(req: any): boolean {

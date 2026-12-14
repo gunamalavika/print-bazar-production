@@ -531,6 +531,18 @@ export class DeveloperCheckoutService {
             hasDesignService: Boolean(it.hasDesignService),
             selectedDesignService: Boolean(it.hasDesignService),
             designNotes: it.designBrief || undefined,
+            designBrief: it.hasDesignService
+              ? {
+                  customerName: customer.fullName || 'Customer',
+                  mobileNumber: (customer.phone || '').replace(/[^0-9]/g, '').length >= 10 ? customer.phone : '9999999999',
+                  designType: it.productName || 'Print Design',
+                  designRequirement:
+                    (it.designBrief && String(it.designBrief).trim()) ||
+                    `Design service requested via Developer API for ${it.productName}`,
+                  requestedCompletionDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                  ...(customer.companyName ? { companyBrand: customer.companyName } : {}),
+                }
+              : undefined,
             jobName: it.jobName || undefined,
           })),
         },

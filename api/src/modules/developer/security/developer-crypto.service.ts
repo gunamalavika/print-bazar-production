@@ -30,15 +30,13 @@ export class DeveloperCryptoService {
 
     const raw = (process.env.DEVELOPER_MASTER_KEY || '').trim();
     if (raw) {
-      let keyBuf: Buffer;
-      if (/^[0-9a-fA-F]{64}$/.test(raw)) {
-        keyBuf = Buffer.from(raw, 'hex');
-      } else {
-        const decoded = Buffer.from(raw, 'base64');
-        keyBuf = decoded.length === 32 ? decoded : crypto.createHash('sha256').update(raw, 'utf8').digest();
+      if (!/^[0-9a-fA-F]{64}$/.test(raw)) {
+        throw new InternalServerErrorException(
+          'DEVELOPER_MASTER_KEY must be exactly 64 hexadecimal characters (32 bytes) for AES-256-GCM.',
+        );
       }
-      this.cachedMasterKey = keyBuf;
-      return keyBuf;
+      this.cachedMasterKey = Buffer.from(raw, 'hex');
+      return this.cachedMasterKey;
     }
 
     if (process.env.NODE_ENV === 'production') {

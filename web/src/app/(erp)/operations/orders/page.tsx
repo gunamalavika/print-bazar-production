@@ -945,9 +945,7 @@ export default function OrderAssignmentCenterPage() {
     if (!token || !isAuthenticated) {
       alert(
         'Authentication Required:\n\n' +
-        'Please sign in with your Operations Coordinator or Production Head account:\n\n' +
-        'Email: prodhead@printbazzar.com / operations@printbazzar.com\n' +
-        'Password: Admin@12345'
+        'Please sign in with your Operations Coordinator or Production Head account at the login portal.'
       );
       router.push(`/login?returnTo=${encodeURIComponent(basePath)}`);
       setIsSubmitting(false);
@@ -1051,10 +1049,7 @@ export default function OrderAssignmentCenterPage() {
       if (isAuthErr) {
         alert(
           'Authentication Required:\n\n' +
-          'Your operational session is missing, expired, or unauthorized.\n\n' +
-          'Please sign in as an Operations Coordinator:\n' +
-          'Email: operations@printbazzar.com\n' +
-          'Password: Admin@12345'
+          'Your operational session is missing, expired, or unauthorized. Please sign in at the login portal.'
         );
         router.push(`/login?returnTo=${encodeURIComponent(basePath)}`);
       } else {

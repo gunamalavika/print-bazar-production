@@ -32,8 +32,12 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       this.logger.warn(`Database auto-migration warning: ${err?.message || err}`);
     }
 
+    if (process.env.NODE_ENV === 'production') {
+      return;
+    }
+
     try {
-      // 2. Ensure core seed role accounts exist without overwriting existing custom staff
+      // 2. Development-only convenience: ensure core demo staff accounts exist without touching production RDS
       const defaultPasswordHash = await bcrypt.hash('Admin@12345', 10);
       const coreAccounts: Array<{
         email: string;

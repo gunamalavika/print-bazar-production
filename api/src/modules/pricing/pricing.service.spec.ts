@@ -426,16 +426,16 @@ describe('PricingService (Authoritative Server Pricing Engine)', () => {
       { id: 'pm-300', minQty: 300, maxQty: 300, unitPrice: 4.5, attributeCombination: {} },
     ],
     additionalPricings: [
-      { groupCode: 'paper_stock', optionValue: '130_gsm', minQty: 100, maxQty: 100, unitPrice: 0.0, isExcluded: false },
-      { groupCode: 'paper_stock', optionValue: '130_gsm', minQty: 200, maxQty: 200, unitPrice: 0.0, isExcluded: false },
-      { groupCode: 'paper_stock', optionValue: '130_gsm', minQty: 300, maxQty: 300, unitPrice: 0.0, isExcluded: false },
-      { groupCode: 'paper_stock', optionValue: '170_gsm', minQty: 100, maxQty: 100, unitPrice: 0.2, isExcluded: false },
-      { groupCode: 'paper_stock', optionValue: '170_gsm', minQty: 200, maxQty: 200, unitPrice: 0.35, isExcluded: false },
-      { groupCode: 'paper_stock', optionValue: '170_gsm', minQty: 300, maxQty: 300, unitPrice: 0.5, isExcluded: false },
-      { groupCode: 'paper_stock', optionValue: '350_gsm', minQty: 100, maxQty: 100, unitPrice: 0.8, isExcluded: false },
-      { groupCode: 'paper_stock', optionValue: '350_gsm', minQty: 200, maxQty: 200, unitPrice: 1.2, isExcluded: false },
-      { groupCode: 'paper_stock', optionValue: '350_gsm', minQty: 300, maxQty: 300, unitPrice: 1.5, isExcluded: false },
-      { groupCode: 'paper_stock', optionValue: 'heavy_kraft', minQty: 300, maxQty: 300, unitPrice: 2.0, isExcluded: true },
+      { groupCode: 'paper_stock', optionValue: '130_gsm', minQty: 100, maxQty: 100, unitPrice: 0.0, chargeBasis: 'FLAT_PER_ORDER', isExcluded: false },
+      { groupCode: 'paper_stock', optionValue: '130_gsm', minQty: 200, maxQty: 200, unitPrice: 0.0, chargeBasis: 'FLAT_PER_ORDER', isExcluded: false },
+      { groupCode: 'paper_stock', optionValue: '130_gsm', minQty: 300, maxQty: 300, unitPrice: 0.0, chargeBasis: 'FLAT_PER_ORDER', isExcluded: false },
+      { groupCode: 'paper_stock', optionValue: '170_gsm', minQty: 100, maxQty: 100, unitPrice: 20, chargeBasis: 'FLAT_PER_ORDER', isExcluded: false },
+      { groupCode: 'paper_stock', optionValue: '170_gsm', minQty: 200, maxQty: 200, unitPrice: 70, chargeBasis: 'FLAT_PER_ORDER', isExcluded: false },
+      { groupCode: 'paper_stock', optionValue: '170_gsm', minQty: 300, maxQty: 300, unitPrice: 150, chargeBasis: 'FLAT_PER_ORDER', isExcluded: false },
+      { groupCode: 'paper_stock', optionValue: '350_gsm', minQty: 100, maxQty: 100, unitPrice: 80, chargeBasis: 'FLAT_PER_ORDER', isExcluded: false },
+      { groupCode: 'paper_stock', optionValue: '350_gsm', minQty: 200, maxQty: 200, unitPrice: 240, chargeBasis: 'FLAT_PER_ORDER', isExcluded: false },
+      { groupCode: 'paper_stock', optionValue: '350_gsm', minQty: 300, maxQty: 300, unitPrice: 450, chargeBasis: 'FLAT_PER_ORDER', isExcluded: false },
+      { groupCode: 'paper_stock', optionValue: 'heavy_kraft', minQty: 300, maxQty: 300, unitPrice: 600, chargeBasis: 'FLAT_PER_ORDER', isExcluded: true },
     ],
   };
 
@@ -512,6 +512,8 @@ describe('PricingService (Authoritative Server Pricing Engine)', () => {
       const isFree = subtotal >= 1000;
       return Promise.resolve({
         shippingAmount: isFree ? 0 : 100,
+        finalShippingAmount: isFree ? 0 : 100,
+        isFreeShippingApplied: isFree,
         baseShippingCharge: 100,
         additionalWeightCharge: 0,
         zoneSurcharge: 0,
@@ -2173,23 +2175,24 @@ describe('PricingService (Authoritative Server Pricing Engine)', () => {
       });
     });
 
-    it('1. Calculates quote for 100 pcs with additional pricing tier (₹0.20/pc on 170 GSM)', async () => {
+    it('1. Calculates quote for 100 pcs with additional pricing tier (₹20 flat add-on on 170 GSM)', async () => {
       const quote = await service.calculateQuote({
         productId: 'prod-addon-001',
         quantity: 100,
         options: [{ optionCode: 'paper_stock', valueCode: '170_gsm' }],
       });
 
-      // Matrix: 100 pcs * 5.0 = 500. Addon: 100 * 0.20 = 20. Subtotal: 520.
+      // Matrix: 100 pcs * 5.0 = 500. Model 3 flat add-on: 20 (0.20/pc equivalent). Subtotal: 520.
       expect(quote.effectiveBasePrice).toBe(5);
       expect(quote.baseSubtotal).toBe(500);
-      expect(quote.optionsCost).toBe(20); // 100 * 0.20
+      expect(quote.optionsCost).toBe(20);
       expect(quote.subtotal).toBe(520);
       expect(quote.selectedOptionsSummary).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             optionCode: 'paper_stock',
             valueCode: '170_gsm',
+            flatAddonAmount: 20,
             additionalUnitPrice: 0.2,
             additionalChargeTotal: 20,
           }),
@@ -2197,28 +2200,28 @@ describe('PricingService (Authoritative Server Pricing Engine)', () => {
       );
     });
 
-    it('2. Calculates quote for 200 pcs with additional pricing tier (₹0.35/pc on 170 GSM)', async () => {
+    it('2. Calculates quote for 200 pcs with additional pricing tier (₹70 flat add-on on 170 GSM)', async () => {
       const quote = await service.calculateQuote({
         productId: 'prod-addon-001',
         quantity: 200,
         options: [{ optionCode: 'paper_stock', valueCode: '170_gsm' }],
       });
 
-      // Matrix: 200 pcs * 4.80 = 960. Addon: 200 * 0.35 = 70. Subtotal: 1030.
+      // Matrix: 200 pcs * 4.80 = 960. Flat Addon: 70 (0.35/pc equivalent). Subtotal: 1030.
       expect(quote.effectiveBasePrice).toBe(4.8);
       expect(quote.optionsCost).toBe(70);
       expect(quote.subtotal).toBe(1030);
       expect(quote.unitPrice).toBe(5.15); // (4.80 + 0.35) = 5.15
     });
 
-    it('3. Calculates quote for 300 pcs with heavy tier (₹1.50/pc on 350 GSM)', async () => {
+    it('3. Calculates quote for 300 pcs with heavy tier (₹450 flat add-on on 350 GSM)', async () => {
       const quote = await service.calculateQuote({
         productId: 'prod-addon-001',
         quantity: 300,
         options: [{ optionCode: 'paper_stock', valueCode: '350_gsm' }],
       });
 
-      // Matrix: 300 pcs * 4.50 = 1350. Addon: 300 * 1.50 = 450. Subtotal: 1800.
+      // Matrix: 300 pcs * 4.50 = 1350. Flat Addon: 450 (1.50/pc equivalent). Subtotal: 1800.
       expect(quote.effectiveBasePrice).toBe(4.5);
       expect(quote.optionsCost).toBe(450);
       expect(quote.subtotal).toBe(1800);
@@ -2246,7 +2249,7 @@ describe('PricingService (Authoritative Server Pricing Engine)', () => {
           quantity: 250, // Only 100, 200, 300 are configured
           options: [{ optionCode: 'paper_stock', valueCode: '170_gsm' }],
         }),
-      ).rejects.toThrow('is not supported for option');
+      ).rejects.toThrow('No configured additional pricing tier matches this quantity');
     });
 
     it('6. Rejects quote when option value is marked as excluded for that quantity tier', async () => {
@@ -2265,6 +2268,7 @@ describe('PricingService (Authoritative Server Pricing Engine)', () => {
         quantity: 100,
         options: [{ optionCode: 'paper_stock', valueCode: '170_gsm' }],
         hasDesignService: true,
+        shippingPincode: '110001',
       });
 
       // Subtotal = Base 500 + Addon 20 + Design 150 = 670
@@ -2272,10 +2276,10 @@ describe('PricingService (Authoritative Server Pricing Engine)', () => {
       expect(quote.designServiceFee).toBe(150);
       // Shipping: 670 < 1000 => 100
       expect(quote.estimatedShipping).toBe(100);
-      // GST: 670 * 18% = 120.60
-      expect(quote.totalTax).toBe(120.6);
-      // Grand total = 670 + 120.60 + 100 = 890.60
-      expect(quote.grandTotal).toBe(890.6);
+      // GST: (670 + 100) * 18% = 138.60
+      expect(quote.totalTax).toBe(138.6);
+      // Grand total = 670 + 100 + 138.60 = 908.60
+      expect(quote.grandTotal).toBe(908.6);
     });
   });
 });

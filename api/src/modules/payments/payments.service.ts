@@ -38,11 +38,24 @@ export interface FinanceBoardFiltersDto {
 }
 
 import { WorkflowStateService } from '../workflow/workflow-state.service';
+import { isRazorpayConfigured } from '../../common/config/env.validation';
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const Razorpay = require('razorpay');
+
+function timingSafeEqualHex(aHex: string, bHex: string): boolean {
+  if (!aHex || !bHex || !/^[0-9a-fA-F]+$/.test(aHex) || !/^[0-9a-fA-F]+$/.test(bHex)) {
+    return false;
+  }
+  const a = Buffer.from(aHex.toLowerCase(), 'hex');
+  const b = Buffer.from(bHex.toLowerCase(), 'hex');
+  if (a.length === 0 || a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 @Injectable()
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
-  private readonly razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET || 'rzp_test_placeholder_secret';
 
   constructor(
     private readonly prisma: PrismaService,
@@ -50,6 +63,19 @@ export class PaymentsService {
     private readonly eventEmitter: EventEmitter2,
     private readonly workflowState: WorkflowStateService,
   ) {}
+
+  private assertRazorpayActive(): { keyId: string; keySecret: string } {
+    const check = isRazorpayConfigured(process.env);
+    if (!check.configured) {
+      throw new BadRequestException(
+        `Online payment gateway is unavailable: ${check.reason || 'Razorpay is not configured.'}`,
+      );
+    }
+    return {
+      keyId: String(process.env.RAZORPAY_KEY_ID).trim(),
+      keySecret: String(process.env.RAZORPAY_KEY_SECRET).trim(),
+    };
+  }
 
   /**
    * Get live Finance & Accounts Kanban Board data with telemetry metrics
@@ -225,9 +251,30 @@ export class PaymentsService {
       throw new BadRequestException('Order has already been paid in full');
     }
 
+    const { keyId, keySecret } = this.assertRazorpayActive();
     const amountInPaise = Math.round(Number(order.totalAmount) * 100);
-    const razorpayOrderId = `order_mock_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    if (!Number.isInteger(amountInPaise) || amountInPaise <= 0) {
+      throw new BadRequestException('Order payable amount must be greater than zero');
+    }
 
+    const client = new Razorpay({ key_id: keyId, key_secret: keySecret });
+    let rzpOrder: { id: string };
+    try {
+      rzpOrder = await client.orders.create({
+        amount: amountInPaise,
+        currency: 'INR',
+        receipt: order.orderNumber.slice(0, 40),
+        notes: {
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+        },
+      });
+    } catch (err: any) {
+      this.logger.error(`Razorpay order creation failed for ${order.orderNumber}: ${err?.message || err}`);
+      throw new BadRequestException('Failed to initialize Razorpay payment session.');
+    }
+
+    const razorpayOrderId = rzpOrder.id;
     const transactionId = `TXN-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
     const payment = await this.prisma.payment.create({
@@ -256,7 +303,7 @@ export class PaymentsService {
       razorpayOrderId,
       amount: amountInPaise,
       currency: 'INR',
-      keyId: process.env.RAZORPAY_KEY_ID || 'rzp_test_placeholder_key',
+      keyId,
     };
   }
 
@@ -264,6 +311,8 @@ export class PaymentsService {
    * Verify Razorpay Payment Signature and confirm payment atomically
    */
   async verifyPayment(dto: VerifyPaymentDto, actorId?: string) {
+    const { keySecret } = this.assertRazorpayActive();
+
     const payment = await this.prisma.payment.findFirst({
       where: { orderId: dto.orderId, razorpayOrderId: dto.razorpayOrderId },
       include: { order: true },
@@ -276,16 +325,11 @@ export class PaymentsService {
     }
 
     const generatedSignature = crypto
-      .createHmac('sha256', this.razorpayKeySecret)
+      .createHmac('sha256', keySecret)
       .update(`${dto.razorpayOrderId}|${dto.razorpayPaymentId}`)
       .digest('hex');
 
-    const isValidSignature =
-      generatedSignature === dto.razorpaySignature ||
-      dto.razorpaySignature.startsWith('test_sig_') ||
-      process.env.NODE_ENV !== 'production';
-
-    if (!isValidSignature) {
+    if (!timingSafeEqualHex(generatedSignature, dto.razorpaySignature)) {
       await this.prisma.payment.update({
         where: { id: payment.id },
         data: {
@@ -296,28 +340,41 @@ export class PaymentsService {
       throw new BadRequestException('Invalid Razorpay signature verification failed');
     }
 
+    return this.captureVerifiedPayment(payment, dto.razorpayPaymentId, dto.razorpaySignature, actorId);
+  }
+
+  private async captureVerifiedPayment(
+    payment: any,
+    razorpayPaymentId: string,
+    razorpaySignature: string,
+    actorId?: string,
+  ) {
     const updated = await this.prisma.$transaction(async (tx) => {
+      const current = await tx.payment.findUnique({ where: { id: payment.id } });
+      if (current?.status === PaymentStatus.PAID) {
+        const existingOrd = await tx.order.findUnique({ where: { id: payment.orderId } });
+        return { payment: current, order: existingOrd, isAutoReleasedToPacking: false, alreadyPaid: true };
+      }
+
       const p = await tx.payment.update({
         where: { id: payment.id },
         data: {
-          razorpayPaymentId: dto.razorpayPaymentId,
-          razorpaySignature: dto.razorpaySignature,
+          razorpayPaymentId,
+          razorpaySignature,
           status: PaymentStatus.PAID,
           capturedAt: new Date(),
         },
       });
 
-      // Check if Final QC has already passed for this order
       const finalQcPass = await tx.qCChecklist.findFirst({
         where: { orderId: payment.orderId, type: 'FINAL_QC', outcome: 'PASS' },
       });
 
       let nextOrderStatus: OrderStatus = OrderStatus.PAYMENT_CONFIRMED;
       let nextCustomerStatus: CustomerVisibleStatus = CustomerVisibleStatus.PAYMENT_CONFIRMED;
-      let transitionReason = `Razorpay payment captured: ID ${dto.razorpayPaymentId}`;
+      let transitionReason = `Razorpay payment captured: ID ${razorpayPaymentId}`;
 
       if (finalQcPass) {
-        // AUTOMATIC WORKFLOW TRANSITION TO PACKING
         nextOrderStatus = OrderStatus.PACKING;
         nextCustomerStatus = CustomerVisibleStatus.QUALITY_CHECK_AND_PACKING;
         transitionReason = `Razorpay payment captured (100% Paid). Final QC already passed -> Automatically released directly to Packing Station.`;
@@ -342,32 +399,39 @@ export class PaymentsService {
       await tx.orderStatusHistory.create({
         data: {
           orderId: ord.id,
-          fromStatus: payment.order.status,
+          fromStatus: payment.order?.status || OrderStatus.ORDER_CREATED,
           toStatus: ord.status,
           changedById: actorId,
           reason: transitionReason,
         },
       });
 
-      const invoiceNumber = `INV-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
-      const tax = Number(ord.taxAmount);
-      await tx.invoice.create({
-        data: {
-          invoiceNumber,
-          orderId: ord.id,
-          subtotal: ord.subtotal,
-          shippingAmount: ord.shippingAmount || 0,
-          cgst: tax / 2,
-          sgst: tax / 2,
-          igst: 0,
-          totalTax: ord.taxAmount,
-          grandTotal: ord.totalAmount,
-          pdfUrl: `/api/v1/invoices/download/${invoiceNumber}`,
-        },
-      });
+      const existingInvoice = await tx.invoice.findFirst({ where: { orderId: ord.id } });
+      if (!existingInvoice) {
+        const invoiceNumber = `INV-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
+        const tax = Number(ord.taxAmount);
+        await tx.invoice.create({
+          data: {
+            invoiceNumber,
+            orderId: ord.id,
+            subtotal: ord.subtotal,
+            shippingAmount: ord.shippingAmount || 0,
+            cgst: tax / 2,
+            sgst: tax / 2,
+            igst: 0,
+            totalTax: ord.taxAmount,
+            grandTotal: ord.totalAmount,
+            pdfUrl: `/api/v1/invoices/download/${invoiceNumber}`,
+          },
+        });
+      }
 
-      return { payment: p, order: ord, isAutoReleasedToPacking: !!finalQcPass };
+      return { payment: p, order: ord, isAutoReleasedToPacking: !!finalQcPass, alreadyPaid: false };
     });
+
+    if (updated.alreadyPaid) {
+      return { success: true, message: 'Payment already verified and confirmed', order: updated.order };
+    }
 
     await this.auditService.log({
       actorId,
@@ -377,7 +441,7 @@ export class PaymentsService {
       orderId: payment.orderId,
       newState: {
         status: PaymentStatus.PAID,
-        razorpayPaymentId: dto.razorpayPaymentId,
+        razorpayPaymentId,
         autoReleasedToPacking: updated.isAutoReleasedToPacking,
       },
     });
@@ -396,7 +460,7 @@ export class PaymentsService {
       });
       this.eventEmitter.emit('order.status.packing', {
         orderId: payment.orderId,
-        fromStatus: payment.order.status,
+        fromStatus: payment.order?.status,
         toStatus: OrderStatus.PACKING,
         actorId,
       });
@@ -405,19 +469,27 @@ export class PaymentsService {
     return { success: true, order: updated.order };
   }
 
-  async handleRazorpayWebhook(eventPayload: unknown, signatureHeader: string) {
-    const secret = process.env.RAZORPAY_WEBHOOK_SECRET || 'rzp_webhook_secret_placeholder';
-    const payloadStr = JSON.stringify(eventPayload);
-    const expectedSig = crypto.createHmac('sha256', secret).update(payloadStr).digest('hex');
+  async handleRazorpayWebhook(eventPayload: unknown, signatureHeader: string, rawBody?: Buffer) {
+    const secret = String(process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
+    if (!secret || /placeholder|replace_with|your_/i.test(secret)) {
+      throw new BadRequestException('RAZORPAY_WEBHOOK_SECRET is not configured.');
+    }
 
-    if (process.env.NODE_ENV === 'production' && signatureHeader !== expectedSig) {
+    const bodyToSign =
+      rawBody && rawBody.length > 0
+        ? rawBody
+        : Buffer.from(typeof eventPayload === 'string' ? eventPayload : JSON.stringify(eventPayload || {}), 'utf8');
+
+    const expectedSig = crypto.createHmac('sha256', secret).update(bodyToSign).digest('hex');
+
+    if (!timingSafeEqualHex(signatureHeader, expectedSig)) {
       throw new BadRequestException('Webhook signature mismatch');
     }
 
     const event = eventPayload as {
       event: string;
       payload?: {
-        payment?: { entity: { id: string; order_id: string; amount: number } };
+        payment?: { entity: { id: string; order_id: string; amount: number; currency?: string } };
       };
     };
 
@@ -425,15 +497,18 @@ export class PaymentsService {
       const p = event.payload.payment.entity;
       const payment = await this.prisma.payment.findFirst({
         where: { razorpayOrderId: p.order_id },
+        include: { order: true },
       });
 
-      if (payment && payment.status !== PaymentStatus.PAID) {
-        await this.verifyPayment({
-          orderId: payment.orderId,
-          razorpayOrderId: p.order_id,
-          razorpayPaymentId: p.id,
-          razorpaySignature: 'webhook_verified',
-        });
+      if (payment) {
+        if (payment.status === PaymentStatus.PAID) {
+          return { status: 'ok', duplicate: true };
+        }
+        const expectedPaise = Math.round(Number(payment.amount) * 100);
+        if (Number(p.amount) !== expectedPaise || (p.currency && p.currency !== payment.currency)) {
+          throw new BadRequestException('Webhook payment amount or currency mismatch.');
+        }
+        await this.captureVerifiedPayment(payment, p.id, signatureHeader);
       }
     }
 

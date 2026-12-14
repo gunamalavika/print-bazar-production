@@ -1,12 +1,15 @@
 import 'reflect-metadata';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
-import { UnauthorizedException, BadRequestException } from '@nestjs/common';
+import { UnauthorizedException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import * as jwt from 'jsonwebtoken';
 import { OperationsService } from './operations.service';
 import { OrdersService } from '../orders/orders.service';
 import { PricingService } from '../pricing/pricing.service';
 import { AuthController } from '../auth/auth.controller';
 import { AuthService } from '../auth/auth.service';
+import { JwtStrategy } from '../auth/jwt.strategy';
+import { OperationsController } from './operations.controller';
 import { PaymentsService } from '../payments/payments.service';
 import { JwtAuthGuard, RolesGuard } from '../../common/guards/auth.guard';
 import { ROLES_KEY } from '../../common/decorators/auth.decorator';
@@ -254,6 +257,73 @@ describe('Production Real Data & Empty-DB Guarantees', () => {
       await expect(
         service.login({ email: 'admin@printbazzar.com', password: 'Admin@12345' }),
       ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('rejects disabled users on login and rejects disabled/deleted users in JwtStrategy', async () => {
+      const realHash = await bcrypt.hash('ValidPass#99', 10);
+      const mockPrisma: any = {
+        user: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: 'u-disabled',
+            email: 'disabled@printbazzar.com',
+            passwordHash: realHash,
+            isActive: false,
+            role: UserRole.OPERATIONAL_MANAGER,
+          }),
+        },
+      };
+      const service = new AuthService(mockPrisma, { sign: jest.fn() } as any);
+      await expect(
+        service.login({ email: 'disabled@printbazzar.com', password: 'ValidPass#99' }),
+      ).rejects.toThrow(UnauthorizedException);
+
+      const strategy = new JwtStrategy(mockPrisma);
+      await expect(
+        strategy.validate({ sub: 'u-disabled', email: 'disabled@printbazzar.com', role: UserRole.OPERATIONAL_MANAGER }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('denies non-manager staff self role-escalation on /auth/staff and blocks CUSTOMER from ERP admin routes', () => {
+      const rolesGuard = new RolesGuard({
+        getAllAndOverride: jest.fn().mockReturnValue([UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER]),
+      } as any);
+
+      expect(() =>
+        rolesGuard.canActivate({
+          getHandler: jest.fn(),
+          getClass: jest.fn(),
+          switchToHttp: () => ({
+            getRequest: () => ({ user: { sub: 'u-op', role: UserRole.PRODUCTION_OPERATOR } }),
+          }),
+        } as any),
+      ).toThrow(ForbiddenException);
+
+      const opsRoles = Reflect.getMetadata(ROLES_KEY, OperationsController.prototype.getDashboard);
+      expect(opsRoles).toBeDefined();
+      expect(opsRoles).not.toContain(UserRole.CUSTOMER);
+    });
+
+    it('verifies expired and invalid-signature JWTs are rejected', () => {
+      const secret = 'test_jwt_secret_at_least_32_characters_long';
+      const expiredToken = jwt.sign({ sub: 'u-1', role: UserRole.ADMIN_MANAGER }, secret, { expiresIn: -10 });
+      expect(() => jwt.verify(expiredToken, secret)).toThrow();
+      const validToken = jwt.sign({ sub: 'u-1', role: UserRole.ADMIN_MANAGER }, secret, { expiresIn: 60 });
+      expect(() => jwt.verify(validToken, 'wrong_secret_at_least_32_characters_long')).toThrow();
+    });
+
+    it('generates unique random temporary passwords instead of hardcoded defaults on staff password reset', async () => {
+      const mockPrisma: any = {
+        user: {
+          findUnique: jest.fn().mockResolvedValue({ id: 'u-1', email: 'staff@printbazzar.com' }),
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+      const service = new AuthService(mockPrisma, { sign: jest.fn() } as any);
+      const reset1 = await service.resetStaffPassword('u-1');
+      const reset2 = await service.resetStaffPassword('u-1');
+      expect(reset1.password).toBeTruthy();
+      expect(reset1.password).not.toBe('Admin@12345');
+      expect(reset1.password).not.toBe(reset2.password);
     });
   });
 

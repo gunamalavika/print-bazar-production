@@ -3,6 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PricingService } from '../pricing/pricing.service';
 import { ShippingGstService } from '../shipping-gst/shipping-gst.service';
+import { ShippingCalculatorService } from '../shipping/shipping-calculator.service';
 import {
   SEED_PRODUCT_SKUS,
   SEED_PRODUCTS_DATA,
@@ -32,6 +33,34 @@ describe('Deterministic Seed Products Acceptance Suite (PB2.0)', () => {
                 isInterState: false,
               });
             }),
+          },
+        },
+        {
+          provide: ShippingCalculatorService,
+          useValue: {
+            calculateShipping: jest.fn().mockImplementation((dto: any) => {
+              const subtotal = Number(dto.orderSubtotal || 0);
+              const isFree = subtotal >= 1000;
+              return Promise.resolve({
+                shippingAmount: isFree ? 0 : 100,
+                baseShippingCharge: 100,
+                additionalWeightCharge: 0,
+                zoneSurcharge: 0,
+                pincodeSurcharge: 0,
+                packagingCharge: 0,
+                billableWeightGrams: 500,
+                actualWeightGrams: 500,
+                volumetricWeightGrams: 0,
+                isFreeShipping: isFree,
+                freeShippingThreshold: 1000,
+                isServiceable: true,
+                destinationPincode: dto.destinationPincode || '110001',
+                shippingMethod: 'STANDARD',
+                estimatedDeliveryDays: '3-5 business days',
+                calculationBasis: 'Standard test calculation',
+              });
+            }),
+            checkServiceability: jest.fn().mockResolvedValue({ isServiceable: true }),
           },
         },
       ],

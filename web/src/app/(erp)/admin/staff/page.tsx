@@ -108,7 +108,7 @@ const INITIAL_STAFF_ROSTER: StaffMember[] = [
     name: 'Vikramaditya Rao',
     username: 'vikramaditya.rao',
     email: 'operations@printbazzar.com',
-    password: 'Admin@12345',
+    password: '',
     phone: '+919811223344',
     roles: ['ADMIN_MANAGER', 'OPERATIONAL_MANAGER'],
     department: 'OPERATIONS',
@@ -122,7 +122,7 @@ const INITIAL_STAFF_ROSTER: StaffMember[] = [
     name: 'Rajesh Sharma',
     username: 'rajesh.sharma',
     email: 'prodhead@printbazzar.com',
-    password: 'Admin@12345',
+    password: '',
     phone: '+919811223355',
     roles: ['PRODUCTION_HEAD'],
     department: 'PRESS_OPERATIONS',
@@ -136,7 +136,7 @@ const INITIAL_STAFF_ROSTER: StaffMember[] = [
     name: 'Rajesh Kumar',
     username: 'rajesh.kumar',
     email: 'operator@printbazzar.com',
-    password: 'Admin@12345',
+    password: '',
     phone: '+919822334455',
     roles: ['PRODUCTION_OPERATOR', 'FINAL_QC_INSPECTOR'],
     department: 'PRESS_OPERATIONS',
@@ -150,7 +150,7 @@ const INITIAL_STAFF_ROSTER: StaffMember[] = [
     name: 'Sneha Patil',
     username: 'sneha.patil',
     email: 'prepress@printbazzar.com',
-    password: 'Admin@12345',
+    password: '',
     phone: '+919833445566',
     roles: ['DESIGNER_PREPRESS'],
     department: 'PREPRESS',
@@ -164,7 +164,7 @@ const INITIAL_STAFF_ROSTER: StaffMember[] = [
     name: 'Mahesh Shinde',
     username: 'mahesh.shinde',
     email: 'admin@printbazzar.com',
-    password: 'Admin@12345',
+    password: '',
     phone: '+919844556677',
     roles: ['ADMIN_MANAGER'],
     department: 'MANAGEMENT',
@@ -178,7 +178,7 @@ const INITIAL_STAFF_ROSTER: StaffMember[] = [
     name: 'Anita Desai',
     username: 'anita.desai',
     email: 'finalqc@printbazzar.com',
-    password: 'Admin@12345',
+    password: '',
     phone: '+919855667788',
     roles: ['FINAL_QC_INSPECTOR'],
     department: 'QUALITY_ASSURANCE',
@@ -192,7 +192,7 @@ const INITIAL_STAFF_ROSTER: StaffMember[] = [
     name: 'Sunil Varma',
     username: 'sunil.varma',
     email: 'packing@printbazzar.com',
-    password: 'Admin@12345',
+    password: '',
     phone: '+919866778899',
     roles: ['PACKING_OPERATOR', 'DISPATCH_LOGISTICS'],
     department: 'PACKAGING',
@@ -206,7 +206,7 @@ const INITIAL_STAFF_ROSTER: StaffMember[] = [
     name: 'Karan Mehra',
     username: 'karan.mehra',
     email: 'dispatch@printbazzar.com',
-    password: 'Admin@12345',
+    password: '',
     phone: '+919877889900',
     roles: ['DISPATCH_LOGISTICS'],
     department: 'LOGISTICS',
@@ -262,7 +262,7 @@ export default function StaffAdminPage() {
     name: '',
     username: '',
     email: '',
-    password: 'Admin@12345',
+    password: '',
     phone: '',
     roles: ['PRODUCTION_OPERATOR'],
     department: 'PRESS_OPERATIONS',
@@ -321,7 +321,7 @@ export default function StaffAdminPage() {
             username,
             email: u.email,
             phone: u.phone || pref.phone || '',
-            password: pref.password || u.password || 'Admin@12345',
+            password: pref.password || u.password || '',
             roles: assignedRoles,
             department: u.department || pref.department || 'PRESS_OPERATIONS',
             shift: u.shift || pref.shift || 'General (09:00 - 18:00)',
@@ -406,7 +406,7 @@ export default function StaffAdminPage() {
       name: '',
       username: '',
       email: '',
-      password: 'Admin@12345',
+      password: generateRandomPassword(),
       phone: '',
       roles: ['PRODUCTION_OPERATOR'],
       department: 'PRESS_OPERATIONS',
@@ -449,7 +449,7 @@ export default function StaffAdminPage() {
       name: staff.name,
       username: staff.username || cleanName,
       email: staff.email || `${cleanName}@printbazzar.com`,
-      password: staff.password || 'Admin@12345',
+      password: staff.password || '',
       phone: staff.phone || '',
       roles: [...memberRoles],
       department: staff.department,
@@ -537,11 +537,12 @@ export default function StaffAdminPage() {
         );
         saveRoster(updated);
       } else {
+        const generatedTemp = formData.password?.trim() || generateRandomPassword();
         // Create user in PostgreSQL database with enterprise role and password
         const created = await api.createStaffUser({
           fullName: formData.name.trim(),
           email,
-          password: formData.password || 'Admin@12345',
+          password: generatedTemp,
           phone: formData.phone.trim() || undefined,
           role: assignedRoles[0],
           roles: assignedRoles,
@@ -554,7 +555,7 @@ export default function StaffAdminPage() {
           name: formData.name.trim(),
           username: cleanUsername,
           email,
-          password: formData.password || 'Admin@12345',
+          password: created.password || generatedTemp,
           phone: formData.phone.trim(),
           roles: assignedRoles,
           department: formData.department,
@@ -1242,10 +1243,10 @@ export default function StaffAdminPage() {
                     <div className="relative">
                       <input
                         type={showFormPassword ? 'text' : 'password'}
-                        required
+                        required={!editingStaffId}
                         value={formData.password}
                         onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                        placeholder="Admin@12345"
+                        placeholder={editingStaffId ? 'Leave blank to keep existing' : 'Enter or generate password'}
                         className="w-full pl-3 pr-8 py-1.5 text-xs bg-white border border-slate-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-amber-400"
                       />
                       <button
@@ -1286,7 +1287,7 @@ export default function StaffAdminPage() {
                     />
                     <span className="font-medium text-[11.5px]">Enable login & auto workstation routing</span>
                   </label>
-                  <span className="text-[10px] text-slate-400 font-mono">Default: Admin@12345</span>
+                  <span className="text-[10px] text-slate-400 font-mono">Use Generate for temporary password</span>
                 </div>
               </div>
 
@@ -1432,11 +1433,11 @@ export default function StaffAdminPage() {
                 </div>
                 <div className="flex items-center justify-between bg-white border border-slate-200 rounded-lg p-2 font-mono text-xs text-slate-900 gap-2 min-w-0">
                   <span className="font-semibold select-all truncate">
-                    {showCredPassword ? credentialsStaff.password || 'Admin@12345' : '••••••••••••'}
+                    {showCredPassword ? credentialsStaff.password || '(Hidden — Reset to view temporary password)' : '••••••••••••'}
                   </span>
                   <button
                     onClick={() =>
-                      handleCopyText(credentialsStaff.password || 'Admin@12345', 'pass')
+                      credentialsStaff.password && handleCopyText(credentialsStaff.password, 'pass')
                     }
                     className="p-1 text-slate-400 hover:text-slate-800 transition shrink-0 cursor-pointer"
                     title="Copy Password"
@@ -1462,7 +1463,7 @@ export default function StaffAdminPage() {
               <button
                 type="button"
                 onClick={() => {
-                  const payload = `PRINT BAZZAR 2.0 - EMPLOYEE CREDENTIALS\nName: ${credentialsStaff.name} (${credentialsStaff.id})\nLogin Email: ${credentialsStaff.email}\nPassword: ${credentialsStaff.password || 'Admin@12345'}\nWorkstation: ${credentialsStaff.station}\nLogin Portal: http://localhost:3000/login`;
+                  const payload = `PRINT BAZZAR 2.0 - EMPLOYEE CREDENTIALS\nName: ${credentialsStaff.name} (${credentialsStaff.id})\nLogin Email: ${credentialsStaff.email}\nPassword: ${credentialsStaff.password || '(Reset password to generate temporary password)'}\nWorkstation: ${credentialsStaff.station}`;
                   handleCopyText(payload, 'all');
                 }}
                 className="w-full sm:w-1/2 py-2 text-xs font-semibold border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg transition flex items-center justify-center gap-1.5"

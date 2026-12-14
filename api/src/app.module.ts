@@ -25,10 +25,14 @@ import { ShippingGstModule } from './modules/shipping-gst/shipping-gst.module';
 import { ShippingModule } from './modules/shipping/shipping.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { DeveloperModule } from './modules/developer/developer.module';
+import { validateBackendEnv } from './common/config/env.validation';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validate: validateBackendEnv,
+    }),
     EventEmitterModule.forRoot(),
     ThrottlerModule.forRoot([
       {

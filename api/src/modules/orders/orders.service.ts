@@ -1508,4 +1508,68 @@ export class OrdersService {
 
     return created;
   }
+
+  /**
+   * Lists customer accounts with live billing and receivable aggregations derived
+   * from database orders (never static demo data).
+   */
+  async listCustomers() {
+    const customers = await this.prisma.customer.findMany({
+      include: {
+        addresses: true,
+        orders: {
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    let totalBilling = 0;
+    let totalPaid = 0;
+    let totalReceivable = 0;
+    let corporateCustomers = 0;
+
+    const data = customers.map((c: any) => {
+      const orders = Array.isArray(c.orders) ? c.orders : [];
+      const nonCancelled = orders.filter((o: any) => o.status !== OrderStatus.CANCELLED);
+      const billing = nonCancelled.reduce((sum: number, o: any) => sum + Number(o.totalAmount || 0), 0);
+      const paid = nonCancelled.reduce((sum: number, o: any) => sum + Number(o.paidAmount || 0), 0);
+      const pendingBalance = nonCancelled.reduce((sum: number, o: any) => sum + Number(o.balanceAmount || 0), 0);
+
+      totalBilling += billing;
+      totalPaid += paid;
+      totalReceivable += pendingBalance;
+      if (c.companyName || c.gstin) corporateCustomers += 1;
+
+      return {
+        id: c.id,
+        fullName: c.fullName,
+        email: c.email,
+        phone: c.phone,
+        companyName: c.companyName || null,
+        gstin: c.gstin || null,
+        createdAt: c.createdAt,
+        addresses: c.addresses || [],
+        orderCount: orders.length,
+        totalBilling: Math.round(billing * 100) / 100,
+        totalPaid: Math.round(paid * 100) / 100,
+        pendingBalance: Math.round(pendingBalance * 100) / 100,
+      };
+    });
+
+    const collectionRatePercent =
+      totalBilling > 0 ? Math.round((totalPaid / totalBilling) * 10000) / 100 : null;
+
+    return {
+      data,
+      metrics: {
+        totalCustomers: customers.length,
+        corporateCustomers,
+        totalBilling: Math.round(totalBilling * 100) / 100,
+        totalPaid: Math.round(totalPaid * 100) / 100,
+        totalReceivable: Math.round(totalReceivable * 100) / 100,
+        collectionRatePercent,
+      },
+    };
+  }
 }

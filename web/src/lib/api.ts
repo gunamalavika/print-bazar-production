@@ -1,3 +1,9 @@
+import {
+  resolveApiBaseUrl,
+  resolveApiOrigin,
+  resolveSocketUrl,
+} from './env';
+
 export interface AuthenticatedUser {
   id: string;
   email: string;
@@ -555,35 +561,26 @@ export interface InventoryItemDto {
 
 /**
  * Normalizes the base API URL:
- * - Trims whitespace
- * - Strips all trailing slashes
- * - Automatically ensures /api/v1 is appended if the base URL points only to the domain/origin
+ * - Validates protocol & rejects legacy Railway / unconfigured production URLs
+ * - Strips trailing slashes and ensures exactly one /api/v1 suffix
  */
 export function normalizeApiBaseUrl(rawBase?: string): string {
-  const fallback =
-    process.env.NODE_ENV === 'production'
-      ? 'https://api-production-d4ed.up.railway.app/api/v1'
-      : 'http://localhost:4000/api/v1';
-  let base = (rawBase || process.env.NEXT_PUBLIC_API_URL || fallback).trim().replace(/\/+$/, '');
-  
-  // If user configured origin without /api/v1 (e.g. https://api-production-d4ed.up.railway.app)
-  if (!base.endsWith('/api/v1')) {
-    base = `${base}/api/v1`;
-  }
-  return base;
+  return resolveApiBaseUrl(rawBase);
 }
 
 /**
  * Returns the root API host origin without /api/v1 or trailing slashes.
- * Used for static asset URLs (/uploads), downloads, and WebSocket connections.
+ * Used for static asset URLs (/uploads), downloads, and general asset origins.
  */
 export function getApiHost(rawUrl?: string): string {
-  const fallback =
-    process.env.NODE_ENV === 'production'
-      ? 'https://api-production-d4ed.up.railway.app'
-      : 'http://localhost:4000';
-  const url = (rawUrl || process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_SOCKET_URL || fallback).trim();
-  return url.replace(/\/+$/, '').replace(/\/api\/v1\/?$/, '');
+  return resolveApiOrigin(rawUrl);
+}
+
+/**
+ * Returns the Socket.IO server origin (prioritizing NEXT_PUBLIC_SOCKET_URL).
+ */
+export function getSocketUrl(rawUrl?: string): string {
+  return resolveSocketUrl(rawUrl);
 }
 
 /**
@@ -595,25 +592,21 @@ export function getApiHost(rawUrl?: string): string {
  */
 export function buildApiUrl(endpoint: string, base?: string): string {
   const baseUrl = normalizeApiBaseUrl(base);
-  
-  // Clean endpoint
+
+  // Clean endpoint and strip any duplicated leading /api/v1 prefixes
   let cleanEndpoint = (endpoint || '').trim().replace(/^\/+/, '');
-  
-  // Prevent duplicate /api/v1 if endpoint is passed with it
-  if (cleanEndpoint.startsWith('api/v1/')) {
-    cleanEndpoint = cleanEndpoint.replace(/^api\/v1\//, '');
+  while (/^api\/v1(?:\/|$)/i.test(cleanEndpoint)) {
+    cleanEndpoint = cleanEndpoint.replace(/^api\/v1\/?/i, '');
   }
-  
+
   // Collapse any internal double slashes before query params
   const [pathPart, ...queryParts] = cleanEndpoint.split('?');
   const queryPart = queryParts.length > 0 ? queryParts.join('?') : undefined;
   const normalizedPath = pathPart.replace(/\/{2,}/g, '/');
   const fullPath = queryPart !== undefined ? `${normalizedPath}?${queryPart}` : normalizedPath;
-  
-  return `${baseUrl}/${fullPath}`;
-}
 
-const API_BASE = normalizeApiBaseUrl();
+  return fullPath ? `${baseUrl}/${fullPath}` : baseUrl;
+}
 
 export function resolveImageUrl(url?: string | null): string {
   if (!url || !url.trim()) {
@@ -621,7 +614,7 @@ export function resolveImageUrl(url?: string | null): string {
   }
   const trimmed = url.trim();
 
-  // Absolute external URLs (Supabase Storage, Unsplash, CDNs), data URIs, and blob previews
+  // Absolute external URLs (AWS S3 Presigned/CDN, Unsplash, CDNs), data URIs, and blob previews
   if (
     trimmed.startsWith('http://') ||
     trimmed.startsWith('https://') ||

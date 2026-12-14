@@ -3,6 +3,8 @@ import { AppModule } from './app.module';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
+import { PrismaService } from './modules/prisma/prisma.service';
+import * as crypto from 'crypto';
 import * as express from 'express';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -11,6 +13,28 @@ import * as fs from 'fs';
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const app = await NestFactory.create(AppModule, { rawBody: true });
+
+  // Respect X-Forwarded-* headers from Nginx on AWS EC2 for accurate rate-limit & client IP logging
+  const httpAdapter = app.getHttpAdapter();
+  const expressInstance = httpAdapter?.getInstance?.();
+  if (expressInstance?.set) {
+    expressInstance.set('trust proxy', 1);
+  }
+
+  // Graceful shutdown hooks for PM2 reload / SIGTERM (disconnects Prisma & stops background timers cleanly)
+  app.enableShutdownHooks();
+
+  // Lightweight Request Correlation ID middleware
+  app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const incoming = req.headers['x-request-id'];
+    const reqId =
+      typeof incoming === 'string' && incoming.trim() && incoming.length <= 128
+        ? incoming.trim()
+        : crypto.randomUUID();
+    (req as any).requestId = reqId;
+    res.setHeader('X-Request-Id', reqId);
+    next();
+  });
 
   const configuredOrigins = (
     process.env.CORS_ALLOWED_ORIGINS ||
@@ -173,10 +197,23 @@ async function bootstrap() {
   app.use('/uploads', uploadsFallbackResolver);
   app.use('/artwork', uploadsFallbackResolver);
 
-  // Health Check endpoint for Railway & Load Balancers (accessible at /health and /api/v1/health)
-  const healthHandler = (_req: express.Request, res: express.Response) => {
-    res.status(200).json({
-      status: 'ok',
+  // Health Check endpoint for AWS EC2 / Nginx & Load Balancers (accessible at /health and /api/v1/health)
+  const prismaService = app.get(PrismaService);
+  const healthHandler = async (_req: express.Request, res: express.Response) => {
+    let dbReady = false;
+    try {
+      await Promise.race([
+        prismaService.$queryRawUnsafe('SELECT 1'),
+        new Promise((_resolve, reject) => setTimeout(() => reject(new Error('DB health timeout')), 2500)),
+      ]);
+      dbReady = true;
+    } catch {
+      dbReady = false;
+    }
+
+    res.status(dbReady ? 200 : 503).json({
+      status: dbReady ? 'ok' : 'degraded',
+      database: dbReady ? 'ready' : 'unavailable',
       service: 'print-bazzar-2.0-api',
       environment: process.env.NODE_ENV || 'development',
       uptime: Math.round(process.uptime()),
@@ -225,7 +262,10 @@ async function bootstrap() {
   app.useGlobalFilters(new AllExceptionsFilter());
 
   const isProduction = process.env.NODE_ENV === 'production';
-  const enableSwagger = !isProduction || process.env.ENABLE_SWAGGER === 'true';
+  const enableSwagger =
+    !isProduction ||
+    process.env.ENABLE_SWAGGER === 'true' ||
+    process.env.SWAGGER_ENABLED === 'true';
 
   if (enableSwagger) {
     // OpenAPI / Swagger Documentation (disabled in production unless explicitly enabled)

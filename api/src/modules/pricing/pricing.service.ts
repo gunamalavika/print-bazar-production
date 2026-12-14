@@ -359,10 +359,9 @@ export class PricingService {
               : `${matchingTier.minQty} pcs`;
 
           if (matchingTier.isExcluded) {
-            // Excluded option: contributes ₹0 additional charge
-            modVal = 0;
-            modType = 'FLAT_PER_ORDER';
-            isAdditionalTierPricing = true;
+            throw new BadRequestException(
+              `Option '${matchedOption.label || matchedOption.value}' is not supported for production at quantity ${effectiveOrderQty}.`,
+            );
           } else {
             const tierCharge = Number(matchingTier.unitPrice || 0);
             if (tierCharge < 0) {
@@ -432,6 +431,7 @@ export class PricingService {
     let appliedOffer: QuoteItemBreakdown['appliedOffer'] = null;
     const availableOffers: NonNullable<QuoteItemBreakdown['availableOffers']> = [];
     let bestMatchingRule: any = null;
+    let singleTypeDesignHandled = false;
 
     const isBaseOnly = product.pricingModel === 'BASE_ONLY';
     const isSingleTypeProduct =
@@ -497,6 +497,9 @@ export class PricingService {
           });
 
           if (attrRule) {
+            if (/design/i.test(fieldKey)) {
+              singleTypeDesignHandled = true;
+            }
             const rawVal = Number(attrRule.unitPrice || (attrRule.attributeCombination as any)?.extraPrice || 0);
             const extra = rawVal > baseUnitPrice && baseUnitPrice > 0 ? rawVal - baseUnitPrice : rawVal;
             if (extra > 0) {
@@ -577,18 +580,23 @@ export class PricingService {
         // Option A: Single Fixed Quantity -> Quantity Range Brackets (1–10, 11–20, 21–50, 51–100 pcs)
         // Option B: Bulk Quantity Range -> Discrete Fixed Quantity Tiers (100, 1,000, 25,000 pcs)
         const isRangeBracketMode = product.pricingModel === 'SINGLE_FIXED_QUANTITY';
-        const isIncrementalAllowed = Number(product.quantityStep) > 0;
+        const stepSize = Number(product.quantityStep) || 0;
+        const isIncrementalAllowed =
+          stepSize > 0 &&
+          (effectiveOrderQty - Number(product.minQuantity || 0)) % stepSize === 0;
         const exactQtyMatch =
           matchingComboMatrices.find((m) => m.minQty === effectiveOrderQty) ||
-          (isRangeBracketMode
-            ? matchingComboMatrices.find(
-                (m) =>
-                  m.minQty <= effectiveOrderQty &&
-                  (m.maxQty && m.maxQty >= m.minQty ? effectiveOrderQty <= m.maxQty : false),
-              )
-            : (isIncrementalAllowed
-                ? matchingComboMatrices.find((m) => m.minQty <= effectiveOrderQty)
-                : undefined));
+          matchingComboMatrices.find((m) => {
+            const isRowRange = isRangeBracketMode || Boolean(m.maxQty && Number(m.maxQty) > Number(m.minQty));
+            if (!isRowRange) return false;
+            return (
+              m.minQty <= effectiveOrderQty &&
+              (m.maxQty && m.maxQty >= m.minQty ? effectiveOrderQty <= m.maxQty : false)
+            );
+          }) ||
+          (isIncrementalAllowed
+            ? [...matchingComboMatrices].reverse().find((m) => m.minQty <= effectiveOrderQty)
+            : undefined);
         if (!exactQtyMatch) {
           const avail = matchingComboMatrices
             .filter((m) => {
@@ -655,9 +663,10 @@ export class PricingService {
 
           const isRangeBracketMode = product.pricingModel === 'SINGLE_FIXED_QUANTITY';
           const isIncrementalAllowed = Number(product.quantityStep) > 0;
+          const isRowRange = Boolean(m.maxQty && Number(m.maxQty) > Number(m.minQty));
           const isExactQtyMatch = effectiveOrderQty === m.minQty;
           const isBracketMatch =
-            isRangeBracketMode &&
+            (isRangeBracketMode || isRowRange) &&
             effectiveOrderQty >= m.minQty &&
             (m.maxQty && m.maxQty >= m.minQty ? effectiveOrderQty <= m.maxQty : true);
           const isThresholdMatch = !isRangeBracketMode && isIncrementalAllowed && effectiveOrderQty >= m.minQty;
@@ -814,6 +823,7 @@ export class PricingService {
       availableOffers,
       groupOptionModifiers,
       bestMatchingRule,
+      singleTypeDesignHandled,
       referenceUnitPrice,
       originalBasePrice,
       userSelections,
@@ -1349,6 +1359,7 @@ export class PricingService {
       referenceUnitPrice,
       originalBasePrice,
       bestMatchingRule,
+      singleTypeDesignHandled,
     } = singleResult;
 
     // 4. Artwork & Design Service Dynamic Rules
@@ -1387,11 +1398,12 @@ export class PricingService {
     }
 
     const matrixIncludesDesign = Boolean(
-      bestMatchingRule?.isSpecific &&
+      singleTypeDesignHandled ||
+      (bestMatchingRule?.isSpecific &&
       bestMatchingRule.rule?.attributeCombination &&
       Object.keys(bestMatchingRule.rule.attributeCombination).some((k) =>
         /design/i.test(k),
-      ),
+      )),
     );
 
     if (wantsDesign && !matrixIncludesDesign) {
@@ -1659,6 +1671,44 @@ export class PricingService {
       availableOffers,
       selectedOptionsSummary,
       specificationsSnapshot,
+    };
+  }
+
+  /**
+   * Returns published catalog product rates alongside active print work-center hourly capacity rates.
+   */
+  async getCatalogRates() {
+    const [products, machines] = await Promise.all([
+      this.prisma.product.findMany({
+        where: { isActive: true },
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          pricingModel: true,
+          basePrice: true,
+          minQuantity: true,
+          maxQuantity: true,
+          productionDays: true,
+        },
+        orderBy: { name: 'asc' },
+      }),
+      this.prisma.machineWorkCenter.findMany({
+        where: { isActive: true },
+        select: {
+          id: true,
+          name: true,
+          code: true,
+          type: true,
+          hourlyCapacity: true,
+        },
+        orderBy: { name: 'asc' },
+      }),
+    ]);
+
+    return {
+      products,
+      machines,
     };
   }
 }

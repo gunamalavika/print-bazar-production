@@ -2331,4 +2331,126 @@ export class OperationsService {
 
     return updated;
   }
+
+  /**
+   * Computes executive plant telemetry, revenue velocity, machine utilization,
+   * and QC/SLA benchmarks purely from live database records (never mocked/fabricated).
+   */
+  async getExecutiveTelemetry(days = 7) {
+    const windowDays = Math.max(1, Math.min(90, Number(days) || 7));
+    const now = new Date();
+    const currentStart = new Date(now.getTime() - windowDays * 24 * 60 * 60 * 1000);
+    const priorStart = new Date(currentStart.getTime() - windowDays * 24 * 60 * 60 * 1000);
+
+    const [
+      currentOrders,
+      priorOrders,
+      slaOrders,
+      dispatchedOrders,
+      workCenters,
+      activeJobCards,
+      qcChecklists,
+    ] = await Promise.all([
+      this.prisma.order.findMany({
+        where: { createdAt: { gte: currentStart }, status: { not: OrderStatus.CANCELLED } },
+        select: { id: true, totalAmount: true, paidAmount: true, createdAt: true, status: true, slaStatus: true },
+      }),
+      this.prisma.order.findMany({
+        where: { createdAt: { gte: priorStart, lt: currentStart }, status: { not: OrderStatus.CANCELLED } },
+        select: { id: true, totalAmount: true },
+      }),
+      this.prisma.order.findMany({
+        where: { status: { not: OrderStatus.CANCELLED } },
+        select: { id: true, slaStatus: true },
+      }),
+      this.prisma.order.findMany({
+        where: { status: { in: [OrderStatus.READY_FOR_DISPATCH, OrderStatus.OUT_FOR_DELIVERY, OrderStatus.DELIVERED] } },
+        select: { createdAt: true, updatedAt: true },
+      }),
+      this.prisma.machineWorkCenter.findMany({
+        where: { isActive: true },
+        orderBy: { name: 'asc' },
+      }),
+      this.prisma.jobCard.findMany({
+        where: { status: { in: [JobCardStatus.ASSIGNED, JobCardStatus.PRINTING, JobCardStatus.ON_HOLD] } },
+        select: { id: true, machineId: true, status: true },
+      }),
+      this.prisma.qCChecklist.findMany({
+        select: { type: true, outcome: true },
+      }),
+    ]);
+
+    const totalRevenue = Math.round(
+      currentOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0) * 100,
+    ) / 100;
+    const priorRevenue = Math.round(
+      priorOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0) * 100,
+    ) / 100;
+
+    const revenueGrowthPercent =
+      priorRevenue > 0
+        ? Math.round(((totalRevenue - priorRevenue) / priorRevenue) * 10000) / 100
+        : null;
+
+    const machines = workCenters.map((mc) => {
+      const jobsForMachine = activeJobCards.filter((jc) => jc.machineId === mc.id);
+      const runningJobs = jobsForMachine.filter((jc) => jc.status === JobCardStatus.PRINTING).length;
+      return {
+        id: mc.id,
+        name: mc.name,
+        code: mc.code,
+        type: mc.type,
+        hourlyCapacity: mc.hourlyCapacity,
+        activeJobs: jobsForMachine.length,
+        runningJobs,
+        status: runningJobs > 0 ? 'RUNNING' : jobsForMachine.length > 0 ? 'QUEUED' : 'IDLE',
+      };
+    });
+
+    const preflightChecks = qcChecklists.filter((q) => q.type === 'PRE_PRODUCTION');
+    const finalQcChecks = qcChecklists.filter((q) => q.type === 'FINAL_QC');
+
+    const preflightPassRate =
+      preflightChecks.length > 0
+        ? Math.round((preflightChecks.filter((q) => q.outcome === QCOutcome.PASS).length / preflightChecks.length) * 10000) / 100
+        : null;
+    const finalQcPassRate =
+      finalQcChecks.length > 0
+        ? Math.round((finalQcChecks.filter((q) => q.outcome === QCOutcome.PASS).length / finalQcChecks.length) * 10000) / 100
+        : null;
+    const dispatchSlaCompliance =
+      slaOrders.length > 0
+        ? Math.round((slaOrders.filter((o) => o.slaStatus === 'ON_TIME').length / slaOrders.length) * 10000) / 100
+        : null;
+    const avgTurnaroundHours =
+      dispatchedOrders.length > 0
+        ? Math.round(
+            (dispatchedOrders.reduce(
+              (sum, o) => sum + Math.max(0, new Date(o.updatedAt).getTime() - new Date(o.createdAt).getTime()) / 3600000,
+              0,
+            ) /
+              dispatchedOrders.length) *
+              100,
+          ) / 100
+        : null;
+
+    return {
+      windowDays,
+      totalRevenue,
+      priorRevenue,
+      orderCount: currentOrders.length,
+      revenueGrowthPercent,
+      machines,
+      benchmarks: {
+        preflightPassRate,
+        preflightTotal: preflightChecks.length,
+        dispatchSlaCompliance,
+        slaOrderTotal: slaOrders.length,
+        avgTurnaroundHours,
+        dispatchedTotal: dispatchedOrders.length,
+        finalQcPassRate,
+        finalQcTotal: finalQcChecks.length,
+      },
+    };
+  }
 }

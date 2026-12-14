@@ -207,20 +207,6 @@ export function CustomerAuthModal({
               <span>Sign In & Continue</span>
               <RiArrowRightLine className="h-4 w-4 ml-1.5" />
             </Button>
-
-            <div className="pt-2 text-center text-xs text-slate-500">
-              <span>Demo Customer Login: </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginIdentifier('customer@acme.com');
-                  setLoginPassword('Admin@12345');
-                }}
-                className="font-mono font-bold text-slate-900 underline hover:text-amber-800"
-              >
-                Autofill customer@acme.com
-              </button>
-            </div>
           </form>
         ) : (
           <form onSubmit={handleRegisterSubmit} className="space-y-3">

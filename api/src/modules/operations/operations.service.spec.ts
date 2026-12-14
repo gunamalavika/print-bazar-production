@@ -217,7 +217,12 @@ describe('OperationsService (Operational Manager Coordinator)', () => {
       expect(result).toBeDefined();
       expect(mockPrisma.jobCard.update).toHaveBeenCalledWith({
         where: { id: 'jc-1' },
-        data: { operatorId: 'op-1' },
+        data: {
+          operatorId: 'op-1',
+          status: 'ASSIGNED',
+          currentStation: 'PRINTING',
+          technicalSpecs: {},
+        },
       });
       expect(mockAudit.log).toHaveBeenCalledWith(
         expect.objectContaining({

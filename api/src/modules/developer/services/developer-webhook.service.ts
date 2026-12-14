@@ -10,13 +10,25 @@ import {
 import { OnEvent } from '@nestjs/event-emitter';
 import * as crypto from 'crypto';
 import * as dns from 'dns';
+import * as http from 'http';
+import * as https from 'https';
 import * as net from 'net';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DeveloperCryptoService } from '../security/developer-crypto.service';
 import { DeveloperCreateWebhookDto, DeveloperUpdateWebhookDto } from '../dto/developer-v11.dto';
 import { DeveloperWebhookEventName } from '../constants/developer-scopes';
 
+export interface ResolvedWebhookTarget {
+  url: string;
+  parsed: URL;
+  hostname: string;
+  resolvedIp: string;
+  family: 4 | 6;
+}
+
 const RETRY_DELAYS_SECONDS = [30, 120, 600, 1800, 3600];
+const MAX_WEBHOOK_RESPONSE_BYTES = 64 * 1024;
+const WEBHOOK_TIMEOUT_MS = 10000;
 
 export function isPrivateOrReservedIp(ip: string): boolean {
   const clean = ip.replace(/^::ffff:/i, '').trim().toLowerCase();
@@ -42,6 +54,7 @@ export function isPrivateOrReservedIp(ip: string): boolean {
 export class DeveloperWebhookService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(DeveloperWebhookService.name);
   private retryTimer: NodeJS.Timeout | null = null;
+  private isProcessingDue = false;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -51,6 +64,7 @@ export class DeveloperWebhookService implements OnModuleInit, OnModuleDestroy {
   onModuleInit() {
     if (process.env.NODE_ENV !== 'test') {
       this.retryTimer = setInterval(() => {
+        if (this.isProcessingDue) return;
         void this.processDueDeliveries().catch(() => {});
       }, 15000);
       this.retryTimer.unref?.();
@@ -66,8 +80,9 @@ export class DeveloperWebhookService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * Strict SSRF, private-network, and scheme validation for webhook destination URLs.
+   * Resolves DNS once and returns pinned IP metadata so delivery never re-resolves DNS independently.
    */
-  async validateWebhookUrl(rawUrl: string): Promise<string> {
+  async validateAndResolveWebhookTarget(rawUrl: string): Promise<ResolvedWebhookTarget> {
     let parsed: URL;
     try {
       parsed = new URL(rawUrl.trim());
@@ -92,7 +107,10 @@ export class DeveloperWebhookService implements OnModuleInit, OnModuleDestroy {
       });
     }
 
-    const hostname = parsed.hostname.toLowerCase();
+    const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    let resolvedIp = '';
+    let family: 4 | 6 = 4;
+
     if (!allowHttpTest) {
       if (
         hostname === 'localhost' ||
@@ -113,6 +131,8 @@ export class DeveloperWebhookService implements OnModuleInit, OnModuleDestroy {
             message: 'Webhook URL targeting private, loopback, or link-local IP ranges is prohibited.',
           });
         }
+        resolvedIp = hostname;
+        family = net.isIP(hostname) === 6 ? 6 : 4;
       } else {
         try {
           const addresses = await dns.promises.lookup(hostname, { all: true });
@@ -122,6 +142,8 @@ export class DeveloperWebhookService implements OnModuleInit, OnModuleDestroy {
               message: 'Webhook hostname resolves to a private or restricted IP address.',
             });
           }
+          resolvedIp = addresses[0].address;
+          family = addresses[0].family === 6 ? 6 : 4;
         } catch (err: any) {
           if (err instanceof BadRequestException) throw err;
           throw new BadRequestException({
@@ -130,9 +152,136 @@ export class DeveloperWebhookService implements OnModuleInit, OnModuleDestroy {
           });
         }
       }
+    } else if (net.isIP(hostname)) {
+      resolvedIp = hostname;
+      family = net.isIP(hostname) === 6 ? 6 : 4;
+    } else if (hostname === 'localhost') {
+      resolvedIp = '127.0.0.1';
+      family = 4;
+    } else {
+      try {
+        const addresses = await dns.promises.lookup(hostname, { all: true });
+        if (!addresses.length) {
+          throw new BadRequestException({
+            code: 'WEBHOOK_DNS_UNRESOLVABLE',
+            message: `Webhook hostname '${hostname}' could not be resolved.`,
+          });
+        }
+        resolvedIp = addresses[0].address;
+        family = addresses[0].family === 6 ? 6 : 4;
+      } catch (err: any) {
+        if (err instanceof BadRequestException) throw err;
+        throw new BadRequestException({
+          code: 'WEBHOOK_DNS_UNRESOLVABLE',
+          message: `Webhook hostname '${hostname}' could not be resolved.`,
+        });
+      }
     }
 
-    return parsed.toString();
+    return {
+      url: parsed.toString(),
+      parsed,
+      hostname,
+      resolvedIp,
+      family,
+    };
+  }
+
+  /**
+   * Strict SSRF, private-network, and scheme validation for webhook destination URLs.
+   */
+  async validateWebhookUrl(rawUrl: string): Promise<string> {
+    const target = await this.validateAndResolveWebhookTarget(rawUrl);
+    return target.url;
+  }
+
+  /**
+   * Executes a signed HTTP/HTTPS POST directly against the pre-validated IP address
+   * (eliminating DNS rebinding TOCTOU windows), blocks redirects, bounds response bodies,
+   * and enforces a strict socket timeout.
+   */
+  private async sendPinnedWebhookPost(
+    target: ResolvedWebhookTarget,
+    headers: Record<string, string>,
+    rawBody: string,
+  ): Promise<{ ok: boolean; status: number }> {
+    const isHttps = target.parsed.protocol === 'https:';
+    const transport = isHttps ? https : http;
+    const port = target.parsed.port ? Number(target.parsed.port) : isHttps ? 443 : 80;
+    const path = `${target.parsed.pathname || '/'}${target.parsed.search || ''}`;
+
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const finish = (err: Error | null, res?: { ok: boolean; status: number }) => {
+        if (settled) return;
+        settled = true;
+        if (err) reject(err);
+        else resolve(res!);
+      };
+
+      const req = transport.request(
+        {
+          hostname: target.hostname,
+          port,
+          path,
+          method: 'POST',
+          headers: {
+            ...headers,
+            Host: target.parsed.host,
+            'Content-Length': String(Buffer.byteLength(rawBody, 'utf8')),
+          },
+          ...(isHttps ? { servername: target.hostname } : {}),
+          // Pin socket connection strictly to the validated IP (no second DNS lookup)
+          lookup: ((_host: string, opts: any, cb: any) => {
+            const callback = typeof opts === 'function' ? opts : cb;
+            if (typeof opts === 'object' && opts?.all) {
+              callback(null, [{ address: target.resolvedIp, family: target.family }]);
+            } else {
+              callback(null, target.resolvedIp, target.family);
+            }
+          }) as any,
+        },
+        (res) => {
+          const status = res.statusCode || 0;
+          if (status >= 300 && status < 400) {
+            res.destroy();
+            req.destroy();
+            finish(new Error(`Webhook redirect (${status}) blocked for SSRF protection.`));
+            return;
+          }
+
+          let receivedBytes = 0;
+          res.on('data', (chunk: Buffer) => {
+            receivedBytes += chunk.length;
+            if (receivedBytes > MAX_WEBHOOK_RESPONSE_BYTES) {
+              res.destroy();
+              req.destroy();
+              finish(new Error('Webhook response body exceeded maximum allowed limit (64 KB).'));
+            }
+          });
+          res.on('end', () => {
+            finish(null, { ok: status >= 200 && status < 300, status });
+          });
+          res.on('error', (err) => finish(err));
+        },
+      );
+
+      req.on('socket', (socket) => {
+        const remote = socket.remoteAddress;
+        const allowHttpTest =
+          process.env.NODE_ENV !== 'production' && process.env.ALLOW_LOCAL_WEBHOOK_TESTING === 'true';
+        if (remote && !allowHttpTest && isPrivateOrReservedIp(remote)) {
+          req.destroy(new Error(`Blocked socket connection to private/reserved IP ${remote}.`));
+        }
+      });
+
+      req.setTimeout(WEBHOOK_TIMEOUT_MS, () => {
+        req.destroy(new Error(`Webhook request timed out after ${WEBHOOK_TIMEOUT_MS}ms.`));
+      });
+      req.on('error', (err) => finish(err));
+      req.write(rawBody, 'utf8');
+      req.end();
+    });
   }
 
   private sanitizeSubscription(sub: any) {
@@ -355,11 +504,10 @@ export class DeveloperWebhookService implements OnModuleInit, OnModuleDestroy {
     const nextAttempt = delivery.attempts + 1;
 
     try {
-      await this.validateWebhookUrl(delivery.subscription.url);
-      const res = await fetch(delivery.subscription.url, {
-        method: 'POST',
-        redirect: 'error', // Prevent SSRF via open redirects
-        headers: {
+      const target = await this.validateAndResolveWebhookTarget(delivery.subscription.url);
+      const res = await this.sendPinnedWebhookPost(
+        target,
+        {
           'Content-Type': 'application/json',
           'User-Agent': 'PrintBazaar-Webhooks/1.1',
           'X-PB-Event-Id': delivery.eventId,
@@ -367,9 +515,8 @@ export class DeveloperWebhookService implements OnModuleInit, OnModuleDestroy {
           'X-PB-Timestamp': timestamp,
           'X-PB-Webhook-Signature': `sha256=${sigHex}`,
         },
-        body: rawBody,
-        signal: AbortSignal.timeout(10000),
-      });
+        rawBody,
+      );
 
       if (res.ok) {
         await this.prisma.developerWebhookDelivery.update({
@@ -416,20 +563,28 @@ export class DeveloperWebhookService implements OnModuleInit, OnModuleDestroy {
   }
 
   async processDueDeliveries() {
-    const due = await this.prisma.developerWebhookDelivery.findMany({
-      where: {
-        status: { in: ['PENDING', 'RETRYING'] },
-        nextRetryAt: { lte: new Date() },
-      },
-      take: 25,
-      orderBy: { nextRetryAt: 'asc' },
-      select: { id: true },
-    });
-
-    for (const row of due) {
-      await this.attemptDelivery(row.id);
+    if (this.isProcessingDue) {
+      return { processed: 0, skippedOverlap: true };
     }
-    return { processed: due.length };
+    this.isProcessingDue = true;
+    try {
+      const due = await this.prisma.developerWebhookDelivery.findMany({
+        where: {
+          status: { in: ['PENDING', 'RETRYING'] },
+          nextRetryAt: { lte: new Date() },
+        },
+        take: 25,
+        orderBy: { nextRetryAt: 'asc' },
+        select: { id: true },
+      });
+
+      for (const row of due) {
+        await this.attemptDelivery(row.id);
+      }
+      return { processed: due.length };
+    } finally {
+      this.isProcessingDue = false;
+    }
   }
 
   // ==========================================

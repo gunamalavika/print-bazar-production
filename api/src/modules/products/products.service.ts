@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { S3StorageService } from '../storage/s3-storage.service';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -297,7 +298,54 @@ const DEFAULT_SITE_SETTINGS: SiteSettingsDto = {
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly s3Storage?: S3StorageService,
+  ) {}
+
+  private async sanitizeProductMedia<T extends Record<string, any>>(product: T): Promise<T> {
+    if (!this.s3Storage || !product) return product;
+    const resolve = (u: string | null | undefined, folder: 'products' | 'categories' | 'branding' = 'products') =>
+      this.s3Storage!.resolveLegacyUploadReference(u, folder);
+
+    const out: any = { ...product };
+    if (Array.isArray(product.images)) {
+      const sanitizedImgs = [];
+      for (const img of product.images) {
+        const resolvedUrl = await resolve(img.url, 'products');
+        if (resolvedUrl) {
+          sanitizedImgs.push({ ...img, url: resolvedUrl });
+        }
+      }
+      out.images = sanitizedImgs;
+    }
+    if (product.category) {
+      out.category = {
+        ...product.category,
+        ...(product.category.image !== undefined
+          ? { image: await resolve(product.category.image, 'categories') }
+          : {}),
+      };
+    }
+    if (product.banner) {
+      out.banner = {
+        ...product.banner,
+        desktopImageUrl: await resolve(product.banner.desktopImageUrl, 'products'),
+        mobileImageUrl: await resolve(product.banner.mobileImageUrl, 'products'),
+      };
+    }
+    if (product.howToOrderConfig && typeof product.howToOrderConfig === 'object') {
+      const cfg = { ...product.howToOrderConfig };
+      if (cfg.thumbnailUrl !== undefined) {
+        cfg.thumbnailUrl = await resolve(cfg.thumbnailUrl, 'products');
+      }
+      if (cfg.designGuidelinesPdfUrl !== undefined) {
+        cfg.designGuidelinesPdfUrl = await resolve(cfg.designGuidelinesPdfUrl, 'products');
+      }
+      out.howToOrderConfig = cfg;
+    }
+    return out as T;
+  }
 
   async listProducts(categoryId?: string, search?: string, isFeatured?: boolean) {
     let categoryCondition: any = undefined;
@@ -357,7 +405,8 @@ export class ProductsService {
       });
 
     try {
-      return await queryProducts();
+      const items = await queryProducts();
+      return await Promise.all(items.map((p) => this.sanitizeProductMedia(p)));
     } catch (err: any) {
       if (err?.message?.includes('keyPoints') || err?.message?.includes('designGuidelines') || err?.message?.includes('column')) {
         await this.prisma.$executeRawUnsafe(
@@ -366,7 +415,8 @@ export class ProductsService {
         await this.prisma.$executeRawUnsafe(
           'ALTER TABLE "Product" ADD COLUMN IF NOT EXISTS "designGuidelines" text;'
         );
-        return await queryProducts();
+        const items = await queryProducts();
+        return await Promise.all(items.map((p) => this.sanitizeProductMedia(p)));
       }
       throw err;
     }
@@ -456,10 +506,11 @@ export class ProductsService {
       throw new NotFoundException(`Product with slug or ID '${slugOrId}' not found or is currently unavailable`);
     }
 
+    const sanitized = await this.sanitizeProductMedia(product);
     return {
-      ...product,
-      designGuidelinesPdfUrl: (product as any).howToOrderConfig?.designGuidelinesPdfUrl ?? null,
-      designGuidelinesPdfName: (product as any).howToOrderConfig?.designGuidelinesPdfName ?? null,
+      ...sanitized,
+      designGuidelinesPdfUrl: (sanitized as any).howToOrderConfig?.designGuidelinesPdfUrl ?? null,
+      designGuidelinesPdfName: (sanitized as any).howToOrderConfig?.designGuidelinesPdfName ?? null,
     };
   }
 
@@ -518,7 +569,8 @@ export class ProductsService {
     if (!category) {
       throw new NotFoundException(`Category '${categoryId}' not found`);
     }
-    return this.prisma.categoryBanner.upsert({
+    const existing = await this.prisma.categoryBanner.findUnique({ where: { categoryId } });
+    const saved = await this.prisma.categoryBanner.upsert({
       where: { categoryId },
       create: {
         categoryId,
@@ -537,12 +589,25 @@ export class ProductsService {
         },
       },
     });
+    if (existing && this.s3Storage) {
+      if (dto.desktopImageUrl !== undefined && existing.desktopImageUrl && dto.desktopImageUrl !== existing.desktopImageUrl) {
+        await this.s3Storage.deleteIfManagedS3Reference(existing.desktopImageUrl);
+      }
+      if (dto.mobileImageUrl !== undefined && existing.mobileImageUrl && dto.mobileImageUrl !== existing.mobileImageUrl) {
+        await this.s3Storage.deleteIfManagedS3Reference(existing.mobileImageUrl);
+      }
+    }
+    return saved;
   }
 
   async deleteCategoryBanner(categoryId: string) {
     const existing = await this.prisma.categoryBanner.findUnique({ where: { categoryId } });
     if (!existing) return { deleted: false };
     await this.prisma.categoryBanner.delete({ where: { categoryId } });
+    if (this.s3Storage) {
+      await this.s3Storage.deleteIfManagedS3Reference(existing.desktopImageUrl);
+      await this.s3Storage.deleteIfManagedS3Reference(existing.mobileImageUrl);
+    }
     return { deleted: true, categoryId };
   }
 
@@ -565,7 +630,8 @@ export class ProductsService {
     if (!product) {
       throw new NotFoundException(`Product '${productId}' not found`);
     }
-    return this.prisma.productBanner.upsert({
+    const existing = await this.prisma.productBanner.findUnique({ where: { productId } });
+    const saved = await this.prisma.productBanner.upsert({
       where: { productId },
       create: {
         productId,
@@ -584,12 +650,25 @@ export class ProductsService {
         },
       },
     });
+    if (existing && this.s3Storage) {
+      if (dto.desktopImageUrl !== undefined && existing.desktopImageUrl && dto.desktopImageUrl !== existing.desktopImageUrl) {
+        await this.s3Storage.deleteIfManagedS3Reference(existing.desktopImageUrl);
+      }
+      if (dto.mobileImageUrl !== undefined && existing.mobileImageUrl && dto.mobileImageUrl !== existing.mobileImageUrl) {
+        await this.s3Storage.deleteIfManagedS3Reference(existing.mobileImageUrl);
+      }
+    }
+    return saved;
   }
 
   async deleteProductBanner(productId: string) {
     const existing = await this.prisma.productBanner.findUnique({ where: { productId } });
     if (!existing) return { deleted: false };
     await this.prisma.productBanner.delete({ where: { productId } });
+    if (this.s3Storage) {
+      await this.s3Storage.deleteIfManagedS3Reference(existing.desktopImageUrl);
+      await this.s3Storage.deleteIfManagedS3Reference(existing.mobileImageUrl);
+    }
     return { deleted: true, productId };
   }
 
@@ -601,18 +680,66 @@ export class ProductsService {
     return path.join(uploadDir, 'site-settings.json');
   }
 
+  private collectBrandingRefs(settings: Partial<SiteSettingsDto> | null | undefined): Set<string> {
+    const refs = new Set<string>();
+    if (!settings) return refs;
+    for (const key of ['heroImageUrl', 'heroMobileImageUrl', 'siteLogoUrl', 'siteLogoDarkUrl'] as const) {
+      const val = settings[key];
+      if (typeof val === 'string' && val.trim()) refs.add(val.trim());
+    }
+    if (Array.isArray(settings.heroImages)) {
+      for (const s of settings.heroImages) {
+        if (s?.imageUrl) refs.add(s.imageUrl.trim());
+        if (s?.mobileImageUrl) refs.add(s.mobileImageUrl.trim());
+      }
+    }
+    if (Array.isArray(settings.clientLogos)) {
+      for (const l of settings.clientLogos) {
+        if (l?.imageUrl) refs.add(l.imageUrl.trim());
+      }
+    }
+    return refs;
+  }
+
   async getSiteSettings(): Promise<SiteSettingsDto> {
     try {
-      const filePath = this.getSiteSettingsFilePath();
-      if (fs.existsSync(filePath)) {
-        const raw = fs.readFileSync(filePath, 'utf-8');
-        const parsed = JSON.parse(raw);
+      let parsed: any = null;
+      if (this.s3Storage) {
+        parsed = await this.s3Storage.getJsonObject<SiteSettingsDto>('branding/site-settings.json');
+      }
+      if (!parsed) {
+        const filePath = this.getSiteSettingsFilePath();
+        if (fs.existsSync(filePath)) {
+          parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+        }
+      }
+      if (parsed) {
+        let heroImages: SiteHeroImageDto[] =
+          Array.isArray(parsed.heroImages) && parsed.heroImages.length > 0
+            ? parsed.heroImages
+            : DEFAULT_SITE_SETTINGS.heroImages;
+
+        if (this.s3Storage && Array.isArray(parsed.heroImages)) {
+          const sanitizedSlides: SiteHeroImageDto[] = [];
+          for (const slide of parsed.heroImages) {
+            const imgUrl = await this.s3Storage.resolveLegacyUploadReference(slide?.imageUrl, 'branding');
+            if (!imgUrl) continue;
+            const mobUrl = slide?.mobileImageUrl
+              ? await this.s3Storage.resolveLegacyUploadReference(slide.mobileImageUrl, 'branding')
+              : undefined;
+            sanitizedSlides.push({
+              ...slide,
+              imageUrl: imgUrl,
+              ...(mobUrl ? { mobileImageUrl: mobUrl } : {}),
+            });
+          }
+          heroImages = sanitizedSlides.length > 0 ? sanitizedSlides : DEFAULT_SITE_SETTINGS.heroImages;
+        }
+
         return {
           ...DEFAULT_SITE_SETTINGS,
           ...parsed,
-          heroImages: Array.isArray(parsed.heroImages) && parsed.heroImages.length > 0
-            ? parsed.heroImages
-            : DEFAULT_SITE_SETTINGS.heroImages,
+          heroImages,
           marqueeItems: Array.isArray(parsed.marqueeItems)
             ? parsed.marqueeItems
             : DEFAULT_SITE_SETTINGS.marqueeItems,
@@ -639,7 +766,10 @@ export class ProductsService {
   }
 
   async updateSiteSettings(dto: Partial<SiteSettingsDto>): Promise<SiteSettingsDto> {
-    const current = await this.getSiteSettings();
+    const previousRaw = this.s3Storage
+      ? await this.s3Storage.getJsonObject<SiteSettingsDto>('branding/site-settings.json').catch(() => null)
+      : null;
+    const current = previousRaw ? { ...DEFAULT_SITE_SETTINGS, ...previousRaw } : await this.getSiteSettings();
     const updated: SiteSettingsDto = {
       ...current,
       ...dto,
@@ -675,8 +805,19 @@ export class ProductsService {
       updatedAt: new Date().toISOString(),
     };
 
-    const filePath = this.getSiteSettingsFilePath();
-    fs.writeFileSync(filePath, JSON.stringify(updated, null, 2), 'utf-8');
+    if (this.s3Storage) {
+      await this.s3Storage.putJsonObject('branding/site-settings.json', updated);
+      const oldRefs = this.collectBrandingRefs(previousRaw);
+      const newRefs = this.collectBrandingRefs(updated);
+      for (const oldRef of oldRefs) {
+        if (!newRefs.has(oldRef)) {
+          await this.s3Storage.deleteIfManagedS3Reference(oldRef);
+        }
+      }
+    } else {
+      const filePath = this.getSiteSettingsFilePath();
+      fs.writeFileSync(filePath, JSON.stringify(updated, null, 2), 'utf-8');
+    }
     return updated;
   }
 }

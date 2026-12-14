@@ -18,6 +18,7 @@ describe('Sprint Critical Regression Tests (5 Verified Defects)', () => {
   let shippingGstService: any;
   let personalizationService: any;
   let workflowState: any;
+  let shippingCalculatorService: any;
 
   beforeEach(() => {
     prisma = {
@@ -31,6 +32,14 @@ describe('Sprint Critical Regression Tests (5 Verified Defects)', () => {
       orderItem: {
         findUnique: jest.fn(),
         create: jest.fn(),
+      },
+      shipment: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'ship-1' }),
+        update: jest.fn().mockResolvedValue({ id: 'ship-1' }),
+      },
+      package: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       product: {
         findFirst: jest.fn().mockResolvedValue({ id: 'prod-1', name: 'Sample Product', sku: 'SKU-1', productionDays: 2 }),
@@ -106,17 +115,45 @@ describe('Sprint Critical Regression Tests (5 Verified Defects)', () => {
     workflowState = {
       evaluatePackingEligibility: jest.fn().mockResolvedValue({ eligible: true, reasons: [], balanceAmount: 0 }),
     };
+    shippingCalculatorService = {
+      calculateShipping: jest.fn().mockResolvedValue({
+        shippingAmount: 100,
+        finalShippingAmount: 100,
+        isFreeShippingApplied: false,
+        zone: null,
+        baseShippingCharge: 100,
+        additionalWeightCharge: 0,
+        zoneSurcharge: 0,
+        pincodeSurcharge: 0,
+        packagingCharge: 0,
+        productWeightGrams: 500,
+        packaging: { weightGrams: 50 },
+        billableWeightGrams: 550,
+        actualWeightGrams: 550,
+        volumetricWeightGrams: 0,
+        rateCard: null,
+        matchedSlab: null,
+        isFreeShipping: false,
+        freeShippingThreshold: 1000,
+        isServiceable: true,
+        destinationPincode: '600001',
+        shippingMethod: 'STANDARD',
+        estimatedDeliveryDays: '3-5 business days',
+        calculationBasis: 'Standard test calculation',
+      }),
+    };
 
     ordersService = new OrdersService(
       prisma,
       pricingService,
       shippingGstService,
+      shippingCalculatorService,
       auditService,
       eventEmitter,
       personalizationService,
     );
 
-    dispatchService = new DispatchService(prisma, auditService, eventEmitter);
+    dispatchService = new DispatchService(prisma, auditService, eventEmitter, shippingCalculatorService);
     packingService = new PackingService(prisma, auditService, eventEmitter, workflowState);
     artworkService = new ArtworkService(prisma, auditService, eventEmitter);
   });
@@ -207,10 +244,45 @@ describe('Sprint Critical Regression Tests (5 Verified Defects)', () => {
             totalPrice: 1.0,
           },
         ],
+        shippingAddress: {
+          contactName: 'Hacker',
+          fullName: 'Hacker',
+          phone: '9876543210',
+          street: '123 Test St',
+          city: 'Chennai',
+          state: 'Tamil Nadu',
+          postalCode: '600001',
+        },
         paidAmount: 1.0, // Client claims they paid 1 rupee
         paymentMethod: PaymentMethod.RAZORPAY,
         paymentSplitType: 'FULL_PREPAID',
       };
+
+      shippingCalculatorService.calculateShipping.mockResolvedValueOnce({
+        shippingAmount: 50,
+        finalShippingAmount: 50,
+        isFreeShippingApplied: false,
+        zone: null,
+        baseShippingCharge: 50,
+        additionalWeightCharge: 0,
+        zoneSurcharge: 0,
+        pincodeSurcharge: 0,
+        packagingCharge: 0,
+        productWeightGrams: 500,
+        packaging: { weightGrams: 50 },
+        billableWeightGrams: 550,
+        actualWeightGrams: 550,
+        volumetricWeightGrams: 0,
+        rateCard: null,
+        matchedSlab: null,
+        isFreeShipping: false,
+        freeShippingThreshold: 1000,
+        isServiceable: true,
+        destinationPincode: '600001',
+        shippingMethod: 'STANDARD',
+        estimatedDeliveryDays: '3-5 business days',
+        calculationBasis: 'Standard test calculation',
+      });
 
       pricingService.calculateQuote.mockResolvedValueOnce({
         basePrice: 500,

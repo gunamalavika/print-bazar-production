@@ -166,7 +166,7 @@ const SEED_ACCOUNTS: SeedAccount[] = [
   },
 ];
 
-const DEFAULT_DEV_PASSWORD = 'Admin@12345';
+const isDevMode = process.env.NODE_ENV !== 'production';
 
 function AuthContainer() {
   const router = useRouter();
@@ -213,25 +213,10 @@ function AuthContainer() {
     if (isSubmitting) return;
 
     setIdentifier(acc.email);
-    setPassword(DEFAULT_DEV_PASSWORD);
+    setPassword('');
     setErrorMessage('');
-    setSuccessMessage('');
+    setSuccessMessage('Account email filled. Please enter your password to sign in.');
     setShowGoogleNotice(false);
-    setIsSubmitting(true);
-    setSubmittingAction(`role-${acc.email}`);
-
-    try {
-      const authenticatedUser = await login(acc.email, DEFAULT_DEV_PASSWORD);
-      if (isSafeReturnUrl(returnTo)) {
-        router.push(returnTo!);
-      } else {
-        router.push(getRoleDestination(authenticatedUser.role));
-      }
-    } catch {
-      setErrorMessage(`Failed to auto-login as ${acc.email}. Please verify credentials.`);
-      setIsSubmitting(false);
-      setSubmittingAction(null);
-    }
   };
 
   // Sign in with Email / Mobile
@@ -461,7 +446,7 @@ function AuthContainer() {
                     href="#forgot-password"
                     onClick={(e) => {
                       e.preventDefault();
-                      alert('Default seeded account password is: Admin@12345');
+                      alert('Please contact your Print Bazzar Administrator to reset your account password.');
                     }}
                     className="text-[12px] font-medium text-[#525252] hover:text-black hover:underline"
                   >
@@ -690,13 +675,15 @@ function AuthContainer() {
                 </h3>
               </div>
               <p className="text-[13px] text-[#525252] mt-1">
-                Click any role card below to <span className="font-semibold text-black">instantly auto-login</span> into that department's console.
+                {isDevMode
+                  ? 'Select a role card to prefill its account email for local development.'
+                  : 'Authorized Print Bazzar role workspaces accessible after credential authentication.'}
               </p>
             </div>
 
             <div className="flex items-center gap-1.5 bg-[#F5F5F5] px-2.5 py-1 rounded-[6px] text-[11px] font-mono text-[#525252] self-start sm:self-auto border border-[#E5E5E5]">
               <Sparkles className="h-3 w-3 text-[#854D0E]" />
-              <span>1-Click Auto Login</span>
+              <span>{isDevMode ? 'Prefill Email' : 'RBAC Workspaces'}</span>
             </div>
           </div>
 
@@ -749,8 +736,8 @@ function AuthContainer() {
                           <span>Logging in...</span>
                         </span>
                       ) : (
-                        <span className="flex items-center gap-1 group-hover:translate-x-0.5 transition-transform text-[#525252] group-hover:text-black">
-                          <span>Login</span>
+                          <span className="flex items-center gap-1 group-hover:translate-x-0.5 transition-transform text-[#525252] group-hover:text-black">
+                          <span>Select</span>
                           <ArrowRight className="h-3 w-3" />
                         </span>
                       )}
@@ -764,10 +751,10 @@ function AuthContainer() {
           <div className="mt-4 pt-3.5 border-t border-[#E5E5E5] flex items-center justify-between text-[12px] text-[#525252]">
             <div className="flex items-center gap-1.5">
               <Compass className="h-3.5 w-3.5 text-[#737373]" />
-              <span>Default Dev Password: <code className="font-mono bg-[#F5F5F5] border border-[#E5E5E5] px-1.5 py-0.5 rounded text-black font-semibold">{DEFAULT_DEV_PASSWORD}</code></span>
+              <span>Credentials are managed by your system administrator.</span>
             </div>
             <span className="hidden sm:inline text-[#737373] font-mono text-[10px]">
-              Ready for immediate testing
+              RBAC Enforced
             </span>
           </div>
         </div>

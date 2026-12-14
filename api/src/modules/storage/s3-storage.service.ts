@@ -22,7 +22,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Readable } from 'stream';
-import { safeUnlinkTempFile, UploadValidationProfile, validateUploadFileType } from './multer-temp.config';
+import { safeUnlinkTempFile, cleanupStaleTempUploads, UploadValidationProfile, validateUploadFileType } from './multer-temp.config';
 
 export type S3StorageFolder =
   | 'products'
@@ -173,6 +173,7 @@ export class S3StorageService implements OnModuleInit {
     this.logger.log(
       `AWS S3 Storage initialized (bucket=${this.bucket}, region=${this.region}, signedUrlExpiry=${this.defaultSignedUrlExpiry}s, auth=default-credential-chain)`,
     );
+    void cleanupStaleTempUploads().catch(() => {});
   }
 
   getBucketName(): string {

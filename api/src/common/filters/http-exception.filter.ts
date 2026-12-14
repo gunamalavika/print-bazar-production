@@ -29,7 +29,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
       payload = { message: exception.message };
     }
 
-    const requestId = (request as any)?.developerContext?.requestId || payload.requestId;
+    const requestId =
+      (request as any)?.developerContext?.requestId ||
+      (request as any)?.requestId ||
+      payload.requestId;
 
     response.status(status).json({
       statusCode: status,
