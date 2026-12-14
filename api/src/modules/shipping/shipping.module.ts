@@ -9,6 +9,7 @@ import { ShippingPincodeService } from './shipping-pincode.service';
 import { ShippingRateService } from './shipping-rate.service';
 import { ShippingPackagingService } from './shipping-packaging.service';
 import { ShippingCalculatorService } from './shipping-calculator.service';
+import { ShippingPartnerService } from './shipping-partner.service';
 
 @Module({
   imports: [PrismaModule, AuditModule],
@@ -21,6 +22,7 @@ import { ShippingCalculatorService } from './shipping-calculator.service';
     ShippingRateService,
     ShippingPackagingService,
     ShippingCalculatorService,
+    ShippingPartnerService,
   ],
   exports: [
     ShippingService,
@@ -30,6 +32,7 @@ import { ShippingCalculatorService } from './shipping-calculator.service';
     ShippingRateService,
     ShippingPackagingService,
     ShippingCalculatorService,
+    ShippingPartnerService,
   ],
 })
 export class ShippingModule {}

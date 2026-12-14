@@ -171,6 +171,10 @@ export class CreateProductOptionDto {
   @IsNumber()
   @IsOptional()
   minMegapixels?: number;
+
+  @IsString()
+  @IsOptional()
+  imageUrl?: string | null;
 }
 
 export class UpdateProductOptionDto {
@@ -214,6 +218,10 @@ export class UpdateProductOptionDto {
   @IsNumber()
   @IsOptional()
   minMegapixels?: number;
+
+  @IsString()
+  @IsOptional()
+  imageUrl?: string | null;
 }
 
 export class CreateProductOptionGroupDto {

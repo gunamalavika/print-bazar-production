@@ -120,27 +120,11 @@ export function extractImageDimensions(buffer: Buffer): ImageDimensions | null {
 }
 
 export function extractDimensionsFromFile(filePath: string): ImageDimensions | null {
-  let fd: number | null = null;
   try {
     if (!fs.existsSync(filePath)) return null;
-    const stats = fs.statSync(filePath);
-    if (!stats.isFile() || stats.size < 24) return null;
-
-    // Read only the image header slice (up to 256 KB) to avoid loading large files into RAM
-    const maxHeaderBytes = Math.min(stats.size, 256 * 1024);
-    const buffer = Buffer.allocUnsafe(maxHeaderBytes);
-    fd = fs.openSync(filePath, 'r');
-    const bytesRead = fs.readSync(fd, buffer, 0, maxHeaderBytes, 0);
-    return extractImageDimensions(buffer.subarray(0, bytesRead));
+    const buffer = fs.readFileSync(filePath);
+    return extractImageDimensions(buffer);
   } catch {
     return null;
-  } finally {
-    if (fd !== null) {
-      try {
-        fs.closeSync(fd);
-      } catch {
-        // ignore close errors
-      }
-    }
   }
 }

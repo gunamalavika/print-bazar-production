@@ -930,31 +930,6 @@ export class PricingService {
     });
 
     if (!product) {
-      product = await this.prisma.product.findFirst({
-        where: { status: 'PUBLISHED' },
-        include: {
-          optionGroups: {
-            include: {
-              options: {
-                orderBy: { sortOrder: 'asc' },
-              },
-            },
-            orderBy: { sortOrder: 'asc' },
-          },
-          configurationRules: {
-            where: { isActive: true },
-          },
-          pricingMatrices: {
-            orderBy: { minQty: 'asc' },
-          },
-          additionalPricings: {
-            orderBy: [{ minQty: 'asc' }, { groupCode: 'asc' }, { optionValue: 'asc' }],
-          },
-        },
-      });
-    }
-
-    if (!product) {
       throw new NotFoundException(`Product with ID '${dto.productId}' not found`);
     }
 
@@ -1684,96 +1659,6 @@ export class PricingService {
       availableOffers,
       selectedOptionsSummary,
       specificationsSnapshot,
-    };
-  }
-
-  /**
-   * Authoritative database snapshot of product base prices, option modifiers, quantity matrices,
-   * and press/machine work centers for ERP Sales & Pricing governance.
-   */
-  async getCatalogRates() {
-    const [products, machines] = await Promise.all([
-      this.prisma.product.findMany({
-        where: { isActive: true },
-        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          sku: true,
-          status: true,
-          pricingModel: true,
-          basePrice: true,
-          minQuantity: true,
-          maxQuantity: true,
-          productionDays: true,
-          artworkPrice: true,
-          designServicePrice: true,
-          optionGroups: {
-            where: { isActive: true },
-            orderBy: { sortOrder: 'asc' },
-            select: {
-              id: true,
-              name: true,
-              code: true,
-              options: {
-                where: { isActive: true },
-                orderBy: { sortOrder: 'asc' },
-                select: {
-                  id: true,
-                  label: true,
-                  value: true,
-                  priceModifier: true,
-                  priceModifierType: true,
-                },
-              },
-            },
-          },
-          pricingMatrices: {
-            orderBy: { minQty: 'asc' },
-            take: 10,
-            select: {
-              id: true,
-              minQty: true,
-              maxQty: true,
-              unitPrice: true,
-            },
-          },
-        },
-      }),
-      this.prisma.machineWorkCenter.findMany({
-        where: { isActive: true },
-        orderBy: { name: 'asc' },
-        select: {
-          id: true,
-          name: true,
-          code: true,
-          type: true,
-          hourlyCapacity: true,
-          isActive: true,
-        },
-      }),
-    ]);
-
-    return {
-      products: products.map((p) => ({
-        ...p,
-        basePrice: Number(p.basePrice || 0),
-        artworkPrice: Number(p.artworkPrice || 0),
-        designServicePrice: Number(p.designServicePrice || 0),
-        optionGroups: p.optionGroups.map((g) => ({
-          ...g,
-          options: g.options.map((o) => ({
-            ...o,
-            priceModifier: Number(o.priceModifier || 0),
-          })),
-        })),
-        pricingMatrices: p.pricingMatrices.map((m) => ({
-          ...m,
-          unitPrice: Number(m.unitPrice || 0),
-        })),
-      })),
-      machines,
     };
   }
 }

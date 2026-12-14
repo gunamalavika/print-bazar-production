@@ -18,22 +18,27 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const request = ctx.getRequest<Request>();
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
-    let message: string | object = 'Internal server error';
+    let payload: Record<string, any> = { message: 'Internal server error' };
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
       const res = exception.getResponse();
-      message = typeof res === 'object' ? res : { message: res };
+      payload = typeof res === 'object' && res !== null ? { ...(res as Record<string, any>) } : { message: res };
     } else if (exception instanceof Error) {
       this.logger.error(`Unhandled Exception: ${exception.message}`, exception.stack);
-      message = { message: exception.message };
+      payload = { message: exception.message };
     }
+
+    const requestId = (request as any)?.developerContext?.requestId || payload.requestId;
 
     response.status(status).json({
       statusCode: status,
+      ...(payload.code ? { code: payload.code } : {}),
+      ...(payload.message !== undefined ? { message: payload.message } : {}),
+      ...(requestId ? { requestId } : {}),
       timestamp: new Date().toISOString(),
       path: request.url,
-      error: message,
+      error: payload,
     });
   }
 }

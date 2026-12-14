@@ -5,10 +5,9 @@ import { PricingModule } from '../pricing/pricing.module';
 import { ShippingGstModule } from '../shipping-gst/shipping-gst.module';
 import { ShippingModule } from '../shipping/shipping.module';
 import { ProductsModule } from '../products/products.module';
-import { AuthModule } from '../auth/auth.module';
 
 @Module({
-  imports: [PricingModule, ShippingGstModule, ShippingModule, ProductsModule, AuthModule],
+  imports: [PricingModule, ShippingGstModule, ShippingModule, ProductsModule],
   controllers: [OrdersController],
   providers: [OrdersService],
   exports: [OrdersService],

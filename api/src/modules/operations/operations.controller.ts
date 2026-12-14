@@ -38,19 +38,6 @@ export class OperationsController {
     return this.operationsService.getDashboardMetrics();
   }
 
-  @Get('executive-telemetry')
-  @Roles(
-    UserRole.ADMIN_MANAGER,
-    UserRole.OPERATIONAL_MANAGER,
-    UserRole.SALES_OFFICE,
-    UserRole.ACCOUNTS,
-  )
-  @ApiOperation({ summary: 'Get executive dashboard real database telemetry (revenue growth, machines, SLA & QC)' })
-  async getExecutiveTelemetry(@Query('days') days?: string) {
-    const parsedDays = Math.min(365, Math.max(1, parseInt(days || '7', 10) || 7));
-    return this.operationsService.getExecutiveTelemetry(parsedDays);
-  }
-
   // ─── Operational Order List ────────────────────────────────────────────
 
   @Get('orders')
@@ -222,5 +209,42 @@ export class OperationsController {
     @CurrentUser() user: JwtPayload,
   ) {
     return this.operationsService.releaseToProduction(id, body, user);
+  }
+
+  @Patch('orders/:orderId/items/:itemId/design-brief')
+  @Roles(UserRole.OPERATIONAL_MANAGER, UserRole.ADMIN_MANAGER)
+  @ApiOperation({ summary: 'OE confirms agreed completion date and additional design requirements' })
+  async updateOrderItemDesignBrief(
+    @Param('orderId') orderId: string,
+    @Param('itemId') itemId: string,
+    @Body() body: { agreedCompletionDate?: string; oeConfirmedRequirements?: string },
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.operationsService.updateOrderItemDesignBrief(orderId, itemId, body, user);
+  }
+
+  @Get('design-enquiries')
+  @Roles(UserRole.OPERATIONAL_MANAGER, UserRole.ADMIN_MANAGER)
+  @ApiOperation({ summary: 'List standalone Hire a Designer enquiries for OE review' })
+  async listDesignEnquiries() {
+    return this.operationsService.listDesignEnquiries();
+  }
+
+  @Patch('design-enquiries/:id')
+  @Roles(UserRole.OPERATIONAL_MANAGER, UserRole.ADMIN_MANAGER)
+  @ApiOperation({ summary: 'Update standalone design enquiry quotation, agreed date, or designer assignment' })
+  async updateDesignEnquiry(
+    @Param('id') id: string,
+    @Body()
+    body: {
+      status?: string;
+      quotedAmount?: number;
+      agreedCompletionDate?: string;
+      oeConfirmedRequirements?: string;
+      assignedDesignerId?: string | null;
+    },
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.operationsService.updateDesignEnquiry(id, body, user);
   }
 }

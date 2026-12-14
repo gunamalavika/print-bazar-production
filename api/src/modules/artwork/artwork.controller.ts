@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Body,
   Param,
   Query,
@@ -11,10 +12,11 @@ import {
   UseInterceptors,
   UploadedFile,
   BadRequestException,
-  Optional,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { JwtService } from '@nestjs/jwt';
+import { diskStorage } from 'multer';
+import * as path from 'path';
+import * as fs from 'fs';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import {
   ArtworkService,
@@ -26,98 +28,89 @@ import { JwtAuthGuard, RolesGuard } from '../../common/guards/auth.guard';
 import { Roles, CurrentUser, Public } from '../../common/decorators/auth.decorator';
 import { UserRole, JwtPayload } from '../../common/types/roles';
 import { Request, Response } from 'express';
-import { createTempDiskMulterOptions } from '../storage/multer-temp.config';
-import { S3StorageFolder } from '../storage/s3-storage.service';
 
-const artworkTempMulterOptions = createTempDiskMulterOptions('artwork', 100 * 1024 * 1024);
-const referenceTempMulterOptions = createTempDiskMulterOptions('reference', 50 * 1024 * 1024);
+const artworkDiskStorage = diskStorage({
+  destination: (_req, _file, cb) => {
+    const uploadPath = path.join(process.cwd(), 'uploads', 'artwork');
+    if (!fs.existsSync(uploadPath)) {
+      fs.mkdirSync(uploadPath, { recursive: true });
+    }
+    cb(null, uploadPath);
+  },
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname);
+    const baseName = path.basename(file.originalname, ext).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const uniqueName = `art_${baseName}_${Date.now()}${ext}`;
+    cb(null, uniqueName);
+  },
+});
+
+const referenceDiskStorage = diskStorage({
+  destination: (_req, _file, cb) => {
+    const uploadPath = path.join(process.cwd(), 'uploads', 'references');
+    if (!fs.existsSync(uploadPath)) {
+      fs.mkdirSync(uploadPath, { recursive: true });
+    }
+    cb(null, uploadPath);
+  },
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname);
+    const baseName = path.basename(file.originalname, ext).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const uniqueName = `ref_${baseName}_${Date.now()}${ext}`;
+    cb(null, uniqueName);
+  },
+});
 
 @ApiTags('artwork')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('artwork')
 export class ArtworkController {
-  constructor(
-    private readonly artworkService: ArtworkService,
-    @Optional() private readonly jwtService?: JwtService,
-  ) {}
-
-  private extractOptionalUserId(req?: Request): string | undefined {
-    const authHeader = req?.headers?.authorization;
-    if (!authHeader || typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
-      return undefined;
-    }
-    const token = authHeader.slice(7).trim();
-    if (!token || !this.jwtService) return undefined;
-    try {
-      const payload = this.jwtService.verify<JwtPayload>(token);
-      return payload?.sub;
-    } catch {
-      return undefined;
-    }
-  }
+  constructor(private readonly artworkService: ArtworkService) {}
 
   @Public()
   @Post('upload')
-  @UseInterceptors(FileInterceptor('file', artworkTempMulterOptions))
-  @ApiOperation({ summary: 'Upload artwork file to AWS S3 and automatically verify image quality (Megapixels)' })
+  @UseInterceptors(FileInterceptor('file', { storage: artworkDiskStorage, limits: { fileSize: 100 * 1024 * 1024 } }))
+  @ApiOperation({ summary: 'Upload artwork file and automatically verify image quality (Megapixels)' })
   async uploadArtwork(
     @UploadedFile() file: Express.Multer.File,
     @Body('productId') productId?: string,
     @Body('minimumMegapixels') minimumMegapixels?: string | number,
-    @Body('folder') folder?: string,
-    @Req() req?: Request,
   ) {
     if (!file) {
       throw new BadRequestException('Artwork file is required');
     }
     const minMP = minimumMegapixels !== undefined && minimumMegapixels !== '' ? Number(minimumMegapixels) : undefined;
-    const allowedFolders: S3StorageFolder[] = ['customer-artworks', 'design-files', 'production-files'];
-    const targetFolder: S3StorageFolder =
-      folder && allowedFolders.includes(folder as S3StorageFolder)
-        ? (folder as S3StorageFolder)
-        : 'customer-artworks';
-    const uploaderId = this.extractOptionalUserId(req);
-    return this.artworkService.processArtworkUpload(file, productId, minMP, {
-      folder: targetFolder,
-      uploaderId,
-    });
+    return this.artworkService.processArtworkUpload(file, productId, minMP);
   }
 
   @Public()
   @Post('upload-reference')
-  @UseInterceptors(FileInterceptor('file', referenceTempMulterOptions))
-  @ApiOperation({ summary: 'Upload reference design image file to AWS S3' })
-  async uploadReference(
-    @UploadedFile() file: Express.Multer.File,
-    @Req() req?: Request,
-  ) {
+  @UseInterceptors(FileInterceptor('file', { storage: referenceDiskStorage, limits: { fileSize: 50 * 1024 * 1024 } }))
+  @ApiOperation({ summary: 'Upload reference design image file' })
+  async uploadReference(@UploadedFile() file: Express.Multer.File) {
     if (!file) {
       throw new BadRequestException('Reference file is required');
     }
-    const uploaderId = this.extractOptionalUserId(req);
-    return this.artworkService.processReferenceImageUpload(file, uploaderId);
+    return this.artworkService.processReferenceImageUpload(file);
   }
 
+  @Public()
   @Get('proof/:orderItemId/:version')
-  @ApiOperation({ summary: 'Resolve and redirect to a short-lived signed artwork proof URL' })
+  @ApiOperation({ summary: 'Resolve and redirect to an artwork proof file' })
   async getProofFile(
     @Param('orderItemId') orderItemId: string,
     @Param('version') version: string,
-    @CurrentUser() user: JwtPayload,
     @Res() res: Response,
   ) {
-    const targetUrl = await this.artworkService.getProofRedirectUrl(orderItemId, version, user);
+    const targetUrl = await this.artworkService.getProofRedirectUrl(orderItemId, version);
     return res.redirect(targetUrl);
   }
 
   @Get('item/:orderItemId')
   @ApiOperation({ summary: 'Get all immutable artwork versions for an order item' })
-  async getVersions(
-    @Param('orderItemId') orderItemId: string,
-    @CurrentUser() user: JwtPayload,
-  ) {
-    return this.artworkService.getVersionsForItem(orderItemId, user);
+  async getVersions(@Param('orderItemId') orderItemId: string) {
+    return this.artworkService.getVersionsForItem(orderItemId);
   }
 
   @Post('register')
@@ -289,5 +282,23 @@ export class ArtworkController {
     @CurrentUser() user: JwtPayload,
   ) {
     return this.artworkService.updateDesignKanbanStage(orderId, body.stage, user, body.notes);
+  }
+
+  @Get('design-enquiries')
+  @Roles(UserRole.DESIGNER_PREPRESS, UserRole.OPERATIONAL_MANAGER, UserRole.ADMIN_MANAGER)
+  @ApiOperation({ summary: 'List assigned standalone design enquiries for Designer / OE' })
+  async getAssignedDesignEnquiries(@CurrentUser() user: JwtPayload) {
+    return this.artworkService.getAssignedDesignEnquiries(user);
+  }
+
+  @Patch('design-enquiries/:id/status')
+  @Roles(UserRole.DESIGNER_PREPRESS, UserRole.OPERATIONAL_MANAGER, UserRole.ADMIN_MANAGER)
+  @ApiOperation({ summary: 'Update status or designer notes on an assigned standalone design enquiry' })
+  async updateAssignedDesignEnquiryStatus(
+    @Param('id') id: string,
+    @Body() body: { status?: string; designerNotes?: string },
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.artworkService.updateAssignedDesignEnquiryStatus(id, body, user);
   }
 }

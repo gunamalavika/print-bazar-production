@@ -4,10 +4,8 @@ import {
   ForbiddenException,
   NotFoundException,
   Logger,
-  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { S3StorageService } from '../storage/s3-storage.service';
 import { AuditService } from '../audit/audit.service';
 import {
   OrderStatus,
@@ -176,7 +174,6 @@ export class OperationsService {
     private readonly jobCardEngine: JobCardEngineService,
     private readonly workflowState: WorkflowStateService,
     private readonly eventEmitter: EventEmitter2,
-    @Optional() private readonly s3Storage?: S3StorageService,
   ) {}
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -784,69 +781,8 @@ export class OperationsService {
       completedProductionAssignment?.assignedUser ||
       null;
 
-    const signedItems = this.s3Storage
-      ? await Promise.all(
-          (order.items || []).map(async (it: any) => {
-            const signedVersions = await Promise.all(
-              (it.artworkVersions || []).map(async (v: any) => {
-                const signed = await this.s3Storage!.resolveAuthorizedFileUrl(v.storageKey, {
-                  downloadFileName: v.originalFileName || undefined,
-                  inline: true,
-                });
-                return {
-                  ...v,
-                  fileUrl: signed || v.proofUrl || v.storageKey,
-                  proofUrl: signed || v.proofUrl,
-                };
-              }),
-            );
-            const specs = (it.specifications as any) || {};
-            let signedSpecs = it.specifications;
-            if (specs && typeof specs === 'object') {
-              const nextSpecs = { ...specs };
-              if (specs.artworkStorageKey || specs.artworkUrl) {
-                const signedArt = await this.s3Storage!.resolveAuthorizedFileUrl(
-                  specs.artworkStorageKey || specs.artworkUrl,
-                  { inline: true },
-                );
-                if (signedArt) nextSpecs.artworkUrl = signedArt;
-              }
-              if (specs.artworkFile && typeof specs.artworkFile === 'object') {
-                const signedArtFile = await this.s3Storage!.resolveAuthorizedFileUrl(
-                  specs.artworkFile.storageKey || specs.artworkFile.fileUrl,
-                  { inline: true },
-                );
-                nextSpecs.artworkFile = {
-                  ...specs.artworkFile,
-                  ...(signedArtFile ? { fileUrl: signedArtFile } : {}),
-                };
-              }
-              if (specs.referenceImageUrl || specs.referenceImage?.storageKey) {
-                const signedRef = await this.s3Storage!.resolveAuthorizedFileUrl(
-                  specs.referenceImage?.storageKey || specs.referenceImageUrl,
-                  { inline: true },
-                );
-                if (signedRef) {
-                  nextSpecs.referenceImageUrl = signedRef;
-                  if (specs.referenceImage && typeof specs.referenceImage === 'object') {
-                    nextSpecs.referenceImage = { ...specs.referenceImage, fileUrl: signedRef };
-                  }
-                }
-              }
-              signedSpecs = nextSpecs;
-            }
-            return {
-              ...it,
-              specifications: signedSpecs,
-              artworkVersions: signedVersions,
-            };
-          }),
-        )
-      : order.items;
-
     return {
       ...order,
-      items: signedItems,
       nextAction: this.getOperationalNextAction(order as any),
       blockers: this.getBlockers(order as any),
       activeDesignAssignment: activeDesignAssignment || null,
@@ -2077,14 +2013,6 @@ export class OperationsService {
 
     const isEligibleForRelease = blockers.length === 0;
 
-    const signedLatestProofUrl =
-      latestArtwork && this.s3Storage
-        ? await this.s3Storage.resolveAuthorizedFileUrl(latestArtwork.storageKey, {
-            downloadFileName: latestArtwork.originalFileName || undefined,
-            inline: true,
-          })
-        : null;
-
     return {
       orderId: order.id,
       orderNumber: order.orderNumber,
@@ -2102,7 +2030,7 @@ export class OperationsService {
             id: latestArtwork.id,
             versionNumber: latestArtwork.versionNumber,
             originalFileName: latestArtwork.originalFileName,
-            proofUrl: signedLatestProofUrl || latestArtwork.proofUrl || undefined,
+            proofUrl: latestArtwork.proofUrl || undefined,
             storageKey: latestArtwork.storageKey,
             isApproved: Boolean(latestArtwork.isApproved),
           }
@@ -2305,198 +2233,102 @@ export class OperationsService {
     };
   }
 
-  // ═══════════════════════════════════════════════════════════════════════
-  // 13. EXECUTIVE TELEMETRY (Authoritative PostgreSQL Aggregations Only)
-  // ═══════════════════════════════════════════════════════════════════════
-
-  async getExecutiveTelemetry(periodDays = 7) {
-    const now = new Date();
-    const days = Math.max(1, Math.min(365, periodDays));
-    const currentStart = new Date(now);
-    currentStart.setHours(0, 0, 0, 0);
-    if (days > 1) {
-      currentStart.setDate(currentStart.getDate() - (days - 1));
+  async updateOrderItemDesignBrief(
+    orderId: string,
+    itemId: string,
+    dto: { agreedCompletionDate?: string; oeConfirmedRequirements?: string },
+    user: JwtPayload,
+  ) {
+    const item = await this.prisma.orderItem.findFirst({
+      where: { id: itemId, orderId },
+    });
+    if (!item) {
+      throw new NotFoundException(`Order item '${itemId}' not found on order '${orderId}'`);
     }
 
-    const priorStart = new Date(currentStart);
-    priorStart.setDate(priorStart.getDate() - days);
+    const existingBrief = ((item as any).designBrief as Record<string, any>) || {};
+    const updatedBrief = {
+      ...existingBrief,
+      ...(dto.agreedCompletionDate !== undefined && {
+        agreedCompletionDate: dto.agreedCompletionDate || null,
+      }),
+      ...(dto.oeConfirmedRequirements !== undefined && {
+        oeConfirmedRequirements: dto.oeConfirmedRequirements,
+      }),
+      oeUpdatedAt: new Date().toISOString(),
+      oeUpdatedBy: user.sub,
+    };
 
-    const [
-      currentOrders,
-      priorOrders,
-      machines,
-      activeJobCards,
-      allChecklists,
-      nonCancelledOrdersForSla,
-      dispatchedOrders,
-    ] = await Promise.all([
-      this.prisma.order.findMany({
-        where: {
-          status: { not: OrderStatus.CANCELLED },
-          createdAt: { gte: currentStart },
-        },
-        select: {
-          id: true,
-          totalAmount: true,
-          paidAmount: true,
-          createdAt: true,
-          status: true,
-          slaStatus: true,
-        },
-      }),
-      this.prisma.order.findMany({
-        where: {
-          status: { not: OrderStatus.CANCELLED },
-          createdAt: { gte: priorStart, lt: currentStart },
-        },
-        select: {
-          id: true,
-          totalAmount: true,
-        },
-      }),
-      this.prisma.machineWorkCenter.findMany({
-        where: { isActive: true },
-        orderBy: { name: 'asc' },
-      }),
-      this.prisma.jobCard.findMany({
-        where: {
-          status: {
-            in: [
-              JobCardStatus.QUEUED,
-              JobCardStatus.ASSIGNED,
-              JobCardStatus.PRINTING,
-              JobCardStatus.FINISHING,
-              JobCardStatus.QC_INSPECTION,
-              JobCardStatus.ON_HOLD,
-            ],
-          },
-        },
-        select: {
-          id: true,
-          machineId: true,
-          status: true,
-        },
-      }),
-      this.prisma.qCChecklist.findMany({
-        select: {
-          type: true,
-          outcome: true,
-        },
-      }),
-      this.prisma.order.findMany({
-        where: { status: { not: OrderStatus.CANCELLED } },
-        select: {
-          id: true,
-          slaStatus: true,
-        },
-      }),
-      this.prisma.order.findMany({
-        where: {
-          status: { in: [OrderStatus.OUT_FOR_DELIVERY, OrderStatus.DELIVERED] },
-        },
-        select: {
-          createdAt: true,
-          updatedAt: true,
-        },
-      }),
-    ]);
-
-    const currentRevenue = currentOrders.reduce(
-      (sum, o) => sum + Number(o.totalAmount || 0),
-      0,
-    );
-    const priorRevenue = priorOrders.reduce(
-      (sum, o) => sum + Number(o.totalAmount || 0),
-      0,
-    );
-    const revenueGrowthPercent =
-      priorRevenue > 0 && currentOrders.length > 0
-        ? Math.round(((currentRevenue - priorRevenue) / priorRevenue) * 1000) / 10
-        : null;
-
-    // Machine utilization strictly from MachineWorkCenter + active JobCards
-    const machineUtilization = machines.map((m) => {
-      const activeForMachine = activeJobCards.filter((j) => j.machineId === m.id);
-      const runningCount = activeForMachine.filter(
-        (j) => j.status === JobCardStatus.PRINTING || j.status === JobCardStatus.FINISHING,
-      ).length;
-      const queuedCount = activeForMachine.length;
-      // Utilization ratio computed relative to nominal concurrent queue capacity (e.g. 5 jobs = 100% busy)
-      const loadPct =
-        queuedCount === 0 ? 0 : Math.min(100, Math.round((queuedCount / 5) * 100));
-      return {
-        id: m.id,
-        name: m.name,
-        code: m.code,
-        type: m.type,
-        hourlyCapacity: m.hourlyCapacity,
-        activeJobs: queuedCount,
-        runningJobs: runningCount,
-        loadPercent: loadPct,
-        status: runningCount > 0 ? 'RUNNING' : queuedCount > 0 ? 'QUEUED' : 'IDLE',
-      };
+    const updated = await this.prisma.orderItem.update({
+      where: { id: item.id },
+      data: {
+        designBrief: updatedBrief as any,
+      },
     });
 
-    // Real QC & Prepress Benchmarks (null when 0 measurable records exist)
-    const prepressChecks = allChecklists.filter((q) => q.type === 'PRE_PRODUCTION');
-    const finalQcChecks = allChecklists.filter((q) => q.type === 'FINAL_QC');
+    await this.auditService.log({
+      actorId: user.sub,
+      action: 'ORDER_ITEM_DESIGN_BRIEF_CONFIRMED',
+      entity: 'OrderItem',
+      entityId: item.id,
+      orderId,
+      previousState: { designBrief: existingBrief },
+      newState: { designBrief: updatedBrief },
+      reason: 'OE confirmed design brief details',
+    });
 
-    const preflightPassRate =
-      prepressChecks.length > 0
-        ? Math.round(
-            (prepressChecks.filter((q) => q.outcome === 'PASS').length / prepressChecks.length) *
-              1000,
-          ) / 10
-        : null;
+    return updated;
+  }
 
-    const finalQcPassRate =
-      finalQcChecks.length > 0
-        ? Math.round(
-            (finalQcChecks.filter((q) => q.outcome === 'PASS').length / finalQcChecks.length) *
-              1000,
-          ) / 10
-        : null;
+  async listDesignEnquiries() {
+    return (this.prisma as any).designEnquiry.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
+  }
 
-    const dispatchSlaCompliance =
-      nonCancelledOrdersForSla.length > 0
-        ? Math.round(
-            (nonCancelledOrdersForSla.filter((o) => o.slaStatus === 'ON_TIME').length /
-              nonCancelledOrdersForSla.length) *
-              1000,
-          ) / 10
-        : null;
+  async updateDesignEnquiry(
+    id: string,
+    dto: {
+      status?: string;
+      quotedAmount?: number;
+      agreedCompletionDate?: string;
+      oeConfirmedRequirements?: string;
+      assignedDesignerId?: string | null;
+    },
+    user: JwtPayload,
+  ) {
+    const existing = await (this.prisma as any).designEnquiry.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Design enquiry '${id}' not found`);
+    }
 
-    const avgTurnaroundHours =
-      dispatchedOrders.length > 0
-        ? Math.round(
-            (dispatchedOrders.reduce(
-              (sum, o) =>
-                sum + Math.max(0, (o.updatedAt.getTime() - o.createdAt.getTime()) / 3600000),
-              0,
-            ) /
-              dispatchedOrders.length) *
-              10,
-          ) / 10
-        : null;
-
-    return {
-      periodDays: days,
-      totalRevenue: Math.round(currentRevenue * 100) / 100,
-      priorRevenue: Math.round(priorRevenue * 100) / 100,
-      orderCount: currentOrders.length,
-      priorOrderCount: priorOrders.length,
-      revenueGrowthPercent,
-      machines: machineUtilization,
-      benchmarks: {
-        preflightPassRate,
-        preflightTotal: prepressChecks.length,
-        dispatchSlaCompliance,
-        slaOrderTotal: nonCancelledOrdersForSla.length,
-        avgTurnaroundHours,
-        dispatchedTotal: dispatchedOrders.length,
-        finalQcPassRate,
-        finalQcTotal: finalQcChecks.length,
+    const updated = await (this.prisma as any).designEnquiry.update({
+      where: { id },
+      data: {
+        ...(dto.status !== undefined && { status: dto.status }),
+        ...(dto.quotedAmount !== undefined && { quotedAmount: dto.quotedAmount }),
+        ...(dto.agreedCompletionDate !== undefined && {
+          agreedCompletionDate: dto.agreedCompletionDate ? new Date(dto.agreedCompletionDate) : null,
+        }),
+        ...(dto.oeConfirmedRequirements !== undefined && {
+          oeConfirmedRequirements: dto.oeConfirmedRequirements,
+        }),
+        ...(dto.assignedDesignerId !== undefined && {
+          assignedDesignerId: dto.assignedDesignerId || null,
+          status: dto.status || (dto.assignedDesignerId ? 'ASSIGNED' : existing.status),
+        }),
       },
-    };
+    });
+
+    await this.auditService.log({
+      actorId: user.sub,
+      action: 'DESIGN_ENQUIRY_UPDATED',
+      entity: 'DesignEnquiry',
+      entityId: id,
+      previousState: existing,
+      newState: updated,
+    });
+
+    return updated;
   }
 }

@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { PrismaModule } from './modules/prisma/prisma.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -22,11 +24,19 @@ import { EventsModule } from './modules/events/events.module';
 import { ShippingGstModule } from './modules/shipping-gst/shipping-gst.module';
 import { ShippingModule } from './modules/shipping/shipping.module';
 import { StorageModule } from './modules/storage/storage.module';
+import { DeveloperModule } from './modules/developer/developer.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     EventEmitterModule.forRoot(),
+    ThrottlerModule.forRoot([
+      {
+        name: 'default',
+        ttl: 60000,
+        limit: Number(process.env.THROTTLE_DEFAULT_LIMIT || 180),
+      },
+    ]),
     StorageModule,
     PrismaModule,
     AuditModule,
@@ -48,6 +58,13 @@ import { StorageModule } from './modules/storage/storage.module';
     OperationsModule,
     ShippingGstModule,
     ShippingModule,
+    DeveloperModule,
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
   ],
 })
 export class AppModule {}

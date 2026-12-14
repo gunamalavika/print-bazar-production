@@ -1,0 +1,1 @@
+﻿-- Recovered placeholder for already-applied coupons and offers migration

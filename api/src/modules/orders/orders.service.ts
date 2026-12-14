@@ -4,10 +4,8 @@ import {
   ForbiddenException,
   NotFoundException,
   Logger,
-  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { S3StorageService } from '../storage/s3-storage.service';
 import { PricingService, OptionSelectionDto } from '../pricing/pricing.service';
 import { ShippingGstService } from '../shipping-gst/shipping-gst.service';
 import { ShippingCalculatorService } from '../shipping/shipping-calculator.service';
@@ -97,6 +95,7 @@ export interface CreateOrderItemDto {
   };
   selectedDesignService?: boolean;
   hasDesignService?: boolean;
+  designBrief?: any;
 }
 
 export interface CreateOrderDto {
@@ -123,6 +122,8 @@ export interface CreateOrderDto {
   paidAmount?: number;
   advanceAmount?: number;
   balanceAmount?: number;
+  /** When true (e.g. Developer API), never pre-mark order PAID on creation; payment must come from verified gateway or finance workflow. */
+  deferPaymentConfirmation?: boolean;
   shippingAddress?: {
     contactName?: string;
     fullName?: string;
@@ -147,6 +148,7 @@ export interface CreateOrderDto {
   customerNotes?: string;
   priority?: Priority;
   idempotencyKey?: string;
+  shippingServiceId?: string;
 }
 
 export interface OrderQueryFilters {
@@ -174,7 +176,6 @@ export class OrdersService {
     private readonly auditService: AuditService,
     private readonly eventEmitter: EventEmitter2,
     private readonly personalizationService: PersonalizationTemplateService,
-    @Optional() private readonly s3Storage?: S3StorageService,
   ) { }
 
   private sanitizeJobName(raw?: any): string | null {
@@ -281,6 +282,7 @@ export class OrdersService {
       specifications: Prisma.InputJsonValue;
       personalizationData?: any;
       designNotes?: string;
+      designBrief?: any;
       variantLinesData?: any[] | null;
       personalizationRecordsData?: any[] | null;
     }> = [];
@@ -421,6 +423,27 @@ export class OrdersService {
       const workflowRoute: 'CUSTOMER_ARTWORK' | 'DESIGN_SERVICE' =
         wantsDesign ? 'DESIGN_SERVICE' : 'CUSTOMER_ARTWORK';
 
+      if (wantsDesign) {
+        const brief = itemDto.designBrief;
+        const phoneDigits = String(brief?.mobileNumber || '').replace(/[^0-9]/g, '');
+        const reqDateStr = String(brief?.requestedCompletionDate || '').trim();
+        const todayStr = new Date().toISOString().split('T')[0];
+        if (
+          !brief ||
+          !String(brief.customerName || '').trim() ||
+          phoneDigits.length < 10 ||
+          !String(brief.designType || '').trim() ||
+          (brief.designType === 'Others' && !String(brief.customDesignType || '').trim()) ||
+          !String(brief.designRequirement || '').trim() ||
+          !reqDateStr ||
+          reqDateStr < todayStr
+        ) {
+          throw new BadRequestException(
+            `Please complete all required Design Brief fields for '${product.name}' before checkout.`,
+          );
+        }
+      }
+
       // Authoritative Product Configuration Rules Validation
       const configRules: any[] = (product as any).configurationRules || [];
       const optionGroups: any[] = (product as any).optionGroups || [];
@@ -558,11 +581,19 @@ export class OrdersService {
           designServicePrice: Number(product.designServicePrice) || 0,
           designServiceFee: quote.designServiceFee,
           selectedDesignService: wantsDesign,
+          designBrief: wantsDesign && itemDto.designBrief ? itemDto.designBrief : null,
           unitPrice: quote.unitPrice,
           subtotal: quote.subtotal,
           designNotes: itemDto.designNotes || (itemDto.specifications as any)?.designNotes || dto.customerNotes || null,
         } as unknown as Prisma.InputJsonValue,
         designNotes: itemDto.designNotes || (itemDto.specifications as any)?.designNotes || dto.customerNotes || null,
+        designBrief:
+          wantsDesign && itemDto.designBrief
+            ? ({
+                ...itemDto.designBrief,
+                submittedAt: itemDto.designBrief.submittedAt || new Date().toISOString(),
+              } as unknown as Prisma.InputJsonValue)
+            : Prisma.JsonNull,
         variantLinesData: quote.variantLines || null,
       });
     }
@@ -577,11 +608,25 @@ export class OrdersService {
       destinationPincode: dto.shippingAddress?.postalCode,
       orderSubtotal: subtotal,
       deliveryMethod: deliveryMethod === 'STORE_PICKUP' ? 'STORE_PICKUP' : 'COURIER',
+      shippingServiceId: dto.shippingServiceId,
       items: evaluatedItems.map((it) => ({
         productId: it.productId,
         quantity: it.quantity || 1,
       })),
-    });
+    } as any);
+
+    let selectedShippingService: any = null;
+    if (deliveryMethod !== 'STORE_PICKUP' && dto.shippingServiceId) {
+      selectedShippingService =
+        (shippingBreakdown as any).eligibleServices?.find(
+          (s: any) => s.serviceId === dto.shippingServiceId,
+        ) || null;
+      if (!selectedShippingService) {
+        throw new BadRequestException(
+          'Selected shipping service is not available for this pincode or weight.',
+        );
+      }
+    }
 
     const shipTaxCalc = await this.shippingGstService.calculateShippingAndTax(
       subtotal,
@@ -670,11 +715,13 @@ export class OrdersService {
 
       // Authoritative payment verification: Client-supplied prices or paidAmounts are NEVER trusted blindly
       let initialPaid = 0.0;
-      if (dto.paidAmount !== undefined && Number(dto.paidAmount) > 0) {
-        // Reconcile client payment attempt with authoritative server-calculated order total
-        initialPaid = isSplit ? expectedAdvance : totalAmount;
-      } else if (dto.paymentMethod === 'ONLINE_PREPAID' || isFullPrepaid) {
-        initialPaid = isSplit ? expectedAdvance : totalAmount;
+      if (!dto.deferPaymentConfirmation) {
+        if (dto.paidAmount !== undefined && Number(dto.paidAmount) > 0) {
+          // Reconcile client payment attempt with authoritative server-calculated order total
+          initialPaid = isSplit ? expectedAdvance : totalAmount;
+        } else if (dto.paymentMethod === 'ONLINE_PREPAID' || isFullPrepaid) {
+          initialPaid = isSplit ? expectedAdvance : totalAmount;
+        }
       }
       const initialBalance = Math.max(0, Math.round((totalAmount - initialPaid) * 100) / 100);
       const initialPaymentStatus = isSplit
@@ -723,6 +770,29 @@ export class OrdersService {
           customerNotes: dto.customerNotes || (evaluatedItems[0] as any)?.designNotes || null,
           internalNotes: dto.idempotencyKey ? `IDEMPOTENCY:${dto.idempotencyKey}` : null,
           shippingAddressId,
+          shippingPartnerId: selectedShippingService?.partnerId || null,
+          shippingPartnerName: selectedShippingService?.partnerName || null,
+          shippingServiceId: selectedShippingService?.serviceId || null,
+          shippingServiceName: selectedShippingService?.serviceName || null,
+          shippingSnapshot: selectedShippingService
+            ? ({
+                deliveryMethod: resolvedDelivery,
+                partnerId: selectedShippingService.partnerId,
+                partnerName: selectedShippingService.partnerName,
+                serviceId: selectedShippingService.serviceId,
+                serviceName: selectedShippingService.serviceName,
+                rateCardId: selectedShippingService.rateCardId,
+                zoneId: selectedShippingService.zoneId,
+                zoneName: selectedShippingService.zoneName,
+                destinationPincode: dto.shippingAddress?.postalCode || null,
+                billableWeightGrams: shippingBreakdown.billableWeightGrams,
+                shippingCharge: selectedShippingService.shippingCharge,
+                estimatedMinDays: selectedShippingService.estimatedMinDays,
+                estimatedMaxDays: selectedShippingService.estimatedMaxDays,
+                trackingUrlTemplate: selectedShippingService.trackingUrlTemplate || null,
+                quotedAt: new Date().toISOString(),
+              } as unknown as Prisma.InputJsonValue)
+            : Prisma.JsonNull,
           items: {
             create: evaluatedItems.map(({ variantLinesData, personalizationRecordsData, ...it }) => it),
           },
@@ -819,16 +889,11 @@ export class OrdersService {
             ? `${slotPrefix}: ${artItem.originalFileName || 'Artwork'}`
             : (artItem.originalFileName || 'Customer_Artwork');
 
-          const rawArtKey = artItem.storageKey || artItem.fileUrl;
-          const normalizedArtKey =
-            (this.s3Storage ? this.s3Storage.extractS3Key(rawArtKey) : null) || rawArtKey;
-
           const createdArtwork = await tx.artworkVersion.create({
             data: {
               orderItemId: createdItem.id,
               versionNumber: vIdx + 1,
-              storageKey: normalizedArtKey,
-              proofUrl: `/api/v1/artwork/proof/${createdItem.id}/v${vIdx + 1}`,
+              storageKey: artItem.storageKey || artItem.fileUrl,
               originalFileName: originalName,
               mimeType: artItem.mimeType || 'image/jpeg',
               fileSize: artItem.fileSize || 1024 * 1024,
@@ -1284,38 +1349,15 @@ export class OrdersService {
       this.prisma.order.count({ where }),
     ]);
 
-    const enrichedOrders = await Promise.all(
-      orders.map(async (ord) => ({
-        ...ord,
-        items: await Promise.all(
-          (ord.items || []).map(async (it: any) => {
-            let signedVersions = it.artworkVersions || [];
-            if (this.s3Storage && Array.isArray(it.artworkVersions)) {
-              signedVersions = await Promise.all(
-                it.artworkVersions.map(async (v: any) => {
-                  const signed = await this.s3Storage!.resolveAuthorizedFileUrl(v.storageKey, {
-                    downloadFileName: v.originalFileName || undefined,
-                    inline: true,
-                  });
-                  return {
-                    ...v,
-                    fileUrl: signed || v.proofUrl || v.storageKey,
-                    proofUrl: signed || v.proofUrl,
-                  };
-                }),
-              );
-            }
-            return {
-              ...it,
-              artworkVersions: signedVersions,
-              jobName: (it.specifications as any)?.jobName || null,
-            };
-          }),
-        ),
-        hasMovedToProduction: this.hasOrderMovedToProduction(ord),
-        canCancel: this.isOrderCancellable(ord),
+    const enrichedOrders = orders.map((ord) => ({
+      ...ord,
+      items: (ord.items || []).map((it: any) => ({
+        ...it,
+        jobName: (it.specifications as any)?.jobName || null,
       })),
-    );
+      hasMovedToProduction: this.hasOrderMovedToProduction(ord),
+      canCancel: this.isOrderCancellable(ord),
+    }));
 
     return {
       data: enrichedOrders,
@@ -1332,7 +1374,11 @@ export class OrdersService {
    * One Order = One Connected View
    * Returns complete master record with all related entities
    */
-  async getOrderDetails(orderId: string, currentUser?: JwtPayload) {
+  async getOrderDetails(orderId: string, user?: JwtPayload) {
+    if (!user) {
+      throw new ForbiddenException('Authentication is required to view order details.');
+    }
+
     const order = await this.prisma.order.findFirst({
       where: {
         OR: [{ id: orderId }, { orderNumber: orderId }],
@@ -1379,185 +1425,87 @@ export class OrdersService {
       throw new NotFoundException(`Order '${orderId}' not found`);
     }
 
-    // Only sign private S3 artwork URLs when requester is authenticated staff or verified order owner
-    const canSignPrivateFiles = Boolean(
-      this.s3Storage &&
-        currentUser &&
-        (currentUser.role !== UserRole.CUSTOMER ||
-          (currentUser.customerId && order.customerId === currentUser.customerId) ||
-          (order.customer?.userId && order.customer.userId === currentUser.sub)),
-    );
-
-    const signedItems = await Promise.all(
-      (order.items || []).map(async (it: any) => {
-        const specs = (it.specifications as any) || {};
-        let signedVersions = it.artworkVersions || [];
-        if (canSignPrivateFiles && this.s3Storage && Array.isArray(it.artworkVersions)) {
-          signedVersions = await Promise.all(
-            it.artworkVersions.map(async (v: any) => {
-              const signed = await this.s3Storage!.resolveAuthorizedFileUrl(v.storageKey, {
-                downloadFileName: v.originalFileName || undefined,
-                inline: true,
-              });
-              return {
-                ...v,
-                fileUrl: signed || v.proofUrl || v.storageKey,
-                proofUrl: signed || v.proofUrl,
-              };
-            }),
-          );
-        }
-
-        let signedSpecs = it.specifications;
-        if (canSignPrivateFiles && this.s3Storage && specs && typeof specs === 'object') {
-          const nextSpecs = { ...specs };
-          if (specs.artworkStorageKey || specs.artworkUrl) {
-            const signedArt = await this.s3Storage.resolveAuthorizedFileUrl(
-              specs.artworkStorageKey || specs.artworkUrl,
-              { inline: true },
-            );
-            if (signedArt) nextSpecs.artworkUrl = signedArt;
-          }
-          if (specs.artworkFile && typeof specs.artworkFile === 'object') {
-            const signedArtFile = await this.s3Storage.resolveAuthorizedFileUrl(
-              specs.artworkFile.storageKey || specs.artworkFile.fileUrl,
-              { inline: true },
-            );
-            nextSpecs.artworkFile = {
-              ...specs.artworkFile,
-              ...(signedArtFile ? { fileUrl: signedArtFile } : {}),
-            };
-          }
-          if (specs.referenceImageUrl || specs.referenceImage?.storageKey) {
-            const signedRef = await this.s3Storage.resolveAuthorizedFileUrl(
-              specs.referenceImage?.storageKey || specs.referenceImageUrl,
-              { inline: true },
-            );
-            if (signedRef) {
-              nextSpecs.referenceImageUrl = signedRef;
-              if (specs.referenceImage && typeof specs.referenceImage === 'object') {
-                nextSpecs.referenceImage = { ...specs.referenceImage, fileUrl: signedRef };
-              }
-            }
-          }
-          signedSpecs = nextSpecs;
-        }
-
-        return {
-          ...it,
-          specifications: signedSpecs,
-          artworkVersions: signedVersions,
-          jobName: specs?.jobName || null,
-        };
-      }),
-    );
+    const isCustomer = user.role === UserRole.CUSTOMER;
+    if (isCustomer) {
+      let customerId = user.customerId;
+      if (!customerId && user.sub) {
+        const dbUser = await this.prisma.user.findUnique({
+          where: { id: user.sub },
+          include: { customerProfile: { select: { id: true } } },
+        });
+        customerId = dbUser?.customerProfile?.id || undefined;
+      }
+      const ownerMatches =
+        (customerId && order.customerId === customerId) ||
+        (order.customer?.userId && order.customer.userId === user.sub) ||
+        (order.customer?.email && user.email && order.customer.email.toLowerCase() === user.email.toLowerCase());
+      if (!ownerMatches) {
+        throw new ForbiddenException('You are not authorized to access this order.');
+      }
+    }
 
     return {
       ...order,
-      items: signedItems,
+      ...(isCustomer ? { internalNotes: null, auditLogs: [] } : {}),
+      items: (order.items || []).map((it: any) => ({
+        ...it,
+        jobName: (it.specifications as any)?.jobName || null,
+      })),
       hasMovedToProduction: this.hasOrderMovedToProduction(order),
       canCancel: this.isOrderCancellable(order),
     };
   }
 
-  /**
-   * List customers aggregated strictly from real PostgreSQL Customer + Order rows.
-   */
-  async listCustomers(filters?: { search?: string; segment?: string }) {
-    const search = filters?.search?.trim() || '';
-    const where: Prisma.CustomerWhereInput = search
-      ? {
-          OR: [
-            { fullName: { contains: search, mode: 'insensitive' } },
-            { email: { contains: search, mode: 'insensitive' } },
-            { phone: { contains: search, mode: 'insensitive' } },
-            { companyName: { contains: search, mode: 'insensitive' } },
-            { gstin: { contains: search, mode: 'insensitive' } },
-          ],
-        }
-      : {};
+  async createDesignEnquiry(body: any, customerId?: string) {
+    const customerName = String(body?.customerName || '').trim();
+    const mobileNumber = String(body?.mobileNumber || '').trim();
+    const phoneDigits = mobileNumber.replace(/[^0-9]/g, '');
+    const designType = String(body?.designType || '').trim();
+    const customDesignType = String(body?.customDesignType || '').trim();
+    const designRequirement = String(body?.designRequirement || '').trim();
+    const requestedCompletionDate = String(body?.requestedCompletionDate || '').trim();
+    const todayStr = new Date().toISOString().split('T')[0];
 
-    const customers = await this.prisma.customer.findMany({
-      where,
-      include: {
-        addresses: {
-          orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
-          take: 1,
-        },
-        orders: {
-          where: { status: { not: OrderStatus.CANCELLED } },
-          select: {
-            id: true,
-            orderNumber: true,
-            status: true,
-            totalAmount: true,
-            paidAmount: true,
-            balanceAmount: true,
-            paymentStatus: true,
-            createdAt: true,
-          },
-          orderBy: { createdAt: 'desc' },
-        },
+    if (
+      !customerName ||
+      phoneDigits.length < 10 ||
+      !designType ||
+      (designType === 'Others' && !customDesignType) ||
+      !designRequirement ||
+      !requestedCompletionDate ||
+      requestedCompletionDate < todayStr
+    ) {
+      throw new BadRequestException('Please complete all required Design Brief fields.');
+    }
+
+    const yyyymmdd = todayStr.replace(/-/g, '');
+    const suffix = Math.floor(1000 + Math.random() * 9000);
+    const enquiryCode = `DE-${yyyymmdd}-${suffix}`;
+
+    const created = await (this.prisma as any).designEnquiry.create({
+      data: {
+        enquiryCode,
+        customerId: customerId || null,
+        customerName,
+        mobileNumber,
+        designType,
+        customDesignType: designType === 'Others' ? customDesignType : null,
+        designPurpose: body?.designPurpose ? String(body.designPurpose).trim() : null,
+        designRequirement,
+        preferredStyle: body?.preferredStyle ? String(body.preferredStyle).trim() : null,
+        preferredColor: body?.preferredColor ? String(body.preferredColor).trim() : null,
+        referenceFiles: Array.isArray(body?.referenceFiles) ? body.referenceFiles : Prisma.JsonNull,
+        requestedCompletionDate: new Date(requestedCompletionDate),
+        status: 'NEW',
       },
-      orderBy: { createdAt: 'desc' },
     });
 
-    const mapped = customers
-      .map((cust) => {
-        const segment = cust.companyName || cust.gstin ? 'CORPORATE' : 'RETAIL';
-        const totalOrders = cust.orders.length;
-        const activeOrders = cust.orders.filter(
-          (o) => o.status !== OrderStatus.DELIVERED && o.status !== OrderStatus.CANCELLED,
-        ).length;
-        const totalBilling = cust.orders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
-        const totalPaid = cust.orders.reduce((s, o) => s + Number(o.paidAmount || 0), 0);
-        const pendingBalance = cust.orders.reduce((s, o) => s + Number(o.balanceAmount || 0), 0);
-        const primaryAddress = cust.addresses[0];
+    this.eventEmitter.emit('design.enquiry.created', {
+      enquiryId: created.id,
+      enquiryCode: created.enquiryCode,
+      customerName: created.customerName,
+    });
 
-        return {
-          id: cust.id,
-          name: cust.fullName,
-          fullName: cust.fullName,
-          company: cust.companyName || cust.fullName,
-          companyName: cust.companyName || null,
-          email: cust.email,
-          phone: cust.phone,
-          gstin: cust.gstin || null,
-          city: primaryAddress ? `${primaryAddress.city}, ${primaryAddress.state}` : null,
-          segment,
-          totalOrders,
-          activeOrders,
-          totalBilling: Math.round(totalBilling * 100) / 100,
-          totalPaid: Math.round(totalPaid * 100) / 100,
-          pendingBalance: Math.round(pendingBalance * 100) / 100,
-          lastOrderAt: cust.orders[0]?.createdAt || null,
-          lastOrderNumber: cust.orders[0]?.orderNumber || null,
-          createdAt: cust.createdAt,
-        };
-      })
-      .filter((c) => {
-        if (!filters?.segment || filters.segment === 'ALL') return true;
-        return c.segment === filters.segment;
-      });
-
-    const totalCustomers = mapped.length;
-    const corporateCustomers = mapped.filter((c) => c.segment === 'CORPORATE').length;
-    const totalBillingAll = mapped.reduce((s, c) => s + c.totalBilling, 0);
-    const totalPaidAll = mapped.reduce((s, c) => s + c.totalPaid, 0);
-    const totalReceivable = mapped.reduce((s, c) => s + c.pendingBalance, 0);
-    const collectionRatePercent =
-      totalBillingAll > 0 ? Math.round((totalPaidAll / totalBillingAll) * 1000) / 10 : null;
-
-    return {
-      data: mapped,
-      metrics: {
-        totalCustomers,
-        corporateCustomers,
-        totalBilling: Math.round(totalBillingAll * 100) / 100,
-        totalPaid: Math.round(totalPaidAll * 100) / 100,
-        totalReceivable: Math.round(totalReceivable * 100) / 100,
-        collectionRatePercent,
-      },
-    };
+    return created;
   }
 }

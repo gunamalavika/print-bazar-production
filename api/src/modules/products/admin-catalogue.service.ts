@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import * as fs from 'fs';
+import * as path from 'path';
 import {
   CreateCategoryDto,
   UpdateCategoryDto,
@@ -37,7 +39,6 @@ import {
 } from './dto/catalogue.dto';
 import { Prisma } from '@prisma/client';
 import { S3StorageService } from '../storage/s3-storage.service';
-import { safeUnlinkTempFile } from '../storage/multer-temp.config';
 
 @Injectable()
 export class AdminCatalogueService {
@@ -56,8 +57,11 @@ export class AdminCatalogueService {
   async listCategories() {
     return this.prisma.productCategory.findMany({
       include: {
+        parent: {
+          select: { id: true, name: true, slug: true },
+        },
         _count: {
-          select: { products: true },
+          select: { products: true, children: true },
         },
       },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
@@ -97,18 +101,33 @@ export class AdminCatalogueService {
       throw new ConflictException(`Category slug '${dto.slug}' already exists`);
     }
 
+    let resolvedParentId: string | null = null;
+    if (dto.parentId) {
+      const parentCat = await this.prisma.productCategory.findUnique({
+        where: { id: dto.parentId },
+      });
+      if (!parentCat) {
+        throw new BadRequestException('Selected parent category does not exist.');
+      }
+      if (parentCat.parentId) {
+        throw new BadRequestException('Subcategories cannot be nested under another subcategory.');
+      }
+      resolvedParentId = parentCat.id;
+    }
+
     const category = await this.prisma.productCategory.create({
       data: {
         name: dto.name,
         slug: dto.slug,
         description: dto.description,
         image: dto.image,
-        parentId: null,
+        parentId: resolvedParentId,
         sortOrder: dto.sortOrder ?? 0,
         isActive: dto.isActive ?? true,
       },
       include: {
-        _count: { select: { products: true } },
+        parent: { select: { id: true, name: true, slug: true } },
+        _count: { select: { products: true, children: true } },
       },
     });
 
@@ -135,6 +154,35 @@ export class AdminCatalogueService {
       }
     }
 
+    let resolvedParentId: string | null = current.parentId;
+    if (dto.parentId !== undefined) {
+      if (!dto.parentId) {
+        resolvedParentId = null;
+      } else {
+        if (dto.parentId === id) {
+          throw new BadRequestException('A category cannot be its own parent.');
+        }
+        const parentCat = await this.prisma.productCategory.findUnique({
+          where: { id: dto.parentId },
+        });
+        if (!parentCat) {
+          throw new BadRequestException('Selected parent category does not exist.');
+        }
+        if (parentCat.parentId) {
+          throw new BadRequestException('Subcategories cannot be nested under another subcategory.');
+        }
+        const childCount = await this.prisma.productCategory.count({
+          where: { parentId: id },
+        });
+        if (childCount > 0) {
+          throw new BadRequestException(
+            'Cannot convert a main category with subcategories into a subcategory. Reassign or remove its subcategories first.',
+          );
+        }
+        resolvedParentId = parentCat.id;
+      }
+    }
+
     const updated = await this.prisma.productCategory.update({
       where: { id },
       data: {
@@ -142,18 +190,15 @@ export class AdminCatalogueService {
         slug: dto.slug,
         description: dto.description,
         image: dto.image,
-        parentId: null,
+        parentId: resolvedParentId,
         sortOrder: dto.sortOrder,
         isActive: dto.isActive,
       },
       include: {
-        _count: { select: { products: true } },
+        parent: { select: { id: true, name: true, slug: true } },
+        _count: { select: { products: true, children: true } },
       },
     });
-
-    if (dto.image !== undefined && current.image && dto.image !== current.image) {
-      await this.storageService.deleteIfManagedS3Reference(current.image);
-    }
 
     await this.auditService.log({
       actorId,
@@ -173,6 +218,16 @@ export class AdminCatalogueService {
       where: { categoryId: id },
     });
 
+    const childrenCount = await this.prisma.productCategory.count({
+      where: { parentId: id },
+    });
+
+    if (childrenCount > 0) {
+      throw new BadRequestException(
+        `Cannot delete category '${category.name}' because it has ${childrenCount} subcategories. Reassign or remove subcategories first.`,
+      );
+    }
+
     if (productCount > 0) {
       throw new BadRequestException(
         `Cannot delete category '${category.name}' because it contains ${productCount} products. Reassign or delete products first.`,
@@ -180,10 +235,6 @@ export class AdminCatalogueService {
     }
 
     await this.prisma.productCategory.delete({ where: { id } });
-
-    if (category.image) {
-      await this.storageService.deleteIfManagedS3Reference(category.image);
-    }
 
     await this.auditService.log({
       actorId,
@@ -384,16 +435,10 @@ export class AdminCatalogueService {
     if (/[<>]/.test(trimmed) || /javascript:/i.test(trimmed) || /data:/i.test(trimmed)) {
       throw new BadRequestException('Invalid Design Guidelines PDF URL.');
     }
-    if (
-      trimmed.startsWith('/api/v1/storage/public/') ||
-      trimmed.startsWith('http://') ||
-      trimmed.startsWith('https://')
-    ) {
+    if (trimmed.startsWith('/uploads/') || trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       return trimmed;
     }
-    throw new BadRequestException(
-      'Design Guidelines PDF URL must be an uploaded S3 media path or a valid HTTP/HTTPS URL.',
-    );
+    throw new BadRequestException('Design Guidelines PDF URL must be an uploaded /uploads/... path or a valid HTTP/HTTPS URL.');
   }
 
   private sanitizeHowToOrderConfig(raw: any) {
@@ -676,6 +721,7 @@ export class AdminCatalogueService {
                   fileCount: opt.fileCount,
                   fileSlotLabels: opt.fileSlotLabels || [],
                   minMegapixels: opt.minMegapixels,
+                  imageUrl: opt.imageUrl || null,
                 },
               });
             }
@@ -875,6 +921,7 @@ export class AdminCatalogueService {
                   fileCount: opt.fileCount,
                   fileSlotLabels: opt.fileSlotLabels || [],
                   minMegapixels: opt.minMegapixels,
+                  imageUrl: opt.imageUrl || null,
                 },
               });
             }
@@ -1031,6 +1078,7 @@ export class AdminCatalogueService {
               fileCount: opt.fileCount,
               fileSlotLabels: opt.fileSlotLabels,
               minMegapixels: opt.minMegapixels,
+              imageUrl: opt.imageUrl || null,
             },
           });
         }
@@ -1494,6 +1542,7 @@ export class AdminCatalogueService {
                 fileCount: existing?.fileCount || 0,
                 fileSlotLabels: existing?.fileSlotLabels || [],
                 minMegapixels: existing?.minMegapixels || null,
+                imageUrl: rawOpt.imageUrl !== undefined ? (rawOpt.imageUrl || null) : (existing?.imageUrl || null),
               },
             });
           }
@@ -1627,6 +1676,7 @@ export class AdminCatalogueService {
               fileCount: opt.fileCount,
               fileSlotLabels: opt.fileSlotLabels || [],
               minMegapixels: opt.minMegapixels,
+              imageUrl: opt.imageUrl || null,
             },
           });
         }
@@ -1754,6 +1804,7 @@ export class AdminCatalogueService {
         fileCount: dto.fileCount,
         fileSlotLabels: dto.fileSlotLabels || [],
         minMegapixels: dto.minMegapixels,
+        imageUrl: dto.imageUrl || null,
       },
     });
 
@@ -1787,6 +1838,7 @@ export class AdminCatalogueService {
         fileCount: dto.fileCount,
         fileSlotLabels: dto.fileSlotLabels,
         minMegapixels: dto.minMegapixels,
+        imageUrl: dto.imageUrl,
       },
     });
 
@@ -1846,6 +1898,7 @@ export class AdminCatalogueService {
             fileCount: opt.fileCount,
             fileSlotLabels: opt.fileSlotLabels || [],
             minMegapixels: opt.minMegapixels,
+            imageUrl: opt.imageUrl || null,
           },
         });
         created.push(record);
@@ -2191,14 +2244,7 @@ export class AdminCatalogueService {
     metadata?: { altText?: string; caption?: string; isPrimary?: boolean },
     actorId?: string,
   ) {
-    let product: any;
-    try {
-      product = await this.getProductById(productId);
-    } catch (err) {
-      await safeUnlinkTempFile(file?.path);
-      throw err;
-    }
-
+    const product = await this.getProductById(productId);
     const uploadRes = await this.storageService.uploadFile(file, 'products', {
       validationProfile: 'media',
       maxFileSizeBytes: 100 * 1024 * 1024,
@@ -2240,7 +2286,6 @@ export class AdminCatalogueService {
         return image;
       });
     } catch (dbErr) {
-      // Maintain DB-to-S3 consistency: delete orphaned S3 object if DB write fails
       await this.storageService.deleteIfManagedS3Reference(uploadRes.storageKey);
       throw dbErr;
     }
@@ -2320,20 +2365,6 @@ export class AdminCatalogueService {
 
     await this.prisma.productImage.delete({ where: { id: imageId } });
 
-    // Remove the managed S3 object if no other ProductImage record references the same key
-    const s3Ref = image.storageKey || image.url;
-    const s3Key = this.storageService.extractS3Key(s3Ref);
-    if (s3Key) {
-      const remainingRefs = await this.prisma.productImage.count({
-        where: {
-          OR: [{ storageKey: s3Key }, { url: this.storageService.buildStableMediaUrl(s3Key) }],
-        },
-      });
-      if (remainingRefs === 0) {
-        await this.storageService.deleteIfManagedS3Reference(s3Key);
-      }
-    }
-
     if (image.isPrimary) {
       const nextImg = await this.prisma.productImage.findFirst({
         where: { productId },
@@ -2344,6 +2375,19 @@ export class AdminCatalogueService {
           where: { id: nextImg.id },
           data: { isPrimary: true },
         });
+      }
+    }
+
+    const s3Ref = image.storageKey || image.url;
+    const s3Key = this.storageService.extractS3Key(s3Ref);
+    if (s3Key) {
+      const remainingRefs = await this.prisma.productImage.count({
+        where: {
+          OR: [{ storageKey: s3Key }, { url: this.storageService.buildStableMediaUrl(s3Key) }],
+        },
+      });
+      if (remainingRefs === 0) {
+        await this.storageService.deleteIfManagedS3Reference(s3Key);
       }
     }
 
@@ -3034,6 +3078,88 @@ export class AdminCatalogueService {
         orderBy: [{ minQty: 'asc' }, { groupCode: 'asc' }, { optionValue: 'asc' }],
       });
     });
+  }
+
+  async listMedia() {
+    const itemsMap = new Map<string, { url: string; name: string; source: string }>();
+    const isImageUrl = (url?: string | null) =>
+      Boolean(url && !url.toLowerCase().endsWith('.pdf'));
+
+    const [productImages, optionImages, reusableGroups] = await Promise.all([
+      this.prisma.productImage.findMany({
+        select: { url: true, altText: true },
+        orderBy: { createdAt: 'desc' },
+        take: 150,
+      }),
+      this.prisma.productOption.findMany({
+        where: { imageUrl: { not: null } },
+        select: { imageUrl: true, label: true },
+        orderBy: { updatedAt: 'desc' },
+        take: 150,
+      }),
+      this.prisma.reusableOptionGroup.findMany({
+        select: { defaultOptions: true, name: true },
+      }),
+    ]);
+
+    for (const img of productImages) {
+      if (isImageUrl(img.url) && !itemsMap.has(img.url)) {
+        const fallbackName = img.url.split('/').pop() || 'Product Image';
+        itemsMap.set(img.url, {
+          url: img.url,
+          name: img.altText || fallbackName,
+          source: 'product',
+        });
+      }
+    }
+
+    for (const opt of optionImages) {
+      if (opt.imageUrl && isImageUrl(opt.imageUrl) && !itemsMap.has(opt.imageUrl)) {
+        itemsMap.set(opt.imageUrl, {
+          url: opt.imageUrl,
+          name: opt.label || opt.imageUrl.split('/').pop() || 'Option Image',
+          source: 'option',
+        });
+      }
+    }
+
+    for (const grp of reusableGroups) {
+      if (Array.isArray(grp.defaultOptions)) {
+        for (const raw of grp.defaultOptions as any[]) {
+          if (raw?.imageUrl && isImageUrl(raw.imageUrl) && !itemsMap.has(raw.imageUrl)) {
+            itemsMap.set(raw.imageUrl, {
+              url: raw.imageUrl,
+              name: raw.label || raw.imageUrl.split('/').pop() || grp.name,
+              source: 'library',
+            });
+          }
+        }
+      }
+    }
+
+    const uploadsDir = path.join(process.cwd(), 'uploads', 'products');
+    if (fs.existsSync(uploadsDir)) {
+      try {
+        const files = fs.readdirSync(uploadsDir);
+        const imageExts = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.avif']);
+        for (const file of files) {
+          const ext = path.extname(file).toLowerCase();
+          if (!imageExts.has(ext)) continue;
+          const url = `/uploads/products/${file}`;
+          if (!itemsMap.has(url)) {
+            itemsMap.set(url, {
+              url,
+              name: file,
+              source: 'uploads',
+            });
+          }
+        }
+      } catch {
+        // Ignore filesystem read errors when listing local uploads
+      }
+    }
+
+    return Array.from(itemsMap.values());
   }
 }
 

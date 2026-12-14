@@ -4,12 +4,10 @@ import {
   ForbiddenException,
   NotFoundException,
   Logger,
-  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { S3StorageService } from '../storage/s3-storage.service';
 import {
   JobCardStatus,
   OrderStatus,
@@ -162,7 +160,6 @@ export class ProductionBoardService {
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
     private readonly eventEmitter: EventEmitter2,
-    @Optional() private readonly s3Storage?: S3StorageService,
   ) {}
 
   /**
@@ -326,30 +323,37 @@ export class ProductionBoardService {
           ? nonSupersededVersions
           : artworkVersions.slice(0, 1);
 
-      const artworks = await Promise.all(
-        targetVersions.map(async (ver, idx) => {
-          const resolvedUrl = this.s3Storage
-            ? await this.s3Storage.resolveAuthorizedFileUrl(ver.storageKey, {
-                downloadFileName: ver.originalFileName || undefined,
-                inline: true,
-              })
-            : ver.storageKey;
-          const fileUrl = resolvedUrl || ver.proofUrl || ver.storageKey || '';
-          return {
-            id: ver.id,
-            versionNumber: ver.versionNumber || idx + 1,
-            storageKey: ver.storageKey,
-            fileUrl,
-            originalFileName:
-              ver.originalFileName || `approved_artwork_v${ver.versionNumber || idx + 1}.pdf`,
-            mimeType: ver.mimeType || 'application/pdf',
-            fileSize: ver.fileSize || 0,
-            status: ver.status,
-            isApproved: ver.isApproved || ver.status === ArtworkStatus.PROOF_APPROVED,
-            proofUrl: resolvedUrl || ver.proofUrl,
-          };
-        }),
-      );
+      const formatArtFileUrl = (rawKey?: string | null) => {
+        let url = rawKey || '';
+        if (url && !url.startsWith('http')) {
+          if (url.startsWith('/uploads')) {
+            // already formatted
+          } else if (url.startsWith('uploads/')) {
+            url = `/${url}`;
+          } else if (url.startsWith('artwork/')) {
+            url = `/uploads/${url}`;
+          } else if (url.startsWith('/')) {
+            url = `/uploads/artwork${url}`;
+          } else {
+            url = `/uploads/artwork/${url}`;
+          }
+        }
+        return url;
+      };
+
+      const artworks = targetVersions.map((ver, idx) => ({
+        id: ver.id,
+        versionNumber: ver.versionNumber || idx + 1,
+        storageKey: ver.storageKey,
+        fileUrl: formatArtFileUrl(ver.storageKey),
+        originalFileName:
+          ver.originalFileName || `approved_artwork_v${ver.versionNumber || idx + 1}.pdf`,
+        mimeType: ver.mimeType || 'application/pdf',
+        fileSize: ver.fileSize || 0,
+        status: ver.status,
+        isApproved: ver.isApproved || ver.status === ArtworkStatus.PROOF_APPROVED,
+        proofUrl: ver.proofUrl,
+      }));
 
       const artwork = artworks[0] || null;
 

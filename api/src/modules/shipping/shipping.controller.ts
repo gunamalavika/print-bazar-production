@@ -11,7 +11,9 @@ import {
   UseGuards,
   Request,
 } from '@nestjs/common';
-import { JwtAuthGuard } from '../../common/guards/auth.guard';
+import { JwtAuthGuard, RolesGuard } from '../../common/guards/auth.guard';
+import { Roles } from '../../common/decorators/auth.decorator';
+import { UserRole } from '../../common/types/roles';
 import { ShippingService } from './shipping.service';
 import { ShippingConfigService } from './shipping-config.service';
 import { ShippingZoneService } from './shipping-zone.service';
@@ -19,6 +21,7 @@ import { ShippingPincodeService } from './shipping-pincode.service';
 import { ShippingRateService } from './shipping-rate.service';
 import { ShippingPackagingService } from './shipping-packaging.service';
 import { ShippingCalculatorService } from './shipping-calculator.service';
+import { ShippingPartnerService } from './shipping-partner.service';
 import {
   UpdateShippingConfigurationDto,
   CreateShippingZoneDto,
@@ -44,6 +47,7 @@ export class ShippingController {
     private readonly rateService: ShippingRateService,
     private readonly packagingService: ShippingPackagingService,
     private readonly calculatorService: ShippingCalculatorService,
+    private readonly partnerService: ShippingPartnerService,
   ) {}
 
   // ==========================================
@@ -260,5 +264,79 @@ export class ShippingController {
   @Post('check-serviceability')
   async checkServiceability(@Body() dto: CheckServiceabilityDto) {
     return this.calculatorService.checkServiceability(dto.pincode);
+  }
+
+  // ==========================================
+  // SHIPPING PARTNERS & SERVICES (ADMIN & OE)
+  // ==========================================
+  @Get('partners')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async listPartners(@Query('includeArchived') includeArchived?: string) {
+    return this.partnerService.listPartners(includeArchived === 'true');
+  }
+
+  @Get('partners/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async getPartner(@Param('id') id: string) {
+    return this.partnerService.getPartnerById(id);
+  }
+
+  @Post('partners')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async createPartner(@Body() dto: any, @Request() req: any) {
+    return this.partnerService.createPartner(dto, req.user?.sub);
+  }
+
+  @Put('partners/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async updatePartner(
+    @Param('id') id: string,
+    @Body() dto: any,
+    @Request() req: any,
+  ) {
+    return this.partnerService.updatePartner(id, dto, req.user?.sub);
+  }
+
+  @Delete('partners/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async deleteOrArchivePartner(@Param('id') id: string, @Request() req: any) {
+    return this.partnerService.deleteOrArchivePartner(id, req.user?.sub);
+  }
+
+  @Post('partners/:partnerId/services')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async createService(
+    @Param('partnerId') partnerId: string,
+    @Body() dto: any,
+    @Request() req: any,
+  ) {
+    return this.partnerService.createService(partnerId, dto, req.user?.sub);
+  }
+
+  @Put('services/:serviceId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async updateService(
+    @Param('serviceId') serviceId: string,
+    @Body() dto: any,
+    @Request() req: any,
+  ) {
+    return this.partnerService.updateService(serviceId, dto, req.user?.sub);
+  }
+
+  @Delete('services/:serviceId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async deleteOrArchiveService(
+    @Param('serviceId') serviceId: string,
+    @Request() req: any,
+  ) {
+    return this.partnerService.deleteOrArchiveService(serviceId, req.user?.sub);
   }
 }

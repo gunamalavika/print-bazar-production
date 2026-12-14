@@ -284,7 +284,7 @@ export default function AdminCategoriesPage() {
         <div className="flex items-center gap-2.5 w-full sm:w-auto">
           <button
             type="button"
-            onClick={openCreateModal}
+            onClick={() => openCreateModal()}
             className="w-full sm:w-auto justify-center flex items-center gap-1.5 bg-[#F4C41C] hover:bg-[#E0B212] text-[#0F172A] font-bold text-xs sm:text-[13px] px-4 py-2.5 rounded-lg border border-[#E0B212]/40 shadow-xs transition active:scale-95 cursor-pointer"
           >
             <RiAddLine className="h-4 w-4" />
@@ -434,7 +434,7 @@ export default function AdminCategoriesPage() {
             ) : (
               <button
                 type="button"
-                onClick={openCreateModal}
+                onClick={() => openCreateModal()}
                 className="inline-flex items-center gap-1 bg-[#FFED00] hover:bg-[#F2E100] text-[#0F172A] font-bold text-xs px-3.5 py-2 rounded-lg cursor-pointer"
               >
                 <RiAddLine className="h-3.5 w-3.5" />

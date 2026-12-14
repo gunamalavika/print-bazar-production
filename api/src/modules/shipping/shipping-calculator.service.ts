@@ -61,6 +61,26 @@ export interface AuthoritativeShippingBreakdown {
   finalShippingAmount: number;
   deliveryMethod: string;
   calculationBasis: string;
+  eligibleServices?: EligibleShippingService[];
+  selectedService?: EligibleShippingService | null;
+}
+
+export interface EligibleShippingService {
+  serviceId: string;
+  serviceName: string;
+  partnerId: string;
+  partnerName: string;
+  partnerLogoUrl: string | null;
+  trackingUrlTemplate: string | null;
+  serviceType: string;
+  estimatedMinDays: number | null;
+  estimatedMaxDays: number | null;
+  isFreeShippingEligible: boolean;
+  isFreeShipping: boolean;
+  shippingCharge: number;
+  rateCardId: string;
+  zoneId: string;
+  zoneName: string;
 }
 
 @Injectable()
@@ -493,6 +513,89 @@ export class ShippingCalculatorService {
       basisParts.push(`Free Shipping Applied (Subtotal ≥ ₹${freeThreshold})`);
     }
 
+    // 9. Eligible Shipping Partners & Services for Resolved Zone & Weight
+    const candidateServices = await (this.prisma as any).shippingService.findMany({
+      where: {
+        isActive: true,
+        isArchived: false,
+        partner: { isActive: true, isArchived: false },
+      },
+      include: {
+        partner: true,
+        rateCards: {
+          where: { zoneId: resolvedZone.id, isActive: true },
+          include: { slabs: { orderBy: { minWeightGrams: 'asc' } } },
+          orderBy: { priority: 'asc' },
+          take: 1,
+        },
+      },
+      orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
+    });
+
+    const eligibleServices: any[] = [];
+    for (const svc of candidateServices) {
+      if (!Array.isArray(svc.applicableZoneIds) || !svc.applicableZoneIds.includes(resolvedZone.id)) {
+        continue;
+      }
+      if (svc.minWeightGrams !== null && svc.minWeightGrams !== undefined && billableWeightGrams < svc.minWeightGrams) {
+        continue;
+      }
+      if (svc.maxWeightGrams !== null && svc.maxWeightGrams !== undefined && billableWeightGrams > svc.maxWeightGrams) {
+        continue;
+      }
+      const svcRateCard = svc.rateCards?.[0];
+      if (!svcRateCard) {
+        continue;
+      }
+
+      let svcBase = 0;
+      let svcExtra = 0;
+      const svcSlabs = svcRateCard.slabs || [];
+      const svcMatchedSlab = svcSlabs.find(
+        (s: any) => billableWeightGrams >= s.minWeightGrams && billableWeightGrams <= s.maxWeightGrams,
+      );
+      if (svcMatchedSlab) {
+        svcBase = Number(svcMatchedSlab.rate);
+      } else if (svcSlabs.length > 0) {
+        const highest = svcSlabs[svcSlabs.length - 1];
+        svcBase = Number(highest.rate);
+        if (billableWeightGrams > highest.maxWeightGrams) {
+          const extraKg = Math.ceil((billableWeightGrams - highest.maxWeightGrams) / 1000);
+          svcExtra = extraKg * Number(svcRateCard.additionalWeightPerKg || 0);
+        }
+      } else {
+        svcBase = Number(svcRateCard.minShippingCharge || config.minShippingCharge || 40);
+      }
+
+      const svcFreeApplied = Boolean(isFreeEligible && svc.isFreeShippingEligible);
+      const rawSvcTotal = Math.round((svcBase + svcExtra + zoneSurcharge + pincodeSurcharge + packagingCharge) * 100) / 100;
+      const svcCharge = svcFreeApplied ? 0 : rawSvcTotal;
+
+      eligibleServices.push({
+        serviceId: svc.id,
+        serviceName: svc.name,
+        partnerId: svc.partner.id,
+        partnerName: svc.partner.name,
+        partnerLogoUrl: svc.partner.logoUrl || null,
+        trackingUrlTemplate: svc.partner.trackingUrlTemplate || null,
+        serviceType: svc.serviceType,
+        estimatedMinDays: svc.estimatedMinDays,
+        estimatedMaxDays: svc.estimatedMaxDays,
+        isFreeShippingEligible: svc.isFreeShippingEligible,
+        isFreeShipping: svcFreeApplied,
+        shippingCharge: svcCharge,
+        rateCardId: svcRateCard.id,
+        zoneId: resolvedZone.id,
+        zoneName: resolvedZone.zoneName,
+      });
+    }
+
+    const requestedServiceId = (dto as any).shippingServiceId;
+    const selectedService = requestedServiceId
+      ? eligibleServices.find((s) => s.serviceId === requestedServiceId) || null
+      : null;
+    const resolvedFinalAmount = selectedService ? selectedService.shippingCharge : finalShippingAmount;
+
     return {
       status: isFreeEligible ? 'FREE' : 'CALCULATED',
       destinationPincode: cleanPin,
@@ -525,11 +628,13 @@ export class ShippingCalculatorService {
       zoneSurcharge,
       pincodeSurcharge,
       packagingCharge,
-      isFreeShippingApplied: isFreeEligible,
+      isFreeShippingApplied: selectedService ? selectedService.isFreeShipping : isFreeEligible,
       freeShippingThreshold: freeThreshold,
-      finalShippingAmount,
+      finalShippingAmount: resolvedFinalAmount,
       deliveryMethod: 'COURIER',
       calculationBasis: basisParts.join(' • '),
+      eligibleServices,
+      selectedService,
     };
   }
 

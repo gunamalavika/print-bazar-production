@@ -530,6 +530,8 @@ model ReusableOptionGroup {
   enableAdditionalPricing Boolean   @default(false)
   selectionBehavior String              @default("SINGLE") // SINGLE, MULTIPLE, VARIANT_WISE
   isActive       Boolean              @default(true)
+  // Image display configuration for option cards
+  displayImageConfig Json?
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
 
@@ -580,6 +582,8 @@ model ProductOption {
   fileCount         Int?                @default(0)
   fileSlotLabels    String[]            @default([])
   minMegapixels     Float?
+  imageUrl          String?
+  imageAltText      String?
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
 
@@ -706,6 +710,12 @@ model Order {
   billingAddressId  String?
   billingAddress    Address?              @relation("BillingAddress", fields: [billingAddressId], references: [id])
 
+  shippingPartnerId   String?
+  shippingPartnerName String?
+  shippingServiceId   String?
+  shippingServiceName String?
+  shippingSnapshot    Json?
+
   createdAt         DateTime              @default(now())
   updatedAt         DateTime              @updatedAt
 
@@ -726,6 +736,8 @@ model Order {
   @@index([status])
   @@index([customerStatus])
   @@index([paymentStatus])
+  @@index([shippingPartnerId])
+  @@index([shippingServiceId])
   @@index([createdAt])
 }
 
@@ -744,6 +756,7 @@ model OrderItem {
   personalizationData      Json?            // Snapshot: { templateId, templateName, sharedValues, items }
   approvedArtworkVersionId String?
   designNotes              String?
+  designBrief              Json?
   createdAt                DateTime         @default(now())
   updatedAt                DateTime         @updatedAt
 
@@ -1209,11 +1222,63 @@ model ShippingPincode {
   @@index([isServiceable])
 }
 
+model ShippingPartner {
+  id                  String            @id @default(uuid())
+  name                String
+  code                String?           @unique
+  logoUrl             String?
+  websiteUrl          String?
+  trackingUrlTemplate String?
+  contactName         String?
+  contactPhone        String?
+  contactEmail        String?
+  displayOrder        Int               @default(0)
+  notes               String?
+  isActive            Boolean           @default(true)
+  isArchived          Boolean           @default(false)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  services            ShippingService[]
+
+  @@index([isActive, isArchived])
+  @@index([displayOrder])
+}
+
+model ShippingService {
+  id                     String             @id @default(uuid())
+  partnerId              String
+  partner                ShippingPartner    @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  name                   String
+  serviceType            String             @default("SURFACE")
+  minWeightGrams         Int?
+  maxWeightGrams         Int?
+  maxLengthMm            Int?
+  maxWidthMm             Int?
+  maxHeightMm            Int?
+  estimatedMinDays       Int?
+  estimatedMaxDays       Int?
+  isFreeShippingEligible Boolean            @default(false)
+  applicableZoneIds      String[]           @default([])
+  displayOrder           Int                @default(0)
+  isActive               Boolean            @default(true)
+  isArchived             Boolean            @default(false)
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+  rateCards              ShippingRateCard[]
+
+  @@unique([partnerId, name])
+  @@index([partnerId])
+  @@index([isActive, isArchived])
+  @@index([displayOrder])
+}
+
 model ShippingRateCard {
   id                    String              @id @default(uuid())
   name                  String
   zoneId                String
   zone                  ShippingZone        @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  serviceId             String?
+  service               ShippingService?    @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   minShippingCharge     Decimal             @default(40.00) @db.Decimal(12, 2)
   additionalWeightPerKg Decimal             @default(25.00) @db.Decimal(12, 2)
   effectiveFrom         DateTime            @default(now())
@@ -1226,6 +1291,7 @@ model ShippingRateCard {
   slabs                 ShippingWeightSlab[]
 
   @@index([zoneId])
+  @@index([serviceId])
   @@index([isActive])
 }
 
@@ -1372,6 +1438,414 @@ model WatchAndBuyVideo {
   @@index([isActive, displayOrder])
   @@index([productId])
 }
+
+model DesignEnquiry {
+  id                      String    @id @default(uuid())
+  enquiryCode             String    @unique
+  customerId              String?
+  customerName            String
+  mobileNumber            String
+  designType              String
+  customDesignType        String?
+  designPurpose           String?
+  designRequirement       String
+  preferredStyle          String?
+  preferredColor          String?
+  referenceFiles          Json?
+  requestedCompletionDate DateTime
+  agreedCompletionDate    DateTime?
+  oeConfirmedRequirements String?
+  designerNotes           String?
+  quotedAmount            Decimal?  @db.Decimal(12, 2)
+  status                  String    @default("NEW")
+  assignedDesignerId      String?
+  convertedOrderId        String?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@index([enquiryCode])
+  @@index([status])
+  @@index([assignedDesignerId])
+}
+
+// ==========================================
+// DEVELOPER PLATFORM V1.0 & V1.1
+// ==========================================
+
+enum DeveloperEnvironment {
+  PRODUCTION
+  SANDBOX
+}
+
+enum DeveloperApplicationStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+enum DeveloperApiKeyStatus {
+  ACTIVE
+  ROTATED
+  REVOKED
+}
+
+enum DeveloperUsageWindowType {
+  MINUTE
+  DAY
+}
+
+enum DeveloperUploadPurpose {
+  ARTWORK
+  REFERENCE
+}
+
+enum DeveloperUploadStatus {
+  QUARANTINED
+  VERIFIED
+  REJECTED
+  ATTACHED
+  EXPIRED
+}
+
+enum DeveloperCartStatus {
+  ACTIVE
+  CONVERTED
+  EXPIRED
+}
+
+enum DeveloperOrderPreviewStatus {
+  PENDING
+  CONFIRMED
+  EXPIRED
+  STALE
+}
+
+enum DeveloperIdempotencyStatus {
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+enum DeveloperWebhookDeliveryStatus {
+  PENDING
+  DELIVERED
+  RETRYING
+  FAILED
+}
+
+model DeveloperApplication {
+  id                 String                     @id @default(uuid())
+  name               String
+  description        String?
+  environment        DeveloperEnvironment       @default(PRODUCTION)
+  status             DeveloperApplicationStatus @default(ACTIVE)
+  rateLimitPerMinute Int                        @default(60)
+  rateLimitPerDay    Int                        @default(5000)
+  ipAllowlist        String[]                   @default([])
+  metadata           Json?
+  createdById        String?
+  lastUsedAt         DateTime?
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+
+  scopes               DeveloperApiScope[]
+  apiKeys              DeveloperApiKey[]
+  usageRecords         DeveloperApiUsage[]
+  requestLogs          DeveloperApiRequestLog[]
+  challenges           CustomerVerificationChallenge[]
+  sessions             CustomerReadSession[]
+  uploadAssets         DeveloperUploadAsset[]
+  carts                DeveloperCart[]
+  orderPreviews        DeveloperOrderPreview[]
+  idempotencyKeys      DeveloperIdempotencyKey[]
+  webhookSubscriptions DeveloperWebhookSubscription[]
+
+  @@index([status])
+  @@index([environment])
+  @@index([createdAt])
+}
+
+model DeveloperApiScope {
+  id            String               @id @default(uuid())
+  applicationId String
+  application   DeveloperApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  scope         String
+  createdAt     DateTime             @default(now())
+
+  @@unique([applicationId, scope])
+  @@index([applicationId])
+  @@index([scope])
+}
+
+model DeveloperApiKey {
+  id               String                @id @default(uuid())
+  applicationId    String
+  application      DeveloperApplication  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  name             String                @default("Primary Key")
+  keyId            String                @unique
+  keyPrefix        String
+  secretCiphertext String
+  secretIv         String
+  secretAuthTag    String
+  status           DeveloperApiKeyStatus @default(ACTIVE)
+  expiresAt        DateTime?
+  revokedAt        DateTime?
+  lastUsedAt       DateTime?
+  createdById      String?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  nonces      DeveloperRequestNonce[]
+  requestLogs DeveloperApiRequestLog[]
+
+  @@index([applicationId, status])
+  @@index([expiresAt])
+}
+
+model DeveloperRequestNonce {
+  id        String          @id @default(uuid())
+  apiKeyId  String
+  apiKey    DeveloperApiKey @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  nonce     String
+  expiresAt DateTime
+  createdAt DateTime        @default(now())
+
+  @@unique([apiKeyId, nonce])
+  @@index([expiresAt])
+}
+
+model DeveloperApiUsage {
+  id            String                   @id @default(uuid())
+  applicationId String
+  application   DeveloperApplication     @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  windowType    DeveloperUsageWindowType
+  windowStart   DateTime
+  requestCount  Int                      @default(0)
+  errorCount    Int                      @default(0)
+  rateLimitHits Int                      @default(0)
+  updatedAt     DateTime                 @updatedAt
+
+  @@unique([applicationId, windowType, windowStart])
+  @@index([windowType, windowStart])
+}
+
+model DeveloperApiRequestLog {
+  id            String                @id @default(uuid())
+  requestId     String
+  applicationId String?
+  application   DeveloperApplication? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  apiKeyId      String?
+  apiKey        DeveloperApiKey?      @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+  operation     String
+  method        String
+  path          String
+  httpStatus    Int
+  latencyMs     Int
+  errorCode     String?
+  ipAddress     String?
+  createdAt     DateTime              @default(now())
+
+  @@index([applicationId, createdAt])
+  @@index([httpStatus, createdAt])
+  @@index([requestId])
+  @@index([createdAt])
+}
+
+model CustomerVerificationChallenge {
+  id             String               @id @default(uuid())
+  applicationId  String
+  application    DeveloperApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  identifierHash String
+  customerId     String?
+  channel        String               @default("SMS")
+  otpHash        String
+  otpSalt        String
+  attempts       Int                  @default(0)
+  maxAttempts    Int                  @default(5)
+  resendCount    Int                  @default(0)
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  createdAt      DateTime             @default(now())
+
+  @@index([applicationId, identifierHash, createdAt], map: "CustomerVerificationChallenge_applicationId_identifierHash__idx")
+  @@index([expiresAt])
+}
+
+model CustomerReadSession {
+  id            String               @id @default(uuid())
+  applicationId String
+  application   DeveloperApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  customerId    String
+  tokenHash     String               @unique
+  scopes        String[]             @default(["orders:read"])
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  createdAt     DateTime             @default(now())
+
+  @@index([applicationId, customerId])
+  @@index([expiresAt])
+}
+
+model DeveloperPlatformSetting {
+  id                        String   @id @default("default")
+  integrationEnabled        Boolean  @default(true)
+  sandboxEnabled            Boolean  @default(false)
+  defaultRateLimitPerMinute Int      @default(60)
+  defaultRateLimitPerDay    Int      @default(5000)
+  logRetentionDays          Int      @default(30)
+  timestampToleranceSeconds Int      @default(300)
+  requireHttpsInProduction  Boolean  @default(true)
+  otpEnabled                Boolean  @default(false)
+  otpExpirySeconds          Int      @default(300)
+  otpMaxAttempts            Int      @default(5)
+  updatedById               String?
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+}
+
+model DeveloperUploadAsset {
+  id               String                 @id @default(uuid())
+  applicationId    String
+  application      DeveloperApplication   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  customerId       String
+  productId        String?
+  purpose          DeveloperUploadPurpose @default(ARTWORK)
+  slotKey          String?
+  storageKey       String                 @unique
+  originalFileName String
+  declaredMimeType String
+  detectedMimeType String?
+  fileSize         Int
+  widthPixels      Int?
+  heightPixels     Int?
+  actualMegapixels Float?
+  qualityStatus    String                 @default("PENDING")
+  status           DeveloperUploadStatus  @default(QUARANTINED)
+  rejectionReason  String?
+  expiresAt        DateTime
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  @@index([applicationId, customerId, status], map: "DevUpload_app_cust_status_idx")
+  @@index([expiresAt], map: "DevUpload_expiresAt_idx")
+}
+
+model DeveloperCart {
+  id            String               @id @default(uuid())
+  applicationId String
+  application   DeveloperApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  customerId    String
+  status        DeveloperCartStatus  @default(ACTIVE)
+  currency      String               @default("INR")
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  items DeveloperCartItem[]
+
+  @@index([applicationId, customerId, status], map: "DevCart_app_cust_status_idx")
+}
+
+model DeveloperCartItem {
+  id                 String        @id @default(uuid())
+  cartId             String
+  cart               DeveloperCart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId          String
+  quantity           Int
+  fieldValues        Json?
+  variantLines       Json?
+  artworkUploadIds   Json?
+  referenceUploadIds String[]      @default([])
+  hasDesignService   Boolean       @default(false)
+  designBrief        String?
+  jobName            String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([cartId], map: "DevCartItem_cartId_idx")
+}
+
+model DeveloperOrderPreview {
+  id               String                      @id @default(uuid())
+  applicationId    String
+  application      DeveloperApplication        @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  customerId       String
+  cartId           String?
+  confirmationHash String
+  payloadSnapshot  Json
+  grandTotal       Decimal                     @db.Decimal(12, 2)
+  currency         String                      @default("INR")
+  status           DeveloperOrderPreviewStatus @default(PENDING)
+  orderId          String?
+  expiresAt        DateTime
+  createdAt        DateTime                    @default(now())
+  updatedAt        DateTime                    @updatedAt
+
+  @@index([applicationId, customerId, status], map: "DevPreview_app_cust_status_idx")
+  @@index([expiresAt], map: "DevPreview_expiresAt_idx")
+}
+
+model DeveloperIdempotencyKey {
+  id             String                     @id @default(uuid())
+  applicationId  String
+  application    DeveloperApplication       @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  idempotencyKey String
+  operation      String
+  requestHash    String
+  status         DeveloperIdempotencyStatus @default(IN_PROGRESS)
+  responseStatus Int?
+  responseBody   Json?
+  expiresAt      DateTime
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+
+  @@unique([applicationId, idempotencyKey], map: "DevIdemp_app_key_unique")
+  @@index([expiresAt], map: "DevIdemp_expiresAt_idx")
+}
+
+model DeveloperWebhookSubscription {
+  id               String               @id @default(uuid())
+  applicationId    String
+  application      DeveloperApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  url              String
+  description      String?
+  events           String[]             @default([])
+  secretCiphertext String
+  secretIv         String
+  secretAuthTag    String
+  isActive         Boolean              @default(true)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  deliveries DeveloperWebhookDelivery[]
+
+  @@index([applicationId, isActive], map: "DevWebhookSub_app_active_idx")
+}
+
+model DeveloperWebhookDelivery {
+  id             String                         @id @default(uuid())
+  subscriptionId String
+  subscription   DeveloperWebhookSubscription   @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  applicationId  String
+  eventId        String
+  eventType      String
+  orderId        String?
+  customerId     String?
+  payload        Json
+  status         DeveloperWebhookDeliveryStatus @default(PENDING)
+  attempts       Int                            @default(0)
+  maxAttempts    Int                            @default(5)
+  nextRetryAt    DateTime?
+  lastHttpStatus Int?
+  lastError      String?
+  deliveredAt    DateTime?
+  createdAt      DateTime                       @default(now())
+  updatedAt      DateTime                       @updatedAt
+
+  @@unique([subscriptionId, eventId], map: "DevWebhookDel_sub_event_unique")
+  @@index([status, nextRetryAt], map: "DevWebhookDel_status_retry_idx")
+  @@index([applicationId, createdAt], map: "DevWebhookDel_app_created_idx")
+}
+
 
 
 
