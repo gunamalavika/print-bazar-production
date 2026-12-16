@@ -2,6 +2,7 @@ import {
   Injectable,
   UnauthorizedException,
   BadRequestException,
+  ConflictException,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
@@ -229,8 +230,226 @@ export class AuthService {
       roles,
       department: user.department,
       customerId: user.customerProfile?.id || null,
+      companyName: user.customerProfile?.companyName || null,
+      gstin: user.customerProfile?.gstin || null,
       permissions,
     };
+  }
+
+  private async resolveCustomerForUser(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { customerProfile: true },
+    });
+    if (!user || !user.isActive) {
+      throw new NotFoundException('User account not found or inactive');
+    }
+    if (user.customerProfile) {
+      return { user, customer: user.customerProfile };
+    }
+    if (!user.phone) {
+      throw new BadRequestException('A valid mobile number is required to initialize customer profile');
+    }
+    const created = await this.prisma.customer.create({
+      data: {
+        userId: user.id,
+        fullName: user.fullName,
+        email: user.email,
+        phone: user.phone,
+      },
+    });
+    return { user, customer: created };
+  }
+
+  async updateProfile(
+    userId: string,
+    dto: { fullName?: string; phone?: string; companyName?: string; gstin?: string },
+  ) {
+    const { user, customer } = await this.resolveCustomerForUser(userId);
+    const nextFullName = dto.fullName !== undefined ? dto.fullName.trim() : user.fullName;
+    const nextPhone = dto.phone !== undefined ? dto.phone.trim() : user.phone;
+
+    if (!nextFullName) {
+      throw new BadRequestException('Full name is required');
+    }
+
+    if (nextPhone && nextPhone !== user.phone) {
+      const existingPhone = await this.prisma.user.findFirst({
+        where: { phone: nextPhone, id: { not: userId } },
+      });
+      if (existingPhone) {
+        throw new ConflictException('This mobile number is already registered to another account');
+      }
+    }
+
+    const nextCompanyName =
+      dto.companyName !== undefined ? dto.companyName.trim() || null : customer.companyName;
+    const nextGstin = dto.gstin !== undefined ? dto.gstin.trim().toUpperCase() || null : customer.gstin;
+
+    if (dto.phone !== undefined && !nextPhone) {
+      throw new BadRequestException('Mobile number cannot be empty');
+    }
+    const resolvedPhone = nextPhone || customer.phone;
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          fullName: nextFullName,
+          phone: resolvedPhone,
+        },
+      }),
+      this.prisma.customer.update({
+        where: { id: customer.id },
+        data: {
+          fullName: nextFullName,
+          phone: resolvedPhone,
+          companyName: nextCompanyName,
+          gstin: nextGstin,
+        },
+      }),
+    ]);
+
+    return this.getMe(userId);
+  }
+
+  async listAddresses(userId: string) {
+    const { customer } = await this.resolveCustomerForUser(userId);
+    return this.prisma.address.findMany({
+      where: { customerId: customer.id },
+      orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
+    });
+  }
+
+  async createAddress(
+    userId: string,
+    dto: {
+      type?: string;
+      contactName: string;
+      phone: string;
+      street: string;
+      landmark?: string;
+      city: string;
+      state: string;
+      postalCode: string;
+      country?: string;
+      isDefault?: boolean;
+    },
+  ) {
+    const { customer } = await this.resolveCustomerForUser(userId);
+    const addrType = dto.type === 'BILLING' ? 'BILLING' : 'SHIPPING';
+
+    if (!dto.contactName?.trim() || !dto.phone?.trim() || !dto.street?.trim() || !dto.city?.trim() || !dto.state?.trim() || !dto.postalCode?.trim()) {
+      throw new BadRequestException('All required address fields must be provided');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      if (dto.isDefault) {
+        await tx.address.updateMany({
+          where: { customerId: customer.id, type: addrType, isDefault: true },
+          data: { isDefault: false },
+        });
+      }
+      return tx.address.create({
+        data: {
+          customerId: customer.id,
+          type: addrType,
+          contactName: dto.contactName.trim(),
+          phone: dto.phone.trim(),
+          street: dto.street.trim(),
+          landmark: dto.landmark?.trim() || null,
+          city: dto.city.trim(),
+          state: dto.state.trim(),
+          postalCode: dto.postalCode.trim(),
+          country: dto.country?.trim() || 'India',
+          isDefault: Boolean(dto.isDefault),
+        },
+      });
+    });
+  }
+
+  async updateAddress(
+    userId: string,
+    addressId: string,
+    dto: {
+      type?: string;
+      contactName?: string;
+      phone?: string;
+      street?: string;
+      landmark?: string;
+      city?: string;
+      state?: string;
+      postalCode?: string;
+      country?: string;
+      isDefault?: boolean;
+    },
+  ) {
+    const { customer } = await this.resolveCustomerForUser(userId);
+    const existing = await this.prisma.address.findFirst({
+      where: { id: addressId, customerId: customer.id },
+    });
+    if (!existing) {
+      throw new NotFoundException('Address not found');
+    }
+
+    const addrType = dto.type ? (dto.type === 'BILLING' ? 'BILLING' : 'SHIPPING') : existing.type;
+
+    return this.prisma.$transaction(async (tx) => {
+      if (dto.isDefault) {
+        await tx.address.updateMany({
+          where: { customerId: customer.id, type: addrType, isDefault: true, id: { not: addressId } },
+          data: { isDefault: false },
+        });
+      }
+      return tx.address.update({
+        where: { id: addressId },
+        data: {
+          type: addrType,
+          contactName: dto.contactName !== undefined ? dto.contactName.trim() : existing.contactName,
+          phone: dto.phone !== undefined ? dto.phone.trim() : existing.phone,
+          street: dto.street !== undefined ? dto.street.trim() : existing.street,
+          landmark: dto.landmark !== undefined ? dto.landmark.trim() || null : existing.landmark,
+          city: dto.city !== undefined ? dto.city.trim() : existing.city,
+          state: dto.state !== undefined ? dto.state.trim() : existing.state,
+          postalCode: dto.postalCode !== undefined ? dto.postalCode.trim() : existing.postalCode,
+          country: dto.country !== undefined ? dto.country.trim() || 'India' : existing.country,
+          isDefault: dto.isDefault !== undefined ? Boolean(dto.isDefault) : existing.isDefault,
+        },
+      });
+    });
+  }
+
+  async deleteAddress(userId: string, addressId: string) {
+    const { customer } = await this.resolveCustomerForUser(userId);
+    const existing = await this.prisma.address.findFirst({
+      where: { id: addressId, customerId: customer.id },
+    });
+    if (!existing) {
+      throw new NotFoundException('Address not found');
+    }
+    await this.prisma.address.delete({ where: { id: addressId } });
+    return { success: true };
+  }
+
+  async setDefaultAddress(userId: string, addressId: string) {
+    const { customer } = await this.resolveCustomerForUser(userId);
+    const existing = await this.prisma.address.findFirst({
+      where: { id: addressId, customerId: customer.id },
+    });
+    if (!existing) {
+      throw new NotFoundException('Address not found');
+    }
+    await this.prisma.$transaction([
+      this.prisma.address.updateMany({
+        where: { customerId: customer.id, type: existing.type, isDefault: true },
+        data: { isDefault: false },
+      }),
+      this.prisma.address.update({
+        where: { id: addressId },
+        data: { isDefault: true },
+      }),
+    ]);
+    return { success: true };
   }
 
   // ==========================================

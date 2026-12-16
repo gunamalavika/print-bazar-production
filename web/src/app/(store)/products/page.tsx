@@ -20,6 +20,9 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ArrowRight,
+  ArrowUpDown,
+  Check,
   Filter,
   Printer,
   Sparkles,
@@ -77,7 +80,26 @@ function ProductsCatalogueContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const catalogueTopRef = useRef<HTMLDivElement>(null);
+  const sortDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (sortDropdownRef.current && !sortDropdownRef.current.contains(e.target as Node)) {
+        setSortDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSortDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   // Reset to page 1 whenever filters, search, or sorting change
   useEffect(() => {
@@ -234,13 +256,27 @@ function ProductsCatalogueContent() {
     if (sortBy === 'featured') {
       list.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
     } else if (sortBy === 'price-asc') {
-      list.sort((a, b) => Number(a.basePrice || 0) - Number(b.basePrice || 0));
+      list.sort(
+        (a, b) =>
+          resolveProductCardPricing(a).sellingPrice -
+          resolveProductCardPricing(b).sellingPrice,
+      );
     } else if (sortBy === 'price-desc') {
-      list.sort((a, b) => Number(b.basePrice || 0) - Number(a.basePrice || 0));
+      list.sort(
+        (a, b) =>
+          resolveProductCardPricing(b).sellingPrice -
+          resolveProductCardPricing(a).sellingPrice,
+      );
     } else if (sortBy === 'name-asc') {
       list.sort((a, b) => a.name.localeCompare(b.name));
-    } else if (sortBy === 'sla') {
-      list.sort((a, b) => Number(a.productionDays || 99) - Number(b.productionDays || 99));
+    } else if (sortBy === 'name-desc') {
+      list.sort((a, b) => b.name.localeCompare(a.name));
+    } else if (sortBy === 'newest') {
+      list.sort(
+        (a, b) =>
+          new Date((b as any).createdAt || 0).getTime() -
+          new Date((a as any).createdAt || 0).getTime(),
+      );
     }
     return list;
   }, [filteredProducts, sortBy]);
@@ -281,6 +317,47 @@ function ProductsCatalogueContent() {
   return (
     <div className="min-h-screen bg-[#FFFFFF] pb-24 w-full max-w-full overflow-x-clip font-sans">
       <div className="store-container pt-5 sm:pt-7">
+        {/* 0. DYNAMIC BREADCRUMBS */}
+        <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-1.5 text-xs text-neutral-500 mb-4">
+          <Link href="/" className="hover:text-black transition-colors">
+            Home
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
+          {activeCategory ? (
+            <button
+              type="button"
+              onClick={() => handleSelectCategory('ALL')}
+              className="hover:text-black transition-colors cursor-pointer"
+            >
+              All Products
+            </button>
+          ) : (
+            <span className="font-semibold text-neutral-900">All Products</span>
+          )}
+          {activeCategory?.parentId && (() => {
+            const parentCat = categories.find((c) => c.id === activeCategory.parentId);
+            if (!parentCat) return null;
+            return (
+              <>
+                <ChevronRight className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
+                <button
+                  type="button"
+                  onClick={() => handleSelectCategory(parentCat.slug)}
+                  className="hover:text-black transition-colors cursor-pointer"
+                >
+                  {parentCat.name}
+                </button>
+              </>
+            );
+          })()}
+          {activeCategory && (
+            <>
+              <ChevronRight className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
+              <span className="font-semibold text-neutral-900">{activeCategory.name}</span>
+            </>
+          )}
+        </nav>
+
         {/* 1. CATALOGUE / DEDICATED CATEGORY BANNER */}
         {activeCategory ? (
           activeCategory.banner?.isEnabled &&
@@ -338,94 +415,6 @@ function ProductsCatalogueContent() {
             </div>
           </div>
         )}
-
-        {/* 2. MOBILE CATEGORY SELECTOR & FILTER TRIGGER */}
-        <div className="lg:hidden mb-4 sticky top-[72px] sm:top-[76px] z-20 bg-white/95 backdrop-blur-md py-2 -mx-3.5 px-3.5 border-b border-[#E5E7EB]">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setMobileFilterOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#E5E7EB] text-xs font-bold text-black shadow-2xs hover:border-black shrink-0 transition-colors cursor-pointer"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-black" />
-              <span>Filter</span>
-            </button>
-
-            {/* Quick horizontal category chip scroll (ALL backend categories) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-              {sidebarCategories.map((cat) => {
-                const isSelected =
-                  cat.id === 'ALL'
-                    ? selectedCatId === 'ALL'
-                    : selectedCatId.toLowerCase() === cat.slug.toLowerCase() ||
-                      selectedCatId.toLowerCase() === cat.id.toLowerCase();
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => handleSelectCategory(cat.slug)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
-                      isSelected
-                        ? 'bg-black text-white shadow-xs'
-                        : 'bg-[#F4F4F5] text-neutral-700 hover:bg-neutral-200 hover:text-black border border-transparent'
-                    }`}
-                  >
-                    {cat.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* 2.2 HORIZONTAL SUBCATEGORY NAVIGATION BAR */}
-        {(() => {
-          if (!activeCategory) return null;
-          const parentMainCat = activeCategory.parentId
-            ? categories.find((c) => c.id === activeCategory.parentId) || null
-            : activeCategory;
-          if (!parentMainCat) return null;
-          const subcats = categories.filter(
-            (c) => c.parentId === parentMainCat.id && c.isActive !== false,
-          );
-          if (subcats.length === 0) return null;
-          const isAllMainSelected = activeCategory.id === parentMainCat.id;
-
-          return (
-            <div className="mb-5 border-b border-neutral-200">
-              <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
-                <button
-                  type="button"
-                  onClick={() => handleSelectCategory(parentMainCat.slug)}
-                  className={`pb-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
-                    isAllMainSelected
-                      ? 'border-[#F4C41C] text-black'
-                      : 'border-transparent text-neutral-600 hover:text-black'
-                  }`}
-                >
-                  All Products
-                </button>
-                {subcats.map((sub) => {
-                  const isSubSelected = activeCategory.id === sub.id;
-                  return (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      onClick={() => handleSelectCategory(sub.slug)}
-                      className={`pb-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
-                        isSubSelected
-                          ? 'border-[#F4C41C] text-black'
-                          : 'border-transparent text-neutral-600 hover:text-black'
-                      }`}
-                    >
-                      {sub.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })()}
 
         {/* 2.5 MOBILE LEFT-SIDE FILTER DRAWER (Mobile Alone: lg:hidden) */}
         {mobileFilterOpen && (
@@ -531,152 +520,194 @@ function ProductsCatalogueContent() {
           </div>
         )}
 
-        {/* 3. TWO-COLUMN CATALOGUE LAYOUT */}
-        <div className="grid grid-cols-1 lg:grid-cols-[250px_1fr] gap-6 lg:gap-8 items-start relative">
-          {/* ================= LEFT COLUMN: STICKY CATEGORIES SIDEBAR ================= */}
-          <aside className="hidden lg:block space-y-4 sticky top-24 self-start max-h-[calc(100vh-106px)] overflow-y-auto no-scrollbar pb-6 z-20">
-            {/* A. CATEGORIES CARD */}
-            <div className="bg-white rounded-[14px] border border-[#E5E7EB] p-2.5 shadow-2xs">
-              <div className="flex items-center gap-2 px-3 py-2 text-[14px] font-bold text-[#111827] border-b border-[#F1F5F9] pb-2.5">
-                <Printer className="h-4 w-4 text-black" />
-                <span>Categories</span>
-              </div>
-
-              <div className="space-y-0.5 mt-1.5">
-                {sidebarCategories.map((cat) => {
-                  const isSelected =
-                    cat.id === 'ALL'
-                      ? selectedCatId === 'ALL'
-                      : selectedCatId.toLowerCase() === cat.slug.toLowerCase() ||
-                        selectedCatId.toLowerCase() === cat.id.toLowerCase();
-                  const count = getCategoryCount(cat);
-                  const Icon = cat.icon;
-
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => handleSelectCategory(cat.slug)}
-                      className={`w-full flex items-center justify-between px-3 py-2.5 rounded-[8px] text-[13px] transition-all text-left cursor-pointer ${
-                        isSelected
-                          ? 'bg-[#FFF9D6] text-[#080808] font-bold border-l-[3.5px] border-[#F4C41C] pl-2.5 shadow-2xs'
-                          : 'text-[#475569] hover:bg-[#FFFDF0] hover:text-[#080808] font-normal'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Icon
-                          className={`h-4 w-4 shrink-0 ${
-                            isSelected ? 'text-[#080808] stroke-[2.2]' : 'text-[#64748B]'
-                          }`}
-                        />
-                        <span className="truncate">{cat.name}</span>
-                      </div>
-                      <span
-                        className={`text-[11.5px] shrink-0 ml-1.5 font-mono ${
-                          isSelected ? 'text-[#080808] font-semibold' : 'text-[#94A3B8]'
-                        }`}
-                      >
-                        ({count})
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* B. VALUE PROPOSITION BENEFITS CARD */}
-            <div className="bg-white rounded-[14px] border border-[#E5E7EB] p-3.5 shadow-2xs divide-y divide-[#F1F5F9]">
-              {/* Fast Turnaround */}
-              <div className="flex items-start gap-3 py-2.5 first:pt-1">
-                <div className="mt-0.5 text-black shrink-0">
-                  <Zap className="h-4 w-4 stroke-[2]" />
-                </div>
-                <div>
-                  <h4 className="text-[12.5px] font-bold text-[#111827]">Fast Turnaround</h4>
-                  <p className="text-[11px] text-[#64748B] mt-0.5 leading-snug">
-                    Get your prints on time, every time.
-                  </p>
-                </div>
-              </div>
-
-              {/* Premium Quality */}
-              <div className="flex items-start gap-3 py-2.5">
-                <div className="mt-0.5 text-black shrink-0">
-                  <ShieldCheck className="h-4 w-4 stroke-[2]" />
-                </div>
-                <div>
-                  <h4 className="text-[12.5px] font-bold text-[#111827]">Premium Quality</h4>
-                  <p className="text-[11px] text-[#64748B] mt-0.5 leading-snug">
-                    High-grade materials & finishes.
-                  </p>
-                </div>
-              </div>
-
-              {/* Dedicated Support */}
-              <div className="flex items-start gap-3 py-2.5 last:pb-1">
-                <div className="mt-0.5 text-black shrink-0">
-                  <Headphones className="h-4 w-4 stroke-[2]" />
-                </div>
-                <div>
-                  <h4 className="text-[12.5px] font-bold text-[#111827]">Dedicated Support</h4>
-                  <p className="text-[11px] text-[#64748B] mt-0.5 leading-snug">
-                    We&apos;re here to help, always.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </aside>
-
-          {/* ================= RIGHT COLUMN: PRODUCT CATALOGUE ================= */}
+        {/* 3. FULL-WIDTH CATALOGUE LAYOUT (NO SIDEBAR) */}
+        <div className="w-full">
           <main ref={catalogueTopRef} className="w-full min-w-0">
-            {/* A. PRODUCT CATALOGUE TOOLBAR */}
-            <div className="flex items-center justify-between gap-2 pb-2.5 mb-3.5 sm:mb-4.5 border-b border-[#E5E7EB]">
-              {/* Category Title with Live Filtered Count */}
+            {selectedCatId === 'ALL' && !searchQuery.trim() ? (
               <div>
-                <h2 className="text-sm xs:text-base sm:text-[18px] font-bold text-[#111827] tracking-tight flex items-baseline gap-1.5">
-                  <span>{currentCategoryTitle}</span>
-                  <span className="text-xs sm:text-sm font-semibold text-neutral-500 font-mono">
-                    ({sortedAndFilteredProducts.length})
-                  </span>
-                </h2>
-              </div>
-
-              {/* Sort & Grid/List View Controls */}
-              <div className="flex items-center gap-2">
-                {/* Search Term Tag (if searched) */}
-                {searchQuery && (
-                  <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FEFCE8] text-[#854D0E] text-[11px] border border-yellow-200">
-                    <span className="truncate max-w-[80px] xs:max-w-[120px]">&quot;{searchQuery}&quot;</span>
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      className="hover:text-black cursor-pointer"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
+                <div className="pb-3 mb-5 border-b border-[#E5E7EB]">
+                  <h2 className="text-lg sm:text-xl font-bold text-[#111827] tracking-tight">
+                    All Product Categories
+                  </h2>
+                </div>
+                {isLoading ? (
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
+                    {Array.from({ length: 10 }).map((_, idx) => (
+                      <div key={idx} className="rounded-xl border border-[#E5E7EB] bg-white p-3 space-y-2.5">
+                        <Skeleton className="aspect-[4/3] w-full rounded-lg" />
+                        <Skeleton className="h-4 w-3/4 rounded" />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
+                    {categories
+                      .filter((c) => c.isActive !== false && !c.parentId)
+                      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+                      .map((cat) => {
+                        const Icon = getCategoryIcon(cat.slug);
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => handleSelectCategory(cat.slug)}
+                            className="group text-left rounded-xl border border-[#E5E7EB] bg-white overflow-hidden hover:border-[#F4C41C] hover:shadow-md transition-all cursor-pointer flex flex-col"
+                          >
+                            <div className="aspect-[4/3] w-full bg-[#FAF8F5] overflow-hidden flex items-center justify-center">
+                              {cat.image ? (
+                                <img
+                                  src={resolveImageUrl(cat.image)}
+                                  alt={cat.name}
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                  }}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                />
+                              ) : (
+                                <Icon className="h-10 w-10 text-neutral-300" />
+                              )}
+                            </div>
+                            <div className="p-3 sm:p-3.5 flex items-center justify-between gap-2">
+                              <span className="text-sm font-bold text-neutral-900 group-hover:text-black line-clamp-2">
+                                {cat.name}
+                              </span>
+                              <ChevronRight className="h-4 w-4 text-neutral-400 group-hover:text-black shrink-0 transition-colors" />
+                            </div>
+                          </button>
+                        );
+                      })}
                   </div>
                 )}
+              </div>
+            ) : (
+              <>
+                {/* A. PRODUCT CATALOGUE TOOLBAR */}
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 mb-6 border-b border-[#E5E7EB]">
+                  {/* Category Title with Live Filtered Count & Description */}
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-bold text-[#111827] tracking-tight flex items-baseline gap-2">
+                      <span>{currentCategoryTitle}</span>
+                      <span className="text-xs sm:text-sm font-semibold text-neutral-500 font-mono">
+                        ({sortedAndFilteredProducts.length})
+                      </span>
+                    </h2>
+                    {activeCategory?.description && (
+                      <p className="text-xs sm:text-sm text-neutral-500 mt-1 max-w-2xl">
+                        {activeCategory.description}
+                      </p>
+                    )}
+                  </div>
 
-                {/* Sort Dropdown */}
-                <div className="flex items-center gap-1 text-xs text-[#64748B]">
-                  <span className="hidden xs:inline text-neutral-500 text-[11px]">Sort:</span>
-                  <div className="relative">
-                    <select
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value)}
-                      className="appearance-none bg-white border border-[#E5E7EB] hover:border-black/30 rounded-lg pl-2.5 pr-6 py-1 text-xs font-semibold text-[#111827] cursor-pointer shadow-2xs focus:outline-none focus:ring-1 focus:ring-black"
+                  {/* Premium Search & Sort Controls */}
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 lg:justify-end">
+                    {/* Search Bar (350-380px desktop, 46px height, 8px radius, integrated #F4C41C button) */}
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        setCurrentPage(1);
+                      }}
+                      className="flex items-center w-full sm:w-[360px] h-[46px] rounded-[8px] bg-white border border-neutral-300 focus-within:border-[#F4C41C] transition-colors overflow-hidden"
                     >
-                      <option value="featured">Featured</option>
-                      <option value="price-asc">Price: Low to High</option>
-                      <option value="price-desc">Price: High to Low</option>
-                      <option value="name-asc">Name: A to Z</option>
-                      <option value="sla">Production SLA</option>
-                    </select>
-                    <ChevronDown className="h-3 w-3 text-[#64748B] absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Search className="h-4 w-4 text-black ml-3.5 shrink-0 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search products..."
+                        className="flex-1 min-w-0 h-full px-2.5 text-[14px] text-black placeholder:text-neutral-400 bg-transparent focus:outline-none"
+                      />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery('')}
+                          aria-label="Clear search"
+                          className="p-1.5 text-neutral-400 hover:text-black transition-colors cursor-pointer shrink-0"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                      <button
+                        type="submit"
+                        aria-label="Search products"
+                        className="h-[34px] w-[38px] mr-1.5 rounded-[6px] bg-[#F4C41C] hover:bg-[#E0B212] text-black flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                      >
+                        <ArrowRight className="h-4 w-4 stroke-[2.2]" />
+                      </button>
+                    </form>
+
+                    {/* Premium Sort By Dropdown (min 240px desktop, 46px height, 8px radius) */}
+                    <div ref={sortDropdownRef} className="relative w-full sm:w-auto sm:min-w-[240px]">
+                      {(() => {
+                        const sortOptions = [
+                          { value: 'featured', label: 'Recommended' },
+                          { value: 'price-asc', label: 'Price: Low to High' },
+                          { value: 'price-desc', label: 'Price: High to Low' },
+                          { value: 'name-asc', label: 'Name: A to Z' },
+                          { value: 'name-desc', label: 'Name: Z to A' },
+                          { value: 'newest', label: 'Newest First' },
+                        ];
+                        const currentLabel =
+                          sortOptions.find((o) => o.value === sortBy)?.label || 'Recommended';
+
+                        return (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setSortDropdownOpen((prev) => !prev)}
+                              aria-haspopup="listbox"
+                              aria-expanded={sortDropdownOpen}
+                              className="w-full h-[46px] px-2.5 rounded-[8px] bg-white border border-neutral-300 hover:border-neutral-400 focus:outline-none focus:border-[#F4C41C] flex items-center justify-between gap-2.5 text-[14px] transition-colors cursor-pointer"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="w-[30px] h-[30px] rounded-[6px] bg-[#FFF9D6] flex items-center justify-center shrink-0">
+                                  <ArrowUpDown className="h-4 w-4 text-black" />
+                                </span>
+                                <span className="text-neutral-500 shrink-0">Sort by:</span>
+                                <span className="font-medium text-black truncate">{currentLabel}</span>
+                              </div>
+                              <ChevronDown
+                                className={`h-4 w-4 text-black shrink-0 transition-transform duration-150 ${
+                                  sortDropdownOpen ? 'rotate-180' : ''
+                                }`}
+                              />
+                            </button>
+
+                            {sortDropdownOpen && (
+                              <ul
+                                role="listbox"
+                                aria-label="Sort products"
+                                className="absolute right-0 mt-1.5 w-full min-w-[240px] rounded-[8px] bg-white border border-neutral-200 shadow-lg py-1.5 z-50"
+                              >
+                                {sortOptions.map((opt) => {
+                                  const isSelected = sortBy === opt.value;
+                                  return (
+                                    <li key={opt.value} role="option" aria-selected={isSelected}>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setSortBy(opt.value);
+                                          setSortDropdownOpen(false);
+                                        }}
+                                        className={`w-full px-3 py-2 text-left text-[14px] text-black flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                          isSelected
+                                            ? 'bg-[#FFF9D6] font-medium'
+                                            : 'hover:bg-[#FFF9D6]/60'
+                                        }`}
+                                      >
+                                        <span>{opt.label}</span>
+                                        {isSelected && <Check className="h-4 w-4 text-black shrink-0" />}
+                                      </button>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
 
             {/* B. LOADING SKELETONS */}
             {isLoading && (
@@ -728,40 +759,84 @@ function ProductsCatalogueContent() {
               />
             )}
 
-            {/* D. PRODUCT GRID (2 COLUMNS ON MOBILE, 3 ON TABLET, 4 ON DESKTOP, 4 COLUMNS EQUALLY DISTRIBUTED WITH 20PX GAP) */}
-            {!isLoading && sortedAndFilteredProducts.length > 0 && (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-[20px]">
-                {paginatedProducts.map((product) => {
-                  const primaryImage =
-                    product.images?.find((img) => img.isPrimary)?.url ||
-                    product.images?.[0]?.url ||
-                    null;
-                  const pricing = resolveProductCardPricing(product);
+            {/* D. PRODUCT GRID (MAIN CATEGORY DIRECT + SUBCATEGORY SECTIONS, OR FLAT 4-COL GRID) */}
+            {!isLoading && sortedAndFilteredProducts.length > 0 && (() => {
+              const childSubcats =
+                activeCategory && !activeCategory.parentId
+                  ? categories
+                      .filter((c) => c.parentId === activeCategory.id && c.isActive !== false)
+                      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+                  : [];
 
-                  return (
-                    <ProductCard
-                      key={product.id}
-                      id={product.id}
-                      name={product.name}
-                      subtitle={
-                        product.keyPoints && product.keyPoints.length > 0
-                          ? product.keyPoints.slice(0, 2).join(' • ')
-                          : product.defaultSize || product.description || product.category?.name
-                      }
-                      categoryName={product.category?.name}
-                      price={pricing.sellingPrice}
-                      originalPrice={pricing.originalPrice}
-                      discountPercent={pricing.discountPercent}
-                      minQuantity={pricing.minQuantity}
-                      quantityStep={product.quantityStep}
-                      maxQuantity={product.maxQuantity}
-                      href={`/products/${product.slug}`}
-                      image={primaryImage}
-                    />
-                  );
-                })}
-              </div>
-            )}
+              const renderProductGrid = (items: DynamicProduct[]) => (
+                <div className="flex flex-nowrap items-stretch gap-3 sm:gap-4 overflow-x-auto scroll-smooth py-1 snap-x snap-mandatory [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible">
+                  {items.map((product) => {
+                    const primaryImage =
+                      product.images?.find((img) => img.isPrimary)?.url ||
+                      product.images?.[0]?.url ||
+                      null;
+                    const pricing = resolveProductCardPricing(product);
+
+                    return (
+                      <div
+                        key={product.id}
+                        className="flex-none w-[calc((100%-12px)/2)] sm:w-[calc((100%-2*16px)/3)] lg:w-auto snap-start"
+                      >
+                        <ProductCard
+                          id={product.id}
+                          name={product.name}
+                          subtitle={
+                            product.keyPoints && product.keyPoints.length > 0
+                              ? product.keyPoints.slice(0, 2).join(' • ')
+                              : product.defaultSize || product.description || product.category?.name
+                          }
+                          categoryName={product.category?.name}
+                          price={pricing.sellingPrice}
+                          originalPrice={pricing.originalPrice}
+                          discountPercent={pricing.discountPercent}
+                          minQuantity={pricing.minQuantity}
+                          quantityStep={product.quantityStep}
+                          maxQuantity={product.maxQuantity}
+                          href={`/products/${product.slug}`}
+                          image={primaryImage}
+                          badge={(product as any).badge || null}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+
+              if (activeCategory && !activeCategory.parentId && childSubcats.length > 0) {
+                const directProducts = sortedAndFilteredProducts.filter(
+                  (p) => (p.categoryId || '').toLowerCase() === activeCategory.id.toLowerCase(),
+                );
+                return (
+                  <div className="space-y-10">
+                    {directProducts.length > 0 && renderProductGrid(directProducts)}
+                    {childSubcats.map((sub) => {
+                      const subProducts = sortedAndFilteredProducts.filter(
+                        (p) => (p.categoryId || '').toLowerCase() === sub.id.toLowerCase(),
+                      );
+                      if (subProducts.length === 0) return null;
+                      return (
+                        <section key={sub.id} className="space-y-4">
+                          <div className="flex items-center gap-2.5">
+                            <span className="w-1.5 h-6 rounded-full bg-[#F4C41C] shrink-0" />
+                            <h3 className="text-lg sm:text-xl font-bold text-[#111827] tracking-tight">
+                              {sub.name}
+                            </h3>
+                          </div>
+                          {renderProductGrid(subProducts)}
+                        </section>
+                      );
+                    })}
+                  </div>
+                );
+              }
+
+              return renderProductGrid(paginatedProducts);
+            })()}
 
             {/* E. PAGINATION (DISPLAYED WHEN PRODUCTS GO BEYOND 4 ROWS / 16 ITEMS) */}
             {!isLoading && totalPages > 1 && (
@@ -835,6 +910,8 @@ function ProductsCatalogueContent() {
                   </button>
                 </div>
               </div>
+            )}
+              </>
             )}
           </main>
         </div>

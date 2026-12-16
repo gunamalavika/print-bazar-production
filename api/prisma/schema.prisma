@@ -452,12 +452,29 @@ model Product {
   orderItems         OrderItem[]
   watchAndBuyVideos  WatchAndBuyVideo[]
 
+  badgeId            String?
+  badge              ProductBadge?              @relation(fields: [badgeId], references: [id], onDelete: SetNull)
+
   @@index([slug])
   @@index([sku])
   @@index([categoryId])
   @@index([status])
   @@index([isActive])
   @@index([personalizationTemplateId])
+  @@index([badgeId])
+}
+
+model ProductBadge {
+  id              String    @id @default(uuid())
+  name            String
+  backgroundColor String    @default("#F4C41C")
+  textColor       String    @default("#000000")
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  products        Product[]
+
+  @@index([isActive])
 }
 
 model ProductImage {

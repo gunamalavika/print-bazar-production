@@ -278,6 +278,7 @@ export function StudioTabArtworkConditions({
   // ---------------------------------------------------------------------------
   const [editingCombo, setEditingCombo] = useState<Record<string, string> | null>(null);
   const [rowStatus, setRowStatus] = useState<ProductOptionRequirement>('REQUIRED');
+  const [rowUploadMode, setRowUploadMode] = useState<'FIXED' | 'FLEXIBLE_COPIES'>('FIXED');
   const [rowSlotCount, setRowSlotCount] = useState<number>(1);
   const [rowSlotLabels, setRowSlotLabels] = useState<string[]>(['Front Side']);
   const [rowRequiredSlots, setRowRequiredSlots] = useState<string[]>([]);
@@ -316,6 +317,7 @@ export function StudioTabArtworkConditions({
           : Array.from({ length: count }, (_, i) => `Artwork File ${i + 1}`)
       );
       setRowRequiredSlots(Array.isArray(p.requiredSlots) ? p.requiredSlots : []);
+      setRowUploadMode(p.artworkUploadMode === 'FLEXIBLE_COPIES' ? 'FLEXIBLE_COPIES' : 'FIXED');
       setRowHiddenSlots(Array.isArray(p.hiddenSlots) ? p.hiddenSlots : []);
       setRowRequireDesignBrief(Boolean(p.requireDesignBrief));
       setRowShowDesignBrief(p.showDesignBrief !== false && (Boolean(p.requireDesignBrief) || Boolean(p.showDesignBrief)));
@@ -401,6 +403,7 @@ export function StudioTabArtworkConditions({
 
       setRowRequiredSlots([]);
       setRowHiddenSlots([]);
+      setRowUploadMode('FIXED');
       setRowMaxFileSizeMb(maxArtworkFileSizeMb);
       setRowMinMegapixels(minimumArtworkMegapixels);
       setRowFormats(artworkFileFormats);
@@ -440,6 +443,7 @@ export function StudioTabArtworkConditions({
       actionPayload: {
         conditionCombination: editingCombo,
         artworkStatus: rowStatus,
+        artworkUploadMode: rowStatus === 'DISABLED' ? 'FIXED' : rowUploadMode,
         slotCount: rowSlotCount,
         slotLabels: rowSlotLabels.slice(0, rowSlotCount),
         requiredSlots: rowRequiredSlots,
@@ -1024,7 +1028,9 @@ export function StudioTabArtworkConditions({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Number of Upload Slots
+                  {rowUploadMode === 'FLEXIBLE_COPIES'
+                    ? 'Files per Artwork Set'
+                    : 'Number of Upload Slots'}
                 </label>
                 <input
                   type="number"
@@ -1042,8 +1048,52 @@ export function StudioTabArtworkConditions({
                   }}
                   className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-amber-500"
                 />
+                {rowUploadMode === 'FLEXIBLE_COPIES' && (
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Number of files required for each unique artwork, not the total order quantity.
+                  </p>
+                )}
               </div>
             </div>
+
+            {/* Artwork Upload Mode */}
+            {rowStatus !== 'DISABLED' && (
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Artwork Upload Mode
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRowUploadMode('FIXED')}
+                    className={`p-2.5 rounded-lg border text-left text-xs transition cursor-pointer ${
+                      rowUploadMode === 'FIXED'
+                        ? 'border-[#F4C41C] bg-[#FFF9E0] font-semibold text-slate-900'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                    }`}
+                  >
+                    <span className="block font-bold">Fixed Upload Slots</span>
+                    <span className="text-[11px] text-slate-500">
+                      Uses configured upload slot count
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRowUploadMode('FLEXIBLE_COPIES')}
+                    className={`p-2.5 rounded-lg border text-left text-xs transition cursor-pointer ${
+                      rowUploadMode === 'FLEXIBLE_COPIES'
+                        ? 'border-[#F4C41C] bg-[#FFF9E0] font-semibold text-slate-900'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                    }`}
+                  >
+                    <span className="block font-bold">Flexible Artwork &amp; Copies</span>
+                    <span className="text-[11px] text-slate-500">
+                      Customer allocates copies per artwork set
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Dynamic Slot Labels */}
             {rowSlotCount > 0 && rowStatus !== 'DISABLED' && (

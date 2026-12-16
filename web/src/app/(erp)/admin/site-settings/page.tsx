@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { AboutPageSettingsTab } from './components/AboutPageSettingsTab';
+import { PolicyPagesSettingsTab } from './components/PolicyPagesSettingsTab';
 import Link from 'next/link';
 import {
   Save,
@@ -127,7 +129,7 @@ export default function AdminSiteSettingsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'hero' | 'marquee' | 'categories' | 'banners' | 'clients' | 'watch-and-buy' | 'brand' | 'navigation' | 'footer' | 'contact'>('hero');
+  const [activeTab, setActiveTab] = useState<'hero' | 'marquee' | 'categories' | 'banners' | 'clients' | 'watch-and-buy' | 'brand' | 'navigation' | 'footer' | 'contact' | 'about' | 'policies'>('hero');
 
   // Device preview toggle ('desktop' | 'mobile')
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
@@ -812,6 +814,18 @@ export default function AdminSiteSettingsPage() {
               id: 'contact' as const,
               label: 'Contact & Social',
               icon: Phone,
+              count: null,
+            },
+            {
+              id: 'about' as const,
+              label: 'About Page',
+              icon: Building2,
+              count: null,
+            },
+            {
+              id: 'policies' as const,
+              label: 'Policy Pages',
+              icon: Building2,
               count: null,
             },
           ].map((tab) => {
@@ -3238,6 +3252,16 @@ export default function AdminSiteSettingsPage() {
           onPersist={handlePersist}
           isSaving={isSaving}
         />
+      )}
+
+      {/* TAB 11: About Page */}
+      {activeTab === 'about' && (
+        <AboutPageSettingsTab settings={settings} onPersist={handlePersist} />
+      )}
+
+      {/* TAB 12: Policy Pages */}
+      {activeTab === 'policies' && (
+        <PolicyPagesSettingsTab settings={settings} onPersist={handlePersist} />
       )}
     </div>
   );

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { S3StorageService } from '../storage/s3-storage.service';
 import * as fs from 'fs';
@@ -400,6 +400,9 @@ export class ProductsService {
           pricingMatrices: {
             orderBy: { minQty: 'asc' },
           },
+          badge: {
+            select: { id: true, name: true, backgroundColor: true, textColor: true, isActive: true },
+          },
         },
         orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
       });
@@ -485,6 +488,9 @@ export class ProductsService {
             },
           },
           banner: true,
+          badge: {
+            select: { id: true, name: true, backgroundColor: true, textColor: true, isActive: true },
+          },
         },
       });
 
@@ -819,5 +825,101 @@ export class ProductsService {
       fs.writeFileSync(filePath, JSON.stringify(updated, null, 2), 'utf-8');
     }
     return updated;
+  }
+
+  async submitAboutEnquiry(dto: { name: string; email: string; category: string; message?: string }) {
+    const name = (dto.name || '').trim();
+    const email = (dto.email || '').trim().toLowerCase();
+    const category = (dto.category || '').trim();
+    const message = (dto.message || '').trim();
+
+    if (!name) {
+      throw new BadRequestException('Name is required');
+    }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new BadRequestException('A valid email address is required');
+    }
+    if (!category) {
+      throw new BadRequestException('Enquiry category is required');
+    }
+
+    const enquiryCode = `ENQ-${Date.now().toString().slice(-6)}`;
+    const created = await this.prisma.designEnquiry.create({
+      data: {
+        enquiryCode,
+        customerName: name,
+        mobileNumber: 'N/A',
+        designType: category,
+        designPurpose: 'About Page Enquiry',
+        designRequirement: message
+          ? `Email: ${email}\n\n${message}`
+          : `Email: ${email}\nAbout Page Enquiry (${category})`,
+        requestedCompletionDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        status: 'NEW',
+      },
+    });
+
+    return {
+      success: true,
+      id: created.id,
+      enquiryNumber: created.enquiryCode,
+    };
+  }
+
+  async submitRequestQuote(dto: {
+    name: string;
+    phone: string;
+    email: string;
+    productName: string;
+    size?: string;
+    material?: string;
+    quantity: number;
+    instructions?: string;
+  }) {
+    const name = (dto.name || '').trim();
+    const phone = (dto.phone || '').trim();
+    const email = (dto.email || '').trim().toLowerCase();
+    const productName = (dto.productName || '').trim();
+    const qty = Number(dto.quantity);
+
+    if (!name) throw new BadRequestException('Your Name is required');
+    if (!phone || phone.length < 7) throw new BadRequestException('A valid Mobile Number is required');
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new BadRequestException('A valid Email address is required');
+    }
+    if (!productName) throw new BadRequestException('Product Name is required');
+    if (!Number.isInteger(qty) || qty <= 0) {
+      throw new BadRequestException('Quantity must be a positive integer');
+    }
+
+    const details = [
+      `Product: ${productName}`,
+      dto.size?.trim() ? `Size / Dimension: ${dto.size.trim()}` : null,
+      dto.material?.trim() ? `Material Type: ${dto.material.trim()}` : null,
+      `Quantity Needed: ${qty}`,
+      dto.instructions?.trim() ? `Instructions: ${dto.instructions.trim()}` : null,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const enquiryCode = `QUO-${Date.now().toString().slice(-6)}`;
+    const created = await this.prisma.designEnquiry.create({
+      data: {
+        enquiryCode,
+        customerName: name,
+        mobileNumber: phone,
+        designType: 'Website Request a Quote',
+        designPurpose: productName,
+        designRequirement: `Email: ${email}\n${details}`,
+        requestedCompletionDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        status: 'NEW',
+      },
+    });
+
+    return {
+      success: true,
+      id: created.id,
+      enquiryNumber: created.enquiryCode,
+    };
   }
 }

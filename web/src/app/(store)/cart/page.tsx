@@ -719,7 +719,7 @@ export default function CartPage() {
                     product,
                     item,
                   );
-                  const isOptionsOpen = expandedOptions[itemKey] !== false;
+                  const isOptionsOpen = Boolean(expandedOptions[itemKey]);
                   const missingArtwork = isItemMissingArtwork(item);
                   const isDesignApplicable =
                     item.artworkConfig?.status !== 'DISABLED' ||
@@ -763,67 +763,16 @@ export default function CartPage() {
                         <div className="flex sm:flex-col items-start sm:items-center gap-4 sm:gap-2.5 shrink-0">
                           <div className="w-24 sm:w-28 flex flex-col items-center gap-2">
                             <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl border border-neutral-200 bg-neutral-50 overflow-hidden relative flex items-center justify-center">
-                              {activePreview ? (
-                                activePreview.isImage ? (
-                                  <img
-                                    src={activePreview.url}
-                                    alt={activePreview.label}
-                                    className="w-full h-full object-contain"
-                                  />
-                                ) : (
-                                  <div className="p-2 text-center">
-                                    <FileText className="w-7 h-7 text-neutral-500 mx-auto mb-1" />
-                                    <span className="text-[10px] font-medium text-neutral-600 line-clamp-2 break-all">
-                                      {activePreview.fileName || activePreview.label}
-                                    </span>
-                                  </div>
-                                )
+                              {item.image || item.productImage ? (
+                                <img
+                                  src={resolveImageUrl(item.image || item.productImage)}
+                                  alt={item.productName}
+                                  className="w-full h-full object-contain"
+                                />
                               ) : (
                                 <ShoppingBag className="w-8 h-8 text-neutral-300" />
                               )}
                             </div>
-
-                            {/* Carousel dots when multiple artwork/product images exist */}
-                            {previews.length > 1 && (
-                              <div className="flex items-center justify-center gap-1.5">
-                                {previews.map((p, pIdx) => (
-                                  <button
-                                    key={p.url + pIdx}
-                                    type="button"
-                                    aria-label={`View ${p.label}`}
-                                    onClick={() =>
-                                      setActivePreviewIdxByItem((prev) => ({
-                                        ...prev,
-                                        [itemKey]: pIdx,
-                                      }))
-                                    }
-                                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                                      pIdx === activePreviewIdx
-                                        ? 'w-4 bg-black'
-                                        : 'w-1.5 bg-neutral-300 hover:bg-neutral-400'
-                                    }`}
-                                  />
-                                ))}
-                              </div>
-                            )}
-
-                            {/* Zoom Icon */}
-                            {previews.length > 0 && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setZoomModalState({
-                                    images: previews,
-                                    index: activePreviewIdx,
-                                    title: item.productName,
-                                  })
-                                }
-                                aria-label="Zoom preview"
-                                className="p-1 text-neutral-600 hover:text-black transition-colors cursor-pointer"
-                              >
-                                <ZoomIn className="w-4 h-4" />
-                              </button>
-                            )}
                           </div>
 
                           {/* Edit Design & Edit Options Links */}
@@ -942,29 +891,37 @@ export default function CartPage() {
                                   </button>
                                 )}
                               </div>
-                              {itemNeedsDesignBrief(item) && (
-                                isItemMissingDesignBrief(item) ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingDesignIdx(idx)}
-                                    className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-[8px] bg-[#F4C41C] hover:bg-[#E0B212] text-black cursor-pointer transition-colors"
-                                  >
-                                    <Pencil className="w-3.5 h-3.5" />
-                                    <span>Complete Design Brief</span>
-                                  </button>
-                                ) : (
-                                  <div className="mt-1.5 inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-[8px] border-[1.5px] border-[#F4C41C] bg-[#FFF9E0] text-neutral-900">
-                                    <span className="font-semibold">Design Details Saved ✓</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => setEditingDesignIdx(idx)}
-                                      className="font-semibold underline hover:text-black cursor-pointer"
-                                    >
-                                      Edit
-                                    </button>
+                              {(() => {
+                                const hasArtwork = Boolean(
+                                  item.artworkUrl ||
+                                    (item.artworkFiles && Object.keys(item.artworkFiles).length > 0) ||
+                                    (Array.isArray(item.artworkSets) && item.artworkSets.length > 0),
+                                );
+                                const hasDesignBrief = Boolean(
+                                  item.designBrief &&
+                                    (item.designBrief.requirements ||
+                                      item.designBrief.notes ||
+                                      (Array.isArray(item.designBrief.referenceImages) &&
+                                        item.designBrief.referenceImages.length > 0)),
+                                );
+
+                                if (!hasDesignBrief) return null;
+
+                                return (
+                                  <div className="mt-1.5 flex items-center gap-2 flex-wrap">
+                                    {hasDesignBrief && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingDesignIdx(idx)}
+                                        className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-[8px] border border-neutral-300 bg-white hover:bg-neutral-50 text-black cursor-pointer transition-colors"
+                                      >
+                                        <FileText className="w-3.5 h-3.5" />
+                                        <span>View Design Brief</span>
+                                      </button>
+                                    )}
                                   </div>
-                                )
-                              )}
+                                );
+                              })()}
 
                               {missingArtwork && (
                                 <button
@@ -1369,6 +1326,7 @@ export default function CartPage() {
           }}
           onProceedToCheckout={() => {
             setEditingDesignIdx(null);
+            router.push('/checkout');
           }}
         />
       )}

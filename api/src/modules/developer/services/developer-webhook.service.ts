@@ -420,19 +420,30 @@ export class DeveloperWebhookService implements OnModuleInit, OnModuleDestroy {
     const eventId = meta.eventId || `evt_${crypto.randomUUID().replace(/-/g, '')}`;
     const requiredScope = eventType === 'product.updated' ? 'products:read' : 'orders:read';
 
-    const subs = await this.prisma.developerWebhookSubscription.findMany({
-      where: {
-        isActive: true,
-        events: { has: eventType },
-        application: {
-          status: 'ACTIVE',
-          scopes: { some: { scope: requiredScope } },
+    let subs: any[] = [];
+    try {
+      subs = await this.prisma.developerWebhookSubscription.findMany({
+        where: {
+          isActive: true,
+          events: { has: eventType },
+          application: {
+            status: 'ACTIVE',
+            scopes: { some: { scope: requiredScope } },
+          },
         },
-      },
-      include: {
-        application: { select: { id: true, status: true } },
-      },
-    });
+        include: {
+          application: { select: { id: true, status: true } },
+        },
+      });
+    } catch (err: any) {
+      if (err?.code === 'P2021') {
+        this.logger.warn(
+          'DeveloperWebhookSubscription table not found; skipping webhook dispatch.',
+        );
+        return { enqueued: 0, eventId };
+      }
+      throw err;
+    }
 
     if (subs.length === 0) return { enqueued: 0, eventId };
 

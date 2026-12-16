@@ -214,6 +214,7 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
     designNotes?: string;
   } | null>(null);
   const hasHydratedEditRef = useRef(false);
+  const [singleQtyInput, setSingleQtyInput] = useState<string | null>(null);
   const { user } = useAuth();
   const { settings } = useSiteSettings();
   const { isWishlisted, toggleWishlist } = useWishlist();
@@ -991,7 +992,7 @@ export function DynamicProductView({ product }: DynamicProductViewProps) {
       if (priceSectionRef.current) {
         const rect = priceSectionRef.current.getBoundingClientRect();
         const isReached = rect.top <= window.innerHeight - 50;
-        setShowMobileStickyBar(isReached);
+        setShowMobileStickyBar((prev) => (prev === isReached ? prev : isReached));
       }
     };
 
@@ -1741,10 +1742,27 @@ function detectIsDesignServiceSelected(
       selectedOptionsSummary,
       artworkConfig: {
         status: resolvedArtwork.artworkStatus,
+        artworkUploadMode: resolvedArtwork.artworkUploadMode || 'FIXED',
         allowedFormats: resolvedArtwork.allowedFormats,
         maxFileSizeMb: resolvedArtwork.maxArtworkFileSizeMb,
         minimumMegapixels: resolvedArtwork.minimumArtworkMegapixels,
-        slots: resolvedArtwork.slots,
+        slots:
+          isSingleQuantityMode &&
+          resolvedArtwork.artworkStatus !== 'DISABLED' &&
+          resolvedArtwork.artworkUploadMode !== 'FLEXIBLE_COPIES'
+            ? Array.from({ length: Math.max(1, selectedQuantity) }, (_, i) => {
+                const existingSlot = resolvedArtwork.slots[i];
+                if (existingSlot) return existingSlot;
+                const label = i === 0 ? 'Front Side' : `Artwork File ${i + 1}`;
+                return {
+                  slotKey: `slot_${i + 1}_${label.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+                  label,
+                  minMegapixels: resolvedArtwork.minimumArtworkMegapixels,
+                  isRequired: resolvedArtwork.artworkStatus === 'REQUIRED',
+                  isCustomerSupplied: true,
+                };
+              })
+            : resolvedArtwork.slots,
         requireDesignBrief: resolvedArtwork.requireDesignBrief,
         showDesignBrief: resolvedArtwork.showDesignBrief,
         requireReferenceImage: resolvedArtwork.requireReferenceImage,
@@ -1870,7 +1888,39 @@ function detectIsDesignServiceSelected(
         if (fallbackIdx >= 0 && fallbackIdx < cart.length) {
           cart[fallbackIdx] = item;
         } else {
-          cart.push(item);
+          const normalizeConfigKey = (ci: any) =>
+        JSON.stringify({
+          productId: ci.productId || '',
+          variantId: ci.variantId || ci.sku || '',
+          selectedOptions: ci.selectedOptions || {},
+          personalization: ci.personalization || ci.personalizationData || null,
+          artworkRequirement: ci.artworkRequirement || null,
+          designServiceRequirement: ci.designServiceRequirement || null,
+          jobName: (ci.jobName || '').trim(),
+          designBrief: ci.designBrief || null,
+        });
+
+      const incomingKey = normalizeConfigKey(item);
+      const matchIdx = cart.findIndex((existing: any) => normalizeConfigKey(existing) === incomingKey);
+
+      if (matchIdx >= 0) {
+        const existing = cart[matchIdx];
+        const mergedQty = Number(existing.quantity || 0) + Number(item.quantity || 0);
+        const mergedTotal = Number(existing.totalPrice || 0) + Number(item.totalPrice || 0);
+        cart[matchIdx] = {
+          ...existing,
+          quantity: mergedQty,
+          totalPrice: mergedTotal,
+          unitPrice: mergedQty > 0 ? mergedTotal / mergedQty : existing.unitPrice,
+          artworkFiles: { ...(existing.artworkFiles || {}), ...(item.artworkFiles || {}) },
+          artworkSets:
+            Array.isArray(existing.artworkSets) || Array.isArray(item.artworkSets)
+              ? [...(existing.artworkSets || []), ...(item.artworkSets || [])]
+              : undefined,
+        };
+      } else {
+        cart.push(item);
+      }
         }
         localStorage.setItem('pb2_cart', JSON.stringify(cart));
         sessionStorage.setItem('pb2_active_cart', JSON.stringify(item));
@@ -1879,7 +1929,39 @@ function detectIsDesignServiceSelected(
         return;
       }
 
-      cart.push(item);
+      const normalizeConfigKey = (ci: any) =>
+        JSON.stringify({
+          productId: ci.productId || '',
+          variantId: ci.variantId || ci.sku || '',
+          selectedOptions: ci.selectedOptions || {},
+          personalization: ci.personalization || ci.personalizationData || null,
+          artworkRequirement: ci.artworkRequirement || null,
+          designServiceRequirement: ci.designServiceRequirement || null,
+          jobName: (ci.jobName || '').trim(),
+          designBrief: ci.designBrief || null,
+        });
+
+      const incomingKey = normalizeConfigKey(item);
+      const matchIdx = cart.findIndex((existing: any) => normalizeConfigKey(existing) === incomingKey);
+
+      if (matchIdx >= 0) {
+        const existing = cart[matchIdx];
+        const mergedQty = Number(existing.quantity || 0) + Number(item.quantity || 0);
+        const mergedTotal = Number(existing.totalPrice || 0) + Number(item.totalPrice || 0);
+        cart[matchIdx] = {
+          ...existing,
+          quantity: mergedQty,
+          totalPrice: mergedTotal,
+          unitPrice: mergedQty > 0 ? mergedTotal / mergedQty : existing.unitPrice,
+          artworkFiles: { ...(existing.artworkFiles || {}), ...(item.artworkFiles || {}) },
+          artworkSets:
+            Array.isArray(existing.artworkSets) || Array.isArray(item.artworkSets)
+              ? [...(existing.artworkSets || []), ...(item.artworkSets || [])]
+              : undefined,
+        };
+      } else {
+        cart.push(item);
+      }
       localStorage.setItem('pb2_cart', JSON.stringify(cart));
       sessionStorage.setItem('pb2_active_cart', JSON.stringify(item));
       window.dispatchEvent(new Event('cart-updated'));
@@ -1995,7 +2077,7 @@ function detectIsDesignServiceSelected(
             {galleryImages.length > 1 && (
               <div
                 ref={thumbStripRef}
-                className="flex gap-2.5 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory touch-pan-x pb-1"
+                className="flex gap-2.5 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-1"
               >
                 {galleryImages.map((img, idx) => (
                   <button
@@ -2048,56 +2130,6 @@ function detectIsDesignServiceSelected(
               </div>
 
               {/* Stock Status Badge removed per requirement */}
-
-              {/* Starting Price from Stage 5 Pricing */}
-              <div className="flex items-baseline gap-2 pt-1 pb-0.5">
-                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide font-sans">
-                  Starting from
-                </span>
-                <span className="text-2xl sm:text-3xl font-bold text-neutral-900 font-sans">
-                  {formatCurrency(Number(product.basePrice) || (quantityTiers[0]?.totalPrice ?? 0))}
-                </span>
-                <span className="text-xs font-sans text-slate-500">
-                  (₹{((Number(product.basePrice) || (quantityTiers[0]?.totalPrice ?? 0)) / minQty).toFixed(2)}/unit for {minQty} pcs)
-                </span>
-              </div>
-            </div>
-
-            {/* Checklist: Dynamic Key Points in 2 columns */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700 py-1">
-              {displayedKeyPoints.map((point, idx) => (
-                <div key={idx} className="flex items-start gap-2">
-                  <RiCheckLine className="w-4 h-4 text-[#F4C41C] stroke-[2] flex-shrink-0 mt-0.5" />
-                  <span className="leading-snug">{point}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* 3 Metric Cards */}
-            <div className="grid grid-cols-3 gap-3">
-              <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl text-center space-y-1">
-                <RiTruckLine className="w-4 h-4 text-slate-700 mx-auto" />
-                <span className="text-[10px] text-slate-500 uppercase font-semibold block">
-                  Production Time
-                </span>
-                <span className="text-xs font-bold text-slate-900 block">
-                  {product.productionDays || 3} working days
-                </span>
-              </div>
-
-              <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl text-center space-y-1">
-                <RiBox3Line className="w-4 h-4 text-slate-700 mx-auto" />
-                <span className="text-[10px] text-slate-500 uppercase font-semibold block">MOQ</span>
-                <span className="text-xs font-bold text-slate-900 block">{minQty} units</span>
-              </div>
-
-              <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl text-center space-y-1">
-                <RiCustomerService2Line className="w-4 h-4 text-slate-700 mx-auto" />
-                <span className="text-[10px] text-slate-500 uppercase font-semibold block">
-                  Free Design Support
-                </span>
-                <span className="text-xs font-bold text-slate-900 block">Our team will help you</span>
-              </div>
             </div>
 
             {/* ====================================================== */}
@@ -3192,18 +3224,94 @@ function detectIsDesignServiceSelected(
                       </button>
                     </div>
 
-                    <QuantityTierDropdown
-                      tiers={quantityTierDropdownOptions}
-                      selectedQuantity={selectedQuantity}
-                      onSelectQuantity={setSelectedQuantity}
-                      minQty={minQty}
-                      maxQty={maxQty}
-                      isSingleMode={isSingleQuantityMode}
-                      validationError={quantityValidationError}
-                      isExceedingMax={isExceedingSingleMax}
-                      onContactSales={handleContactSalesWhatsapp}
-                      excludesGst={true}
-                    />
+                    {isSingleQuantityMode ? (
+                      <div className="space-y-1.5">
+                        <div className="inline-flex items-center gap-2.5">
+                          <div className="inline-flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white shadow-2xs">
+                            <button
+                              type="button"
+                              aria-label="Decrease quantity"
+                              disabled={selectedQuantity <= minQty}
+                              onClick={() => {
+                                const step = quantityStep > 0 ? quantityStep : 1;
+                                const next = Math.max(minQty, selectedQuantity - step);
+                                setSingleQtyInput(null);
+                                setSelectedQuantity(next);
+                              }}
+                              className="w-10 h-10 flex items-center justify-center text-base font-bold text-slate-800 hover:bg-[#FFF9E0] active:bg-[#F4C41C]/30 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors cursor-pointer border-r border-slate-200"
+                            >
+                              −
+                            </button>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              aria-label="Quantity"
+                              value={singleQtyInput ?? String(selectedQuantity)}
+                              onFocus={() => setSingleQtyInput(String(selectedQuantity))}
+                              onChange={(e) => {
+                                const raw = e.target.value.replace(/[^0-9]/g, '');
+                                setSingleQtyInput(raw);
+                                if (raw !== '') {
+                                  const num = parseInt(raw, 10);
+                                  if (num >= minQty && num <= maxQty) {
+                                    setSelectedQuantity(num);
+                                  }
+                                }
+                              }}
+                              onBlur={() => {
+                                if (singleQtyInput === null) return;
+                                const num = parseInt(singleQtyInput, 10);
+                                if (!Number.isFinite(num) || num < minQty) {
+                                  setSelectedQuantity(minQty);
+                                } else if (num > maxQty) {
+                                  setSelectedQuantity(maxQty);
+                                } else {
+                                  setSelectedQuantity(num);
+                                }
+                                setSingleQtyInput(null);
+                              }}
+                              className="w-16 h-10 text-center text-[13px] font-bold text-slate-900 focus:outline-none focus:bg-[#FFF9E0]/40 bg-white"
+                            />
+                            <button
+                              type="button"
+                              aria-label="Increase quantity"
+                              disabled={selectedQuantity >= maxQty}
+                              onClick={() => {
+                                const step = quantityStep > 0 ? quantityStep : 1;
+                                const next = Math.min(maxQty, selectedQuantity + step);
+                                setSingleQtyInput(null);
+                                setSelectedQuantity(next);
+                              }}
+                              className="w-10 h-10 flex items-center justify-center text-base font-bold text-slate-800 hover:bg-[#FFF9E0] active:bg-[#F4C41C]/30 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors cursor-pointer border-l border-slate-200"
+                            >
+                              +
+                            </button>
+                          </div>
+                          <span className="text-[13px] font-semibold text-slate-700">pcs</span>
+                        </div>
+                        {singleQtyInput !== null &&
+                          (singleQtyInput === '' ||
+                            parseInt(singleQtyInput, 10) < minQty ||
+                            parseInt(singleQtyInput, 10) > maxQty) && (
+                            <p className="text-xs text-rose-600 font-medium">
+                              Please enter a quantity between {minQty} and {maxQty} pcs.
+                            </p>
+                          )}
+                      </div>
+                    ) : (
+                      <QuantityTierDropdown
+                        tiers={quantityTierDropdownOptions}
+                        selectedQuantity={selectedQuantity}
+                        onSelectQuantity={setSelectedQuantity}
+                        minQty={minQty}
+                        maxQty={maxQty}
+                        isSingleMode={isSingleQuantityMode}
+                        validationError={quantityValidationError}
+                        isExceedingMax={isExceedingSingleMax}
+                        onContactSales={handleContactSalesWhatsapp}
+                        excludesGst={true}
+                      />
+                    )}
                   </div>
 
                   {/* Validation Error Banner */}
@@ -3369,6 +3477,21 @@ function detectIsDesignServiceSelected(
                 </div>
               )}
 
+              {/* Production Time Badge (Left-aligned above Add to Cart) */}
+              {Number(product.productionDays) > 0 && (
+                <div className="flex justify-start">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#FFF9E0] border border-[#F4C41C]/40 text-xs text-slate-700">
+                    <RiTimeLine className="w-3.5 h-3.5 text-slate-700 shrink-0" />
+                    <span>
+                      Production time:{' '}
+                      <strong className="font-semibold text-slate-900">
+                        {product.productionDays} working {Number(product.productionDays) === 1 ? 'day' : 'days'}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+              )}
+
               <div className="w-full">
                 <button
                   type="button"
@@ -3419,23 +3542,7 @@ function detectIsDesignServiceSelected(
         onClose={() => setIsCartDrawerOpen(false)}
         activeItem={activeCartItem}
         onUpdateItem={(updated) => {
-          setActiveCartItem((prev) => {
-            if (!prev) return updated;
-            if (
-              prev.hasDesignService === updated.hasDesignService &&
-              prev.subtotal === updated.subtotal &&
-              prev.grandTotal === updated.grandTotal &&
-              prev.quantity === updated.quantity &&
-              prev.designServiceFee === updated.designServiceFee &&
-              prev.artworkFile?.fileUrl === updated.artworkFile?.fileUrl &&
-              prev.designNotes === updated.designNotes &&
-              JSON.stringify(prev.designBrief || null) === JSON.stringify(updated.designBrief || null) &&
-              JSON.stringify(prev.artworkFiles || {}) === JSON.stringify(updated.artworkFiles || {})
-            ) {
-              return prev;
-            }
-            return updated;
-          });
+          setActiveCartItem(updated);
         }}
         onProceedToCheckout={(finalItem?: CartDrawerItem) => {
           const itemToPersist = finalItem || activeCartItem;

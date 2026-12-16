@@ -229,6 +229,38 @@ export class AdminCatalogueController {
   }
 
   // ==========================================
+  // PRODUCT BADGES
+  // ==========================================
+
+  @Get('catalogue/product-badges')
+  async listProductBadges() {
+    return this.catalogueService.listProductBadges();
+  }
+
+  @Post('catalogue/product-badges')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async createProductBadge(
+    @Body() dto: { name: string; backgroundColor?: string; textColor?: string; isActive?: boolean },
+  ) {
+    return this.catalogueService.createProductBadge(dto);
+  }
+
+  @Patch('catalogue/product-badges/:id')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async updateProductBadge(
+    @Param('id') id: string,
+    @Body() dto: { name?: string; backgroundColor?: string; textColor?: string; isActive?: boolean },
+  ) {
+    return this.catalogueService.updateProductBadge(id, dto);
+  }
+
+  @Delete('catalogue/product-badges/:id')
+  @Roles(UserRole.ADMIN_MANAGER, UserRole.OPERATIONAL_MANAGER)
+  async deleteProductBadge(@Param('id') id: string) {
+    return this.catalogueService.deleteProductBadge(id);
+  }
+
+  // ==========================================
   // CATEGORIES
   // ==========================================
 

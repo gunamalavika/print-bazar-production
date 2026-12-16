@@ -17,6 +17,7 @@ export interface ArtworkSlotConfig {
 
 export interface ResolvedArtworkCondition {
   artworkStatus: ProductOptionRequirement; // REQUIRED | OPTIONAL | DISABLED
+  artworkUploadMode?: 'FIXED' | 'FLEXIBLE_COPIES';
   slots: ArtworkSlotConfig[];
   requireDesignBrief: boolean;
   showDesignBrief: boolean;
@@ -204,6 +205,8 @@ export function resolveArtworkConditions(
 
       return {
         artworkStatus: status,
+        artworkUploadMode:
+          p.artworkUploadMode === 'FLEXIBLE_COPIES' ? 'FLEXIBLE_COPIES' : 'FIXED',
         slots,
         requireDesignBrief: Boolean(p.requireDesignBrief || p.designServicePolicy === 'REQUIRE_BRIEF'),
         showDesignBrief: p.showDesignBrief !== false && (p.requireDesignBrief || p.designServicePolicy === 'REQUIRE_BRIEF'),

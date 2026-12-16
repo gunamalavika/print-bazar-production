@@ -3,8 +3,10 @@ import {
   Body,
   Controller,
   Delete,
+  ExecutionContext,
   ForbiddenException,
   Get,
+  Injectable,
   NotFoundException,
   Post,
   Query,
@@ -12,6 +14,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request, Response } from 'express';
 import { JwtAuthGuard, RolesGuard } from '../../common/guards/auth.guard';
@@ -27,6 +30,39 @@ import { StorageAccessService } from './storage-access.service';
 import { UploadValidationProfile } from './multer-temp.config';
 
 const MAX_DIRECT_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB
+
+@Injectable()
+class PrivateMediaAuthGuard extends AuthGuard('jwt') {
+  constructor(private readonly s3Storage: S3StorageService) {
+    super();
+  }
+
+  canActivate(context: ExecutionContext) {
+    const req = context.switchToHttp().getRequest<Request>();
+    const exp = typeof req.query?.exp === 'string' ? req.query.exp : undefined;
+    const sig = typeof req.query?.sig === 'string' ? req.query.sig : undefined;
+    if (exp && sig) {
+      const marker = '/private/';
+      const rawPath = req.path || req.originalUrl?.split('?')[0] || '';
+      const idx = rawPath.indexOf(marker);
+      if (idx !== -1) {
+        try {
+          const rawKey = decodeURIComponent(rawPath.slice(idx + marker.length));
+          const download = req.query?.download === '1' || req.query?.download === 'true';
+          const inline = !download;
+          const filename = typeof req.query?.filename === 'string' ? req.query.filename : undefined;
+          if (this.s3Storage.verifyLocalSignedUrl(rawKey, exp, sig, inline, filename)) {
+            (req as any).__localSignedMediaKey = this.s3Storage.normalizeAndValidateKey(rawKey);
+            return true;
+          }
+        } catch {
+          // Fall through to JWT authentication
+        }
+      }
+    }
+    return super.canActivate(context);
+  }
+}
 
 @ApiTags('storage')
 @Controller('storage')
@@ -107,7 +143,8 @@ export class StorageController {
    * Requires valid JWT + staff role or verified customer ownership.
    */
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Public()
+  @UseGuards(PrivateMediaAuthGuard, RolesGuard)
   @Get('private/*')
   @ApiOperation({ summary: 'Stream authorized private file from S3 or return signed URL JSON' })
   async servePrivateMedia(
@@ -118,8 +155,10 @@ export class StorageController {
     @Query('filename') filename?: string,
     @Query('mode') mode?: string,
   ) {
-    const rawKey = this.extractWildcardKey(req, '/private/');
-    const key = await this.storageAccess.authorizeReadAccess(user, rawKey);
+    const signedKey = (req as any).__localSignedMediaKey as string | undefined;
+    const key = signedKey
+      ? signedKey
+      : await this.storageAccess.authorizeReadAccess(user, this.extractWildcardKey(req, '/private/'));
 
     if (mode === 'json') {
       const exists = await this.s3Storage.exists(key);

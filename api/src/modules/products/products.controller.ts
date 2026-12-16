@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { ProductsService } from './products.service';
 import { NavigationService } from './navigation.service';
@@ -33,6 +33,32 @@ export class ProductsController {
   @ApiOperation({ summary: 'Get public storefront site settings (hero image & header marquee)' })
   async getSiteSettings() {
     return this.productsService.getSiteSettings();
+  }
+
+  @Post('about-enquiry')
+  @ApiOperation({ summary: 'Submit an enquiry from the About Us page' })
+  async submitAboutEnquiry(
+    @Body() body: { name: string; email: string; category: string; message?: string },
+  ) {
+    return this.productsService.submitAboutEnquiry(body);
+  }
+
+  @Post('request-quote')
+  @ApiOperation({ summary: 'Submit a Request a Quote enquiry from the storefront' })
+  async submitRequestQuote(
+    @Body()
+    body: {
+      name: string;
+      phone: string;
+      email: string;
+      productName: string;
+      size?: string;
+      material?: string;
+      quantity: number;
+      instructions?: string;
+    },
+  ) {
+    return this.productsService.submitRequestQuote(body);
   }
 
   @Get('navigation')

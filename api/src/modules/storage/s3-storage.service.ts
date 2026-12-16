@@ -114,12 +114,16 @@ export class S3StorageService implements OnModuleInit {
   private readonly bucket: string;
   private readonly defaultSignedUrlExpiry: number;
   private readonly maxConcurrentUploads: number;
+  private readonly isLocalFallback: boolean;
+  private readonly localUploadsRoot: string;
+  private readonly localSigningSecret: string;
   private activeUploads = 0;
   private readonly uploadWaitQueue: Array<() => void> = [];
 
   constructor() {
-    const provider = (process.env.STORAGE_PROVIDER || 's3').trim().toLowerCase();
-    if (provider !== 's3') {
+    const nodeEnv = (process.env.NODE_ENV || 'development').trim().toLowerCase();
+    const rawProvider = (process.env.STORAGE_PROVIDER || '').trim().toLowerCase();
+    if (rawProvider && rawProvider !== 's3') {
       throw new Error(
         `Unsupported STORAGE_PROVIDER="${process.env.STORAGE_PROVIDER}". Only "s3" is permitted in PRINT BAZZAR 2.0.`,
       );
@@ -127,16 +131,24 @@ export class S3StorageService implements OnModuleInit {
 
     const region = (process.env.AWS_REGION || '').trim();
     const bucket = (process.env.AWS_S3_BUCKET || '').trim();
+    this.isLocalFallback =
+      nodeEnv === 'development' && rawProvider !== 's3' && !region && !bucket;
+    this.localUploadsRoot = require('path').resolve(process.cwd(), 'uploads');
+    this.localSigningSecret =
+      (process.env.JWT_SECRET || process.env.SESSION_SECRET || '').trim() ||
+      crypto.randomBytes(32).toString('hex');
 
-    if (!region) {
-      throw new Error(
-        'Missing required environment variable AWS_REGION for S3 storage.',
-      );
-    }
-    if (!bucket) {
-      throw new Error(
-        'Missing required environment variable AWS_S3_BUCKET for S3 storage.',
-      );
+    if (!this.isLocalFallback) {
+      if (!region) {
+        throw new Error(
+          'Missing required environment variable AWS_REGION for S3 storage.',
+        );
+      }
+      if (!bucket) {
+        throw new Error(
+          'Missing required environment variable AWS_S3_BUCKET for S3 storage.',
+        );
+      }
     }
 
     const rawExpiry = process.env.AWS_S3_SIGNED_URL_EXPIRY;
@@ -158,21 +170,30 @@ export class S3StorageService implements OnModuleInit {
         ? parsedConcurrency
         : DEFAULT_MAX_CONCURRENT_UPLOADS;
 
-    this.region = region;
-    this.bucket = bucket;
+    this.region = region || 'local';
+    this.bucket = bucket || 'local-uploads';
     this.defaultSignedUrlExpiry = parsedExpiry;
 
     // Use AWS SDK default credential provider chain (automatically uses EC2 IAM role in production)
-    this.s3Client = new S3Client({
-      region: this.region,
-      maxAttempts: 3,
-    });
+    this.s3Client = this.isLocalFallback
+      ? (null as unknown as S3Client)
+      : new S3Client({
+          region: this.region,
+          maxAttempts: 3,
+        });
   }
 
   onModuleInit(): void {
-    this.logger.log(
-      `AWS S3 Storage initialized (bucket=${this.bucket}, region=${this.region}, signedUrlExpiry=${this.defaultSignedUrlExpiry}s, auth=default-credential-chain)`,
-    );
+    if (this.isLocalFallback) {
+      require('fs').mkdirSync(this.localUploadsRoot, { recursive: true });
+      this.logger.warn(
+        `Local disk fallback storage initialized for development (dir=${this.localUploadsRoot}).`,
+      );
+    } else {
+      this.logger.log(
+        `AWS S3 Storage initialized (bucket=${this.bucket}, region=${this.region}, signedUrlExpiry=${this.defaultSignedUrlExpiry}s, auth=default-credential-chain)`,
+      );
+    }
     void cleanupStaleTempUploads().catch(() => {});
   }
 
@@ -191,6 +212,15 @@ export class S3StorageService implements OnModuleInit {
   /**
    * Concurrency guard to protect 2 GB EC2 RAM & network bandwidth under burst uploads.
    */
+  private resolveLocalFilePath(rawKey: string): string {
+    const cleanKey = this.normalizeAndValidateKey(rawKey);
+    const resolved = path.resolve(this.localUploadsRoot, cleanKey);
+    if (!resolved.startsWith(this.localUploadsRoot + path.sep)) {
+      throw new BadRequestException('Unsafe local storage path.');
+    }
+    return resolved;
+  }
+
   private async acquireUploadSlot(): Promise<void> {
     if (this.activeUploads < this.maxConcurrentUploads) {
       this.activeUploads++;
@@ -502,6 +532,19 @@ export class S3StorageService implements OnModuleInit {
 
     await this.acquireUploadSlot();
     try {
+      if (this.isLocalFallback) {
+        const localPath = this.resolveLocalFilePath(storageKey);
+        await fs.promises.mkdir(path.dirname(localPath), { recursive: true });
+        await fs.promises.writeFile(localPath, buffer);
+        return {
+          storageKey,
+          fileUrl: this.buildStableMediaUrl(storageKey),
+          contentType: resolvedContentType,
+          size: buffer.length,
+          originalFileName,
+        };
+      }
+
       if (buffer.length > MULTIPART_THRESHOLD_BYTES) {
         const multipart = new Upload({
           client: this.s3Client,
@@ -581,6 +624,29 @@ export class S3StorageService implements OnModuleInit {
 
     await this.acquireUploadSlot();
     try {
+      if (this.isLocalFallback) {
+        const localPath = this.resolveLocalFilePath(storageKey);
+        await fs.promises.mkdir(path.dirname(localPath), { recursive: true });
+        let writtenBytes = 0;
+        await new Promise<void>((resolve, reject) => {
+          const writeStream = fs.createWriteStream(localPath);
+          stream.on('data', (chunk) => {
+            writtenBytes += Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(String(chunk));
+          });
+          stream.on('error', reject);
+          writeStream.on('error', reject);
+          writeStream.on('finish', resolve);
+          stream.pipe(writeStream);
+        });
+        return {
+          storageKey,
+          fileUrl: this.buildStableMediaUrl(storageKey),
+          contentType: resolvedContentType,
+          size: contentLength ?? writtenBytes,
+          originalFileName,
+        };
+      }
+
       const multipart = new Upload({
         client: this.s3Client,
         params: {
@@ -618,6 +684,31 @@ export class S3StorageService implements OnModuleInit {
    */
   async getObjectStream(rawKey: string): Promise<ObjectStreamResult> {
     const key = this.normalizeAndValidateKey(rawKey);
+    if (this.isLocalFallback) {
+      const localPath = this.resolveLocalFilePath(key);
+      if (!fs.existsSync(localPath)) {
+        throw new NotFoundException(`Requested file "${key}" was not found in storage.`);
+      }
+      const stat = await fs.promises.stat(localPath);
+      const ext = path.extname(localPath).toLowerCase();
+      const mimeMap: Record<string, string> = {
+        '.json': 'application/json',
+        '.pdf': 'application/pdf',
+        '.png': 'image/png',
+        '.jpg': 'image/jpeg',
+        '.jpeg': 'image/jpeg',
+        '.webp': 'image/webp',
+        '.svg': 'image/svg+xml',
+      };
+      return {
+        storageKey: key,
+        stream: fs.createReadStream(localPath),
+        contentType: mimeMap[ext] || 'application/octet-stream',
+        contentLength: stat.size,
+        lastModified: stat.mtime,
+      };
+    }
+
     try {
       const response = await this.s3Client.send(
         new GetObjectCommand({
@@ -668,6 +759,9 @@ export class S3StorageService implements OnModuleInit {
    */
   async exists(rawKey: string): Promise<boolean> {
     const key = this.normalizeAndValidateKey(rawKey);
+    if (this.isLocalFallback) {
+      return fs.existsSync(this.resolveLocalFilePath(key));
+    }
     try {
       await this.s3Client.send(
         new HeadObjectCommand({
@@ -691,6 +785,18 @@ export class S3StorageService implements OnModuleInit {
    */
   async getMetadata(rawKey: string): Promise<ObjectMetadataResult> {
     const key = this.normalizeAndValidateKey(rawKey);
+    if (this.isLocalFallback) {
+      const localPath = this.resolveLocalFilePath(key);
+      if (!fs.existsSync(localPath)) {
+        throw new NotFoundException(`Requested file "${key}" was not found in storage.`);
+      }
+      const stat = await fs.promises.stat(localPath);
+      return {
+        storageKey: key,
+        contentLength: stat.size,
+        lastModified: stat.mtime,
+      };
+    }
     try {
       const response = await this.s3Client.send(
         new HeadObjectCommand({
@@ -717,6 +823,10 @@ export class S3StorageService implements OnModuleInit {
    */
   async deleteObject(rawKeyOrUrl: string): Promise<void> {
     const key = this.extractS3Key(rawKeyOrUrl) || this.normalizeAndValidateKey(rawKeyOrUrl);
+    if (this.isLocalFallback) {
+      await fs.promises.rm(this.resolveLocalFilePath(key), { force: true });
+      return;
+    }
     try {
       await this.s3Client.send(
         new DeleteObjectCommand({
@@ -758,6 +868,13 @@ export class S3StorageService implements OnModuleInit {
     );
     if (normalized.length === 0) return;
 
+    if (this.isLocalFallback) {
+      for (const k of normalized) {
+        await fs.promises.rm(this.resolveLocalFilePath(k), { force: true });
+      }
+      return;
+    }
+
     const batchSize = 1000;
     for (let i = 0; i < normalized.length; i += batchSize) {
       const batch = normalized.slice(i, i + batchSize);
@@ -777,6 +894,44 @@ export class S3StorageService implements OnModuleInit {
     }
   }
 
+  private signLocalUrl(
+    key: string,
+    exp: number,
+    inline?: boolean,
+    downloadFileName?: string,
+  ): string {
+    const safeName = downloadFileName ? this.sanitizeHeaderFilename(downloadFileName) : '';
+    const payload = `${key}|${exp}|${inline ? '1' : '0'}|${safeName}`;
+    return crypto.createHmac('sha256', this.localSigningSecret).update(payload).digest('hex');
+  }
+
+  verifyLocalSignedUrl(
+    rawKey: string,
+    expStr?: string,
+    sig?: string,
+    inline?: boolean,
+    downloadFileName?: string,
+  ): boolean {
+    if (!this.isLocalFallback || !expStr || !sig) return false;
+    const exp = Number(expStr);
+    if (!Number.isFinite(exp) || !Number.isInteger(exp)) return false;
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (exp < nowSec) return false;
+
+    let key: string;
+    try {
+      key = this.normalizeAndValidateKey(rawKey);
+    } catch {
+      return false;
+    }
+
+    const expected = this.signLocalUrl(key, exp, inline, downloadFileName);
+    const expectedBuf = Buffer.from(expected, 'utf8');
+    const actualBuf = Buffer.from(sig, 'utf8');
+    if (expectedBuf.length !== actualBuf.length) return false;
+    return crypto.timingSafeEqual(expectedBuf, actualBuf);
+  }
+
   /**
    * Generate a short-lived presigned GET URL for controlled access to a private S3 object.
    */
@@ -790,6 +945,29 @@ export class S3StorageService implements OnModuleInit {
   ): Promise<PresignedUrlResult> {
     const key = this.normalizeAndValidateKey(rawKey);
     const expiresIn = this.normalizeExpiry(options?.expiresIn);
+    if (this.isLocalFallback) {
+      const exp = Math.floor(Date.now() / 1000) + expiresIn;
+      const inline = options?.inline ?? !options?.downloadFileName;
+      const safeName = options?.downloadFileName
+        ? this.sanitizeHeaderFilename(options.downloadFileName)
+        : undefined;
+      const sig = this.signLocalUrl(key, exp, inline, safeName);
+      const params = new URLSearchParams({
+        exp: String(exp),
+        sig,
+      });
+      if (!inline) {
+        params.set('download', '1');
+      }
+      if (safeName) {
+        params.set('filename', safeName);
+      }
+      return {
+        url: `${this.buildStableMediaUrl(key)}?${params.toString()}`,
+        storageKey: key,
+        expiresIn,
+      };
+    }
 
     let responseContentDisposition: string | undefined;
     if (options?.downloadFileName) {
@@ -888,6 +1066,12 @@ export class S3StorageService implements OnModuleInit {
   async putJsonObject(rawKey: string, payload: unknown): Promise<void> {
     const key = this.normalizeAndValidateKey(rawKey);
     const body = Buffer.from(JSON.stringify(payload, null, 2), 'utf-8');
+    if (this.isLocalFallback) {
+      const localPath = this.resolveLocalFilePath(key);
+      await fs.promises.mkdir(path.dirname(localPath), { recursive: true });
+      await fs.promises.writeFile(localPath, body);
+      return;
+    }
     try {
       await this.s3Client.send(
         new PutObjectCommand({

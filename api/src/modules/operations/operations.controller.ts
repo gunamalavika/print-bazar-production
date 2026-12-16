@@ -132,8 +132,8 @@ export class OperationsController {
   // ─── Assign Production Operator ───────────────────────────────────────
 
   @Post('orders/:id/production-assignment')
-  @Roles(UserRole.OPERATIONAL_MANAGER, UserRole.ADMIN_MANAGER, UserRole.PRODUCTION_HEAD, UserRole.PRODUCTION_OPERATOR)
-  @ApiOperation({ summary: 'Assign or reassign a production operator to an order' })
+  @Roles(UserRole.PRODUCTION_HEAD)
+  @ApiOperation({ summary: 'Assign or reassign a production operator to an order (Production Head only)' })
   async assignProductionOperator(
     @Param('id') id: string,
     @Body() body: AssignProductionOperatorDto,
@@ -201,7 +201,7 @@ export class OperationsController {
   }
 
   @Post('orders/:id/release-to-production')
-  @Roles(UserRole.OPERATIONAL_MANAGER, UserRole.ADMIN_MANAGER, UserRole.PRODUCTION_HEAD, UserRole.PRODUCTION_OPERATOR)
+  @Roles(UserRole.OPERATIONAL_MANAGER, UserRole.ADMIN_MANAGER, UserRole.PRODUCTION_HEAD)
   @ApiOperation({ summary: 'Release order to production queue with automated size check and Job Card creation' })
   async releaseToProduction(
     @Param('id') id: string,

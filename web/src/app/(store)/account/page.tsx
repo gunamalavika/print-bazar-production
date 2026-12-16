@@ -39,7 +39,16 @@ import {
   checkHasMovedToProduction,
 } from '@/lib/utils';
 import { useAuth } from '@/lib/auth-context';
-import { api } from '@/lib/api';
+import {
+  api,
+  CustomerAddress,
+  updateCustomerProfile,
+  getCustomerAddresses,
+  createCustomerAddress,
+  updateCustomerAddress,
+  deleteCustomerAddress,
+  setDefaultCustomerAddress,
+} from '@/lib/api';
 import { Button, Badge, StatusBadge, Modal } from '@/components/ui';
 
 interface CustomerOrderItem {
@@ -103,6 +112,196 @@ export default function CustomerAccountPage() {
   const [reorderQuantity, setReorderQuantity] = useState<number>(500);
   const [reorderPaymentMode, setReorderPaymentMode] = useState<'FULL' | 'SPLIT_50'>('FULL');
   const [reorderDeliveryMethod, setReorderDeliveryMethod] = useState<'STORE_PICKUP' | 'COURIER'>('STORE_PICKUP');
+
+  // Profile & Address Management State
+  const [profileOverride, setProfileOverride] = useState<{
+    fullName?: string;
+    phone?: string;
+    companyName?: string | null;
+    gstin?: string | null;
+  } | null>(null);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    fullName: '',
+    phone: '',
+    companyName: '',
+    gstin: '',
+  });
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileSuccess, setProfileSuccess] = useState<string | null>(null);
+
+  const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
+  const [loadingAddresses, setLoadingAddresses] = useState(false);
+  const [addressModalOpen, setAddressModalOpen] = useState(false);
+  const [editingAddress, setEditingAddress] = useState<CustomerAddress | null>(null);
+  const [addressForm, setAddressForm] = useState({
+    type: 'SHIPPING' as 'SHIPPING' | 'BILLING',
+    contactName: '',
+    phone: '',
+    street: '',
+    landmark: '',
+    city: '',
+    state: '',
+    postalCode: '',
+    country: 'India',
+    isDefault: false,
+  });
+  const [addressSaving, setAddressSaving] = useState(false);
+  const [addressError, setAddressError] = useState<string | null>(null);
+
+  const loadAddresses = async () => {
+    setLoadingAddresses(true);
+    try {
+      const list = await getCustomerAddresses();
+      setAddresses(Array.isArray(list) ? list : []);
+    } catch {
+      setAddresses([]);
+    } finally {
+      setLoadingAddresses(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      loadAddresses();
+    }
+  }, [isAuthenticated]);
+
+  const effectiveProfile = {
+    fullName: profileOverride?.fullName ?? user?.fullName ?? '',
+    email: user?.email ?? '',
+    phone: profileOverride?.phone ?? user?.phone ?? '',
+    companyName: profileOverride?.companyName ?? (user as any)?.companyName ?? '',
+    gstin: profileOverride?.gstin ?? (user as any)?.gstin ?? '',
+  };
+
+  const handleOpenEditProfile = () => {
+    setProfileForm({
+      fullName: effectiveProfile.fullName,
+      phone: effectiveProfile.phone || '',
+      companyName: effectiveProfile.companyName || '',
+      gstin: effectiveProfile.gstin || '',
+    });
+    setProfileError(null);
+    setProfileSuccess(null);
+    setProfileModalOpen(true);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profileForm.fullName.trim()) {
+      setProfileError('Full name is required');
+      return;
+    }
+    setProfileSaving(true);
+    setProfileError(null);
+    try {
+      const updated = await updateCustomerProfile({
+        fullName: profileForm.fullName.trim(),
+        phone: profileForm.phone.trim(),
+        companyName: profileForm.companyName.trim(),
+        gstin: profileForm.gstin.trim(),
+      });
+      setProfileOverride({
+        fullName: updated.fullName,
+        phone: updated.phone,
+        companyName: updated.companyName,
+        gstin: updated.gstin,
+      });
+      setProfileSuccess('Profile updated successfully.');
+      setProfileModalOpen(false);
+    } catch (err: any) {
+      setProfileError(err?.message || 'Failed to update profile');
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  const handleOpenAddAddress = () => {
+    setEditingAddress(null);
+    setAddressForm({
+      type: 'SHIPPING',
+      contactName: effectiveProfile.fullName,
+      phone: effectiveProfile.phone || '',
+      street: '',
+      landmark: '',
+      city: '',
+      state: '',
+      postalCode: '',
+      country: 'India',
+      isDefault: addresses.length === 0,
+    });
+    setAddressError(null);
+    setAddressModalOpen(true);
+  };
+
+  const handleOpenEditAddress = (addr: CustomerAddress) => {
+    setEditingAddress(addr);
+    setAddressForm({
+      type: addr.type === 'BILLING' ? 'BILLING' : 'SHIPPING',
+      contactName: addr.contactName,
+      phone: addr.phone,
+      street: addr.street,
+      landmark: addr.landmark || '',
+      city: addr.city,
+      state: addr.state,
+      postalCode: addr.postalCode,
+      country: addr.country || 'India',
+      isDefault: Boolean(addr.isDefault),
+    });
+    setAddressError(null);
+    setAddressModalOpen(true);
+  };
+
+  const handleSaveAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      !addressForm.contactName.trim() ||
+      !addressForm.phone.trim() ||
+      !addressForm.street.trim() ||
+      !addressForm.city.trim() ||
+      !addressForm.state.trim() ||
+      !addressForm.postalCode.trim()
+    ) {
+      setAddressError('Please fill in all required address fields.');
+      return;
+    }
+    setAddressSaving(true);
+    setAddressError(null);
+    try {
+      if (editingAddress) {
+        await updateCustomerAddress(editingAddress.id, addressForm);
+      } else {
+        await createCustomerAddress(addressForm);
+      }
+      await loadAddresses();
+      setAddressModalOpen(false);
+    } catch (err: any) {
+      setAddressError(err?.message || 'Failed to save address');
+    } finally {
+      setAddressSaving(false);
+    }
+  };
+
+  const handleDeleteAddress = async (id: string) => {
+    if (!window.confirm('Delete this saved address?')) return;
+    try {
+      await deleteCustomerAddress(id);
+      await loadAddresses();
+    } catch (err: any) {
+      alert(err?.message || 'Failed to delete address');
+    }
+  };
+
+  const handleSetDefaultAddress = async (id: string) => {
+    try {
+      await setDefaultCustomerAddress(id);
+      await loadAddresses();
+    } catch (err: any) {
+      alert(err?.message || 'Failed to set default address');
+    }
+  };
   const [isReordering, setIsReordering] = useState<boolean>(false);
   const [reorderSuccessMsg, setReorderSuccessMsg] = useState<string | null>(null);
   const [reorderQuote, setReorderQuote] = useState<any>(null);
@@ -201,8 +400,8 @@ export default function CustomerAccountPage() {
       let matchStatus = true;
       if (statusFilter === 'ACTIVE') {
         matchStatus = o.status !== 'DELIVERED' && o.status !== 'CANCELLED';
-      } else if (statusFilter === 'APPROVAL') {
-        matchStatus = Boolean(o.proofRequired);
+      } else if (statusFilter === 'RETURNED') {
+        matchStatus = o.status === 'CANCELLED' || o.status === 'RETURNED';
       } else if (statusFilter === 'DELIVERED') {
         matchStatus = o.status === 'DELIVERED';
       }
@@ -395,15 +594,14 @@ export default function CustomerAccountPage() {
               {userInitials}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-lg sm:text-[22px] font-bold text-black tracking-tight font-sans break-words">
-                  {user?.fullName}
+                  My Account
                 </h1>
-                <span className="bg-[#F0FDF4] text-[#166534] text-[9px] sm:text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border border-green-200 flex items-center gap-1 shrink-0">
-                  <RiShieldCheckLine className="h-3 w-3 text-[#166534] shrink-0" />
-                  <span>VERIFIED B2B CUSTOMER</span>
-                </span>
               </div>
+              <p className="text-xs sm:text-sm text-neutral-600 mt-0.5">
+                Welcome back, <span className="font-semibold text-black">{user?.fullName || 'Customer'}</span>
+              </p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[#737373] font-mono mt-1 break-all">
                 <span className="flex items-center gap-1">
                   <RiMailLine className="h-3.5 w-3.5 text-[#737373] shrink-0" />
@@ -420,14 +618,7 @@ export default function CustomerAccountPage() {
           </div>
 
           {/* Action CTAs */}
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 pt-1 md:pt-0 w-full md:w-auto">
-            <Link href="/products" className="col-span-2 sm:col-span-1">
-              <Button variant="primary" size="sm" className="w-full justify-center font-bold text-black flex items-center gap-1.5 shadow-xs min-h-[38px] bg-[#F4C41C] hover:bg-[#E0B212]">
-                <RiAddLine className="h-4 w-4 shrink-0" />
-                <span>Configure Job</span>
-              </Button>
-            </Link>
-
+          <div className="flex items-center gap-2 pt-1 md:pt-0 w-full md:w-auto justify-end">
             {user?.role && user.role !== 'CUSTOMER' && (
               <Link href={getRoleDestination(user.role)} className="w-full sm:w-auto">
                 <Button variant="outline" size="sm" className="w-full justify-center flex items-center gap-1.5 font-bold min-h-[38px]">
@@ -442,9 +633,7 @@ export default function CustomerAccountPage() {
               variant="ghost"
               size="sm"
               onClick={() => logout()}
-              className={`text-[#B91C1C] hover:bg-[#FEF2F2] flex items-center justify-center gap-1 font-bold min-h-[38px] ${
-                user?.role && user.role !== 'CUSTOMER' ? 'w-full sm:w-auto' : 'col-span-2 sm:col-span-1'
-              }`}
+              className="text-[#B91C1C] hover:bg-[#FEF2F2] flex items-center justify-center gap-1 font-bold min-h-[38px]"
             >
               <RiLogoutBoxRLine className="h-4 w-4 shrink-0" />
               <span>Sign Out</span>
@@ -454,67 +643,52 @@ export default function CustomerAccountPage() {
       </div>
 
       {/* ------------------------------------------------------------- */}
-      {/* 2. CUSTOMER METRICS TELEMETRY STRIP                          */}
+      {/* 2. CUSTOMER ORDER STATISTICS                                  */}
       {/* ------------------------------------------------------------- */}
       <div className="store-container pt-4 sm:pt-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
           {/* Total Orders */}
-          <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-3 sm:p-4 shadow-xs flex items-center justify-between">
+          <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-3.5 sm:p-4 shadow-xs flex items-center justify-between">
             <div className="min-w-0">
-              <span className="text-[9px] sm:text-[10px] font-mono uppercase font-bold text-slate-400 block truncate">
+              <span className="text-[10px] font-mono uppercase font-bold text-slate-400 block truncate">
                 TOTAL ORDERS
               </span>
               <span className="text-xl sm:text-2xl font-black text-slate-900 font-mono mt-0.5 block">
                 {stats.totalOrdersCount}
               </span>
             </div>
-            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <RiShoppingBag3Line className="h-4 w-4 sm:h-5 sm:w-5" />
+            <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <RiShoppingBag3Line className="h-5 w-5" />
             </div>
           </div>
 
-          {/* In Active Production */}
-          <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-3 sm:p-4 shadow-xs flex items-center justify-between">
+          {/* Active Orders */}
+          <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-3.5 sm:p-4 shadow-xs flex items-center justify-between">
             <div className="min-w-0">
-              <span className="text-[9px] sm:text-[10px] font-mono uppercase font-bold text-slate-400 block truncate">
-                IN PRODUCTION
+              <span className="text-[10px] font-mono uppercase font-bold text-slate-400 block truncate">
+                ACTIVE ORDERS
               </span>
               <span className="text-xl sm:text-2xl font-black text-slate-900 font-mono mt-0.5 block">
                 {stats.activeCount}
               </span>
             </div>
-            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-amber-50 text-[#E3A008] flex items-center justify-center shrink-0">
-              <RiFlashlightLine className="h-4 w-4 sm:h-5 sm:w-5" />
+            <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-amber-50 text-[#E3A008] flex items-center justify-center shrink-0">
+              <RiFlashlightLine className="h-5 w-5" />
             </div>
           </div>
 
-          {/* Pending Proof Approvals */}
-          <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-3 sm:p-4 shadow-xs flex items-center justify-between">
+          {/* Delivered Orders */}
+          <div className="bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl p-3.5 sm:p-4 shadow-xs flex items-center justify-between">
             <div className="min-w-0">
-              <span className="text-[9px] sm:text-[10px] font-mono uppercase font-bold text-slate-400 block truncate">
-                PENDING PROOFS
+              <span className="text-[10px] font-mono uppercase font-bold text-slate-400 block truncate">
+                DELIVERED ORDERS
               </span>
-              <span className="text-xl sm:text-2xl font-black text-amber-600 font-mono mt-0.5 block">
-                {stats.pendingProofsCount}
-              </span>
-            </div>
-            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-              <RiCheckDoubleLine className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
-          </div>
-
-          {/* Lifetime Commercial Value */}
-          <div className="bg-slate-900 text-white border border-slate-800 rounded-xl sm:rounded-2xl p-3 sm:p-4 shadow-xs flex items-center justify-between">
-            <div className="min-w-0">
-              <span className="text-[9px] sm:text-[10px] font-mono uppercase font-bold text-[#F4C41C] block truncate">
-                LIFETIME SPEND
-              </span>
-              <span className="text-xl sm:text-2xl font-black text-white font-mono mt-0.5 block truncate">
-                {formatCurrency(stats.totalSpend)}
+              <span className="text-xl sm:text-2xl font-black text-emerald-600 font-mono mt-0.5 block">
+                {orders.filter((o) => o.status === 'DELIVERED').length}
               </span>
             </div>
-            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-white/10 text-[#F4C41C] flex items-center justify-center shrink-0">
-              <RiHandCoinLine className="h-4 w-4 sm:h-5 sm:w-5" />
+            <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <RiCheckDoubleLine className="h-5 w-5" />
             </div>
           </div>
         </div>
@@ -531,15 +705,15 @@ export default function CustomerAccountPage() {
             onClick={() => setActiveTab('orders')}
             className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap cursor-pointer ${
               activeTab === 'orders'
-                ? 'bg-slate-900 text-white shadow-xs font-black'
+                ? 'bg-[#F4C41C] text-black shadow-xs'
                 : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-400 hover:bg-slate-50'
             }`}
           >
-            <RiShoppingBag3Line className="h-4 w-4 shrink-0 text-[#F4C41C]" />
+            <RiShoppingBag3Line className="h-4 w-4 shrink-0 text-black" />
             <span>My Orders</span>
             <span
               className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full ${
-                activeTab === 'orders' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                activeTab === 'orders' ? 'bg-black/10 text-black' : 'bg-slate-100 text-slate-700'
               }`}
             >
               {orders.length}
@@ -548,53 +722,14 @@ export default function CustomerAccountPage() {
 
           <button
             type="button"
-            onClick={() => setActiveTab('approvals')}
-            className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap cursor-pointer ${
-              activeTab === 'approvals'
-                ? 'bg-slate-900 text-white shadow-xs font-black'
-                : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-400 hover:bg-slate-50'
-            }`}
-          >
-            <RiCheckDoubleLine className="h-4 w-4 shrink-0 text-[#E3A008]" />
-            <span>Proof Approvals</span>
-            {stats.pendingProofsCount > 0 ? (
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 animate-pulse">
-                {stats.pendingProofsCount}
-              </span>
-            ) : (
-              <span
-                className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full ${
-                  activeTab === 'approvals' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
-                }`}
-              >
-                0
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('invoices')}
-            className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap cursor-pointer ${
-              activeTab === 'invoices'
-                ? 'bg-slate-900 text-white shadow-xs font-black'
-                : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-400 hover:bg-slate-50'
-            }`}
-          >
-            <RiFileTextLine className="h-4 w-4 shrink-0 text-slate-400" />
-            <span>Tax Invoices</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setActiveTab('profile')}
             className={`px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap cursor-pointer ${
               activeTab === 'profile'
-                ? 'bg-slate-900 text-white shadow-xs font-black'
+                ? 'bg-[#F4C41C] text-black shadow-xs'
                 : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-400 hover:bg-slate-50'
             }`}
           >
-            <RiBuilding4Line className="h-4 w-4 shrink-0 text-slate-400" />
+            <RiBuilding4Line className="h-4 w-4 shrink-0 text-slate-600" />
             <span>Profile & Addresses</span>
           </button>
         </div>
@@ -623,8 +758,8 @@ export default function CustomerAccountPage() {
                 {[
                   { id: 'ALL', label: `All (${orders.length})` },
                   { id: 'ACTIVE', label: `In Production (${stats.activeCount})` },
-                  { id: 'APPROVAL', label: `Needs Sign-off (${stats.pendingProofsCount})` },
                   { id: 'DELIVERED', label: 'Delivered' },
+                  { id: 'RETURNED', label: 'Returned' },
                 ].map((st) => (
                   <button
                     key={st.id}
@@ -983,46 +1118,334 @@ export default function CustomerAccountPage() {
         )}
 
         {/* ========================================================= */}
-        {/* TAB 4: PROFILE & ADDRESSES                                */}
+        {/* TAB 3: PROFILE & ADDRESSES                                */}
         {/* ========================================================= */}
         {activeTab === 'profile' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-card space-y-3">
-              <span className="text-[10px] font-mono font-bold uppercase text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-full inline-block">
-                PRIMARY BUSINESS PROFILE
-              </span>
-              <h4 className="text-sm font-bold text-slate-900">{user?.fullName || 'Registered Customer'}</h4>
-              <div className="space-y-1.5 text-xs text-slate-600">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+            {/* Personal Details */}
+            <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-card space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-bold text-slate-900">Personal Details</h3>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleOpenEditProfile}
+                  className="text-xs font-bold"
+                >
+                  Edit Profile
+                </Button>
+              </div>
+              {profileSuccess && (
+                <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                  {profileSuccess}
+                </div>
+              )}
+              <div className="space-y-2 text-xs sm:text-sm text-slate-600">
                 <div>
-                  <strong>Registered Email:</strong> <span className="font-mono">{user?.email || '—'}</span>
+                  <strong className="text-slate-900">Full Name:</strong> {effectiveProfile.fullName || '—'}
                 </div>
                 <div>
-                  <strong>Phone:</strong> <span className="font-mono">{user?.phone || 'Not provided'}</span>
+                  <strong className="text-slate-900">Email Address:</strong>{' '}
+                  <span className="font-mono">{effectiveProfile.email || '—'}</span>
                 </div>
                 <div>
-                  <strong>Company:</strong> {(user as any)?.companyName || 'Individual Customer'}
+                  <strong className="text-slate-900">Mobile Number:</strong>{' '}
+                  <span className="font-mono">{effectiveProfile.phone || 'Not provided'}</span>
                 </div>
-                <div>
-                  <strong>GSTIN Tax ID:</strong>{' '}
-                  <span className="font-mono">{(user as any)?.gstin || 'Consumer / Unregistered'}</span>
-                </div>
+                {effectiveProfile.companyName && (
+                  <div>
+                    <strong className="text-slate-900">Company Name:</strong> {effectiveProfile.companyName}
+                  </div>
+                )}
+                {effectiveProfile.gstin && (
+                  <div>
+                    <strong className="text-slate-900">GSTIN:</strong>{' '}
+                    <span className="font-mono">{effectiveProfile.gstin}</span>
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-card space-y-3">
-              <span className="text-[10px] font-mono font-bold uppercase text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-full inline-block">
-                DEFAULT SHIPPING ADDRESS
-              </span>
-              <h4 className="text-sm font-bold text-slate-900">{user?.fullName || 'Shipping Location'}</h4>
-              <p className="text-xs text-slate-500 leading-relaxed italic">
-                No delivery address saved yet. Your shipping address is automatically saved during checkout for seamless future reorders.
-              </p>
-              <div className="pt-2 text-[11px] text-slate-400 font-mono">
-                Verified delivery location • Fast-track courier dispatch active
+            {/* Saved Addresses */}
+            <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-card space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-bold text-slate-900">Saved Addresses</h3>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={handleOpenAddAddress}
+                  className="bg-[#F4C41C] hover:bg-[#E0B212] text-black text-xs font-bold"
+                >
+                  + Add Address
+                </Button>
               </div>
+
+              {loadingAddresses ? (
+                <p className="text-xs text-slate-500">Loading saved addresses...</p>
+              ) : addresses.length === 0 ? (
+                <div className="py-6 text-center space-y-3 border border-dashed border-slate-200 rounded-xl">
+                  <p className="text-xs sm:text-sm text-slate-500">No saved addresses yet.</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleOpenAddAddress}
+                    className="text-xs font-bold"
+                  >
+                    Add Address
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {addresses.map((addr) => (
+                    <div
+                      key={addr.id}
+                      className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs sm:text-sm font-bold text-slate-900">{addr.contactName}</span>
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-200/70 text-slate-700">
+                            {addr.type}
+                          </span>
+                          {addr.isDefault && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#FFF9D6] border border-[#F4C41C] text-black">
+                              Default
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs font-mono text-slate-600">{addr.phone}</span>
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        {addr.street}
+                        {addr.landmark ? `, ${addr.landmark}` : ''}, {addr.city}, {addr.state} - {addr.postalCode},{' '}
+                        {addr.country}
+                      </p>
+                      <div className="flex items-center gap-3 pt-1 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditAddress(addr)}
+                          className="font-semibold text-slate-700 hover:text-black underline cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        {!addr.isDefault && (
+                          <button
+                            type="button"
+                            onClick={() => handleSetDefaultAddress(addr.id)}
+                            className="font-semibold text-slate-700 hover:text-black underline cursor-pointer"
+                          >
+                            Set as Default
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAddress(addr.id)}
+                          className="font-semibold text-rose-600 hover:text-rose-700 underline cursor-pointer ml-auto"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
+
+        {/* Edit Profile Modal */}
+        <Modal
+          isOpen={profileModalOpen}
+          onClose={() => setProfileModalOpen(false)}
+          title="Edit Profile"
+          maxWidth="md"
+        >
+          <form onSubmit={handleSaveProfile} className="space-y-4 text-xs sm:text-sm">
+            {profileError && (
+              <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                {profileError}
+              </div>
+            )}
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Full Name *</label>
+              <input
+                type="text"
+                required
+                value={profileForm.fullName}
+                onChange={(e) => setProfileForm((p) => ({ ...p, fullName: e.target.value }))}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#F4C41C] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Mobile Number</label>
+              <input
+                type="text"
+                value={profileForm.phone}
+                onChange={(e) => setProfileForm((p) => ({ ...p, phone: e.target.value }))}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#F4C41C] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Company Name</label>
+              <input
+                type="text"
+                value={profileForm.companyName}
+                onChange={(e) => setProfileForm((p) => ({ ...p, companyName: e.target.value }))}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#F4C41C] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">GSTIN</label>
+              <input
+                type="text"
+                value={profileForm.gstin}
+                onChange={(e) => setProfileForm((p) => ({ ...p, gstin: e.target.value }))}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#F4C41C] focus:outline-none uppercase"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setProfileModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                isLoading={profileSaving}
+                className="bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold"
+              >
+                Save Changes
+              </Button>
+            </div>
+          </form>
+        </Modal>
+
+        {/* Add / Edit Address Modal */}
+        <Modal
+          isOpen={addressModalOpen}
+          onClose={() => setAddressModalOpen(false)}
+          title={editingAddress ? 'Edit Address' : 'Add Address'}
+          maxWidth="lg"
+        >
+          <form onSubmit={handleSaveAddress} className="space-y-3 text-xs sm:text-sm">
+            {addressError && (
+              <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                {addressError}
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Recipient Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={addressForm.contactName}
+                  onChange={(e) => setAddressForm((a) => ({ ...a, contactName: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#F4C41C] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Mobile Number *</label>
+                <input
+                  type="text"
+                  required
+                  value={addressForm.phone}
+                  onChange={(e) => setAddressForm((a) => ({ ...a, phone: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#F4C41C] focus:outline-none"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Street Address *</label>
+              <input
+                type="text"
+                required
+                value={addressForm.street}
+                onChange={(e) => setAddressForm((a) => ({ ...a, street: e.target.value }))}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#F4C41C] focus:outline-none"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Landmark</label>
+                <input
+                  type="text"
+                  value={addressForm.landmark}
+                  onChange={(e) => setAddressForm((a) => ({ ...a, landmark: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#F4C41C] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Address Type</label>
+                <select
+                  value={addressForm.type}
+                  onChange={(e) => setAddressForm((a) => ({ ...a, type: e.target.value as 'SHIPPING' | 'BILLING' }))}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#F4C41C] focus:outline-none bg-white"
+                >
+                  <option value="SHIPPING">Shipping</option>
+                  <option value="BILLING">Billing</option>
+                </select>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">City *</label>
+                <input
+                  type="text"
+                  required
+                  value={addressForm.city}
+                  onChange={(e) => setAddressForm((a) => ({ ...a, city: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#F4C41C] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">State *</label>
+                <input
+                  type="text"
+                  required
+                  value={addressForm.state}
+                  onChange={(e) => setAddressForm((a) => ({ ...a, state: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#F4C41C] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">PIN Code *</label>
+                <input
+                  type="text"
+                  required
+                  value={addressForm.postalCode}
+                  onChange={(e) => setAddressForm((a) => ({ ...a, postalCode: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-[#F4C41C] focus:outline-none"
+                />
+              </div>
+            </div>
+            <label className="flex items-center gap-2 pt-1 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={addressForm.isDefault}
+                onChange={(e) => setAddressForm((a) => ({ ...a, isDefault: e.target.checked }))}
+              />
+              <span className="text-xs font-medium text-slate-700">Set as default {addressForm.type.toLowerCase()} address</span>
+            </label>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setAddressModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                isLoading={addressSaving}
+                className="bg-[#F4C41C] hover:bg-[#E0B212] text-black font-bold"
+              >
+                Save Address
+              </Button>
+            </div>
+          </form>
+        </Modal>
       </div>
 
       {/* ------------------------------------------------------------- */}

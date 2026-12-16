@@ -654,6 +654,10 @@ export function resolveImageUrl(url?: string | null): string {
     return `${apiHost}/uploads/references/${trimmed}`;
   }
 
+  if (trimmed.startsWith('/api/')) {
+    return `${apiHost}${trimmed}`;
+  }
+
   // All other root-relative paths (e.g. /brand-logo.png, /brand-logo-white.png, /logo-icon.png, /images/...)
   // belong to Next.js web/public/ and must NOT be prefixed with the backend API host.
   if (trimmed.startsWith('/')) {
@@ -2134,5 +2138,126 @@ export interface WatchAndBuyUpsertPayload {
   productId?: string | null;
   displayOrder?: number;
   isActive?: boolean;
+}
+
+export interface CustomerAddress {
+  id: string;
+  customerId: string;
+  type: 'SHIPPING' | 'BILLING' | string;
+  contactName: string;
+  phone: string;
+  street: string;
+  landmark?: string | null;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  isDefault: boolean;
+  createdAt?: string;
+}
+
+async function authJsonRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('pb2_token') : null;
+  const res = await fetch(`${resolveApiBaseUrl()}${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init.headers || {}),
+    },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.message || `Request failed (${res.status})`);
+  }
+  return data as T;
+}
+
+export async function updateCustomerProfile(payload: {
+  fullName?: string;
+  phone?: string;
+  companyName?: string;
+  gstin?: string;
+}) {
+  return authJsonRequest<any>('/auth/me', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getCustomerAddresses(): Promise<CustomerAddress[]> {
+  return authJsonRequest<CustomerAddress[]>('/auth/addresses', { method: 'GET' });
+}
+
+export async function createCustomerAddress(payload: Omit<CustomerAddress, 'id' | 'customerId' | 'createdAt'>) {
+  return authJsonRequest<CustomerAddress>('/auth/addresses', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateCustomerAddress(
+  id: string,
+  payload: Partial<Omit<CustomerAddress, 'id' | 'customerId' | 'createdAt'>>,
+) {
+  return authJsonRequest<CustomerAddress>(`/auth/addresses/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteCustomerAddress(id: string) {
+  return authJsonRequest<{ success: boolean }>(`/auth/addresses/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function setDefaultCustomerAddress(id: string) {
+  return authJsonRequest<{ success: boolean }>(`/auth/addresses/${id}/default`, {
+    method: 'PATCH',
+  });
+}
+
+export interface ProductBadgeItem {
+  id: string;
+  name: string;
+  backgroundColor: string;
+  textColor: string;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+  _count?: { products: number };
+}
+
+export async function adminListProductBadges(): Promise<ProductBadgeItem[]> {
+  return authJsonRequest<ProductBadgeItem[]>('/admin/catalogue/product-badges', { method: 'GET' });
+}
+
+export async function adminCreateProductBadge(payload: {
+  name: string;
+  backgroundColor?: string;
+  textColor?: string;
+  isActive?: boolean;
+}): Promise<ProductBadgeItem> {
+  return authJsonRequest<ProductBadgeItem>('/admin/catalogue/product-badges', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function adminUpdateProductBadge(
+  id: string,
+  payload: { name?: string; backgroundColor?: string; textColor?: string; isActive?: boolean },
+): Promise<ProductBadgeItem> {
+  return authJsonRequest<ProductBadgeItem>(`/admin/catalogue/product-badges/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function adminDeleteProductBadge(id: string): Promise<{ success: boolean }> {
+  return authJsonRequest<{ success: boolean }>(`/admin/catalogue/product-badges/${id}`, {
+    method: 'DELETE',
+  });
 }
 

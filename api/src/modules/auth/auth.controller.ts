@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Put, Delete, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Post, Get, Put, Patch, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthService, RegisterUserDto, LoginDto } from './auth.service';
 import { JwtAuthGuard, RolesGuard } from '../../common/guards/auth.guard';
@@ -34,6 +34,57 @@ export class AuthController {
   @ApiOperation({ summary: 'Get profile details of the authenticated user' })
   async getProfile(@CurrentUser() user: JwtPayload) {
     return this.authService.getMe(user.sub);
+  }
+
+  @Patch('me')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update profile details of the authenticated customer' })
+  async updateProfile(
+    @CurrentUser() user: JwtPayload,
+    @Body() body: { fullName?: string; phone?: string; companyName?: string; gstin?: string },
+  ) {
+    return this.authService.updateProfile(user.sub, body);
+  }
+
+  @Get('addresses')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List saved addresses for the authenticated customer' })
+  async listAddresses(@CurrentUser() user: JwtPayload) {
+    return this.authService.listAddresses(user.sub);
+  }
+
+  @Post('addresses')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a new saved address for the authenticated customer' })
+  async createAddress(@CurrentUser() user: JwtPayload, @Body() body: any) {
+    return this.authService.createAddress(user.sub, body);
+  }
+
+  @Patch('addresses/:id')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update a saved address belonging to the authenticated customer' })
+  async updateAddress(@CurrentUser() user: JwtPayload, @Param('id') id: string, @Body() body: any) {
+    return this.authService.updateAddress(user.sub, id, body);
+  }
+
+  @Delete('addresses/:id')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete a saved address belonging to the authenticated customer' })
+  async deleteAddress(@CurrentUser() user: JwtPayload, @Param('id') id: string) {
+    return this.authService.deleteAddress(user.sub, id);
+  }
+
+  @Patch('addresses/:id/default')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Set a saved address as default for the authenticated customer' })
+  async setDefaultAddress(@CurrentUser() user: JwtPayload, @Param('id') id: string) {
+    return this.authService.setDefaultAddress(user.sub, id);
   }
 
   @Get('staff')

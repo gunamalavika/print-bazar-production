@@ -51,6 +51,81 @@ export class AdminCatalogueService {
   ) {}
 
   // ==========================================
+  // PRODUCT BADGES MANAGEMENT
+  // ==========================================
+
+  async listProductBadges() {
+    return this.prisma.productBadge.findMany({
+      include: {
+        _count: { select: { products: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async createProductBadge(dto: {
+    name: string;
+    backgroundColor?: string;
+    textColor?: string;
+    isActive?: boolean;
+  }) {
+    if (!dto.name?.trim()) {
+      throw new BadRequestException('Badge name is required');
+    }
+    return this.prisma.productBadge.create({
+      data: {
+        name: dto.name.trim(),
+        backgroundColor: dto.backgroundColor?.trim() || '#F4C41C',
+        textColor: dto.textColor?.trim() || '#000000',
+        isActive: dto.isActive !== undefined ? Boolean(dto.isActive) : true,
+      },
+      include: {
+        _count: { select: { products: true } },
+      },
+    });
+  }
+
+  async updateProductBadge(
+    id: string,
+    dto: { name?: string; backgroundColor?: string; textColor?: string; isActive?: boolean },
+  ) {
+    const existing = await this.prisma.productBadge.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Product badge not found');
+    }
+    if (dto.name !== undefined && !dto.name.trim()) {
+      throw new BadRequestException('Badge name cannot be empty');
+    }
+    return this.prisma.productBadge.update({
+      where: { id },
+      data: {
+        ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
+        ...(dto.backgroundColor !== undefined ? { backgroundColor: dto.backgroundColor.trim() } : {}),
+        ...(dto.textColor !== undefined ? { textColor: dto.textColor.trim() } : {}),
+        ...(dto.isActive !== undefined ? { isActive: Boolean(dto.isActive) } : {}),
+      },
+      include: {
+        _count: { select: { products: true } },
+      },
+    });
+  }
+
+  async deleteProductBadge(id: string) {
+    const existing = await this.prisma.productBadge.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Product badge not found');
+    }
+    await this.prisma.$transaction([
+      this.prisma.product.updateMany({
+        where: { badgeId: id },
+        data: { badgeId: null },
+      }),
+      this.prisma.productBadge.delete({ where: { id } }),
+    ]);
+    return { success: true };
+  }
+
+  // ==========================================
   // CATEGORIES MANAGEMENT
   // ==========================================
 
@@ -603,6 +678,7 @@ export class AdminCatalogueService {
       const created = await tx.product.create({
         data: {
           categoryId: dto.categoryId,
+          badgeId: (dto as any).badgeId || null,
           name: dto.name,
           slug: dto.slug,
           sku: finalSku,
@@ -799,6 +875,7 @@ export class AdminCatalogueService {
       where: { id },
       data: {
         categoryId: dto.categoryId,
+        ...((dto as any).badgeId !== undefined ? { badgeId: (dto as any).badgeId || null } : {}),
         name: dto.name,
         slug: dto.slug,
         sku: dto.sku,

@@ -40,8 +40,16 @@ export interface CartDrawerArtworkSlot {
   isCustomerSupplied?: boolean;
 }
 
+export interface CartDrawerArtworkSet {
+  setId: string;
+  copies: number;
+  files: Record<string, CartDrawerArtworkFile>;
+}
+
 export interface CartDrawerArtworkConfig {
   status: 'REQUIRED' | 'OPTIONAL' | 'DISABLED';
+  artworkUploadMode?: 'FIXED' | 'FLEXIBLE_COPIES';
+  artworkSets?: CartDrawerArtworkSet[];
   allowedFormats?: string[];
   maxFileSizeMb?: number;
   minimumMegapixels?: number;
@@ -372,20 +380,16 @@ export function CartDrawer({
     return false;
   }, [specDesignChoice, designServiceRequirement, item?.hasDesignService]);
 
-  const [wantsDesignService, setWantsDesignService] = useState<boolean>(detectedDesignInItem);
-
-  // Sync state if item or lock conditions change
-  useEffect(() => {
-    if (specDesignChoice === 'YES' || designServiceRequirement === 'REQUIRED') {
-      setWantsDesignService(true);
-    } else if (specDesignChoice === 'NO' || designServiceRequirement === 'DISABLED' || isHireDesignerDisabled) {
-      setWantsDesignService(false);
-    } else if (item?.hasDesignService !== undefined) {
-      setWantsDesignService(Boolean(item.hasDesignService));
-    } else {
-      setWantsDesignService(detectedDesignInItem);
-    }
-  }, [specDesignChoice, designServiceRequirement, isHireDesignerDisabled, item?.hasDesignService, detectedDesignInItem]);
+  const [manualWantsDesignService, setManualWantsDesignService] = useState<boolean>(detectedDesignInItem);
+  const setWantsDesignService = setManualWantsDesignService;
+  const wantsDesignService =
+    artworkConfig?.requireDesignBrief !== undefined
+      ? Boolean(artworkConfig.requireDesignBrief)
+      : specDesignChoice === 'YES' || designServiceRequirement === 'REQUIRED'
+      ? true
+      : specDesignChoice === 'NO' || designServiceRequirement === 'DISABLED' || isHireDesignerDisabled
+      ? false
+      : manualWantsDesignService;
 
   const activeDesignFee = wantsDesignService ? designFeeUnit : 0;
 
@@ -446,52 +450,8 @@ export function CartDrawer({
     updateCartStorage(updatedItem);
   };
 
-  // Ensure item data in storage & parent stays synchronized with locked specifications
-  useEffect(() => {
-    if (!item) return;
-
-    // Mutually exclusive specification locks
-    if ((specDesignChoice === 'YES' || designServiceRequirement === 'REQUIRED') && item.hasDesignService !== true) {
-      const newDesignFee = designFeeUnit > 0 ? designFeeUnit : 150;
-      const newSubtotal = Math.round((baseSubtotal + newDesignFee + artworkFee) * 100) / 100;
-      const newTaxable = Math.round((newSubtotal + shippingTotal) * 100) / 100;
-      const newTax = Math.round(newTaxable * 0.18 * 100) / 100;
-      const newGrandTotal = Math.round((newTaxable + newTax) * 100) / 100;
-
-      const updatedItem: CartDrawerItem = {
-        ...item,
-        hasDesignService: true,
-        totalPrice: baseSubtotal,
-        designServiceFee: newDesignFee,
-        subtotal: newSubtotal,
-        shippingFee: shippingTotal,
-        taxAmount: newTax,
-        grandTotal: newGrandTotal,
-      };
-
-      if (onUpdateItem) onUpdateItem(updatedItem);
-      updateCartStorage(updatedItem);
-    } else if ((specDesignChoice === 'NO' || designServiceRequirement === 'DISABLED') && item.hasDesignService === true) {
-      const newSubtotal = Math.round((baseSubtotal + artworkFee) * 100) / 100;
-      const newTaxable = Math.round((newSubtotal + shippingTotal) * 100) / 100;
-      const newTax = Math.round(newTaxable * 0.18 * 100) / 100;
-      const newGrandTotal = Math.round((newTaxable + newTax) * 100) / 100;
-
-      const updatedItem: CartDrawerItem = {
-        ...item,
-        hasDesignService: false,
-        totalPrice: baseSubtotal,
-        designServiceFee: 0,
-        subtotal: newSubtotal,
-        shippingFee: shippingTotal,
-        taxAmount: newTax,
-        grandTotal: newGrandTotal,
-      };
-
-      if (onUpdateItem) onUpdateItem(updatedItem);
-      updateCartStorage(updatedItem);
-    }
-  }, [specDesignChoice, designServiceRequirement, item?.hasDesignService, baseSubtotal, designFeeUnit, artworkFee, shippingTotal]);
+  // Circular parent-child synchronization useEffect removed to prevent Maximum update depth exceeded.
+  // Item updates are emitted only from explicit user interactions.
 
   const maxFileSizeMb = Number(artworkConfig?.maxFileSizeMb) || 50;
   const allowedFormats =
@@ -533,13 +493,123 @@ export function CartDrawer({
     return effectiveSlots.filter((slot) => Boolean(slotFilesMap[slot.slotKey]?.fileUrl)).length;
   }, [effectiveSlots, slotFilesMap]);
 
+  const isFlexibleCopiesMode =
+    artworkConfig?.artworkUploadMode === 'FLEXIBLE_COPIES' && artworkStatus !== 'DISABLED';
+
+  const artworkSets: CartDrawerArtworkSet[] = useMemo(() => {
+    if (!isFlexibleCopiesMode) return [];
+    if (Array.isArray(artworkConfig?.artworkSets) && artworkConfig.artworkSets.length > 0) {
+      return artworkConfig.artworkSets;
+    }
+    return [
+      {
+        setId: 'set-1',
+        copies: qty,
+        files: {},
+      },
+    ];
+  }, [isFlexibleCopiesMode, artworkConfig?.artworkSets, qty]);
+
+  const totalAllocatedCopies = useMemo(() => {
+    return artworkSets.reduce((sum, s) => sum + (Number(s.copies) || 0), 0);
+  }, [artworkSets]);
+
+  const remainingCopies = Math.max(0, qty - totalAllocatedCopies);
+
+  const persistArtworkSets = (nextSets: CartDrawerArtworkSet[]) => {
+    if (!item) return;
+    const flattenedFiles: Record<string, CartDrawerArtworkFile> = {};
+    let firstFile: CartDrawerArtworkFile | null = null;
+    nextSets.forEach((set, idx) => {
+      Object.entries(set.files || {}).forEach(([sKey, fileObj]) => {
+        const flatKey = `set_${idx + 1}_${sKey}`;
+        const enriched: CartDrawerArtworkFile = {
+          ...fileObj,
+          slotLabel: `${fileObj.slotLabel || 'Artwork'} (Artwork ${idx + 1} — ${set.copies} ${set.copies === 1 ? 'copy' : 'copies'})`,
+        };
+        flattenedFiles[flatKey] = enriched;
+        if (!firstFile) firstFile = enriched;
+      });
+    });
+
+    const updatedItem: CartDrawerItem = {
+      ...item,
+      artworkFiles: flattenedFiles,
+      artworkFile: firstFile,
+      artworkUrl: (firstFile as CartDrawerArtworkFile | null)?.fileUrl || (item as any).artworkUrl,
+      artworkStorageKey: (firstFile as CartDrawerArtworkFile | null)?.storageKey || (item as any).artworkStorageKey,
+      artworkConfig: {
+        ...(item.artworkConfig || { status: artworkStatus }),
+        artworkSets: nextSets,
+      },
+    };
+    if (onUpdateItem) onUpdateItem(updatedItem);
+    updateCartStorage(updatedItem);
+  };
+
+  const handleSetCopiesChange = (setId: string, nextCopies: number) => {
+    const clamped = Math.max(1, Math.min(qty, nextCopies));
+    const nextSets = artworkSets.map((s) =>
+      s.setId === setId ? { ...s, copies: clamped } : s
+    );
+    persistArtworkSets(nextSets);
+  };
+
+  const handleAddArtworkSet = () => {
+    if (qty <= 1 || artworkSets.length >= qty) return;
+    if (remainingCopies > 0) {
+      const nextSets: CartDrawerArtworkSet[] = [
+        ...artworkSets,
+        {
+          setId: `set-${Date.now().toString(36)}`,
+          copies: remainingCopies,
+          files: {},
+        },
+      ];
+      persistArtworkSets(nextSets);
+      return;
+    }
+    const donorIdx = artworkSets.findIndex((s) => s.copies > 1);
+    if (donorIdx === -1) return;
+    const nextSets: CartDrawerArtworkSet[] = artworkSets.map((s, idx) =>
+      idx === donorIdx ? { ...s, copies: s.copies - 1 } : s
+    );
+    nextSets.push({
+      setId: `set-${Date.now().toString(36)}`,
+      copies: 1,
+      files: {},
+    });
+    persistArtworkSets(nextSets);
+  };
+
+  const handleRemoveArtworkSet = (setId: string) => {
+    if (artworkSets.length <= 1) return;
+    const target = artworkSets.find((s) => s.setId === setId);
+    const hasFiles = target && Object.keys(target.files || {}).length > 0;
+    if (hasFiles && !confirm('Remove this artwork set and its uploaded files?')) {
+      return;
+    }
+    persistArtworkSets(artworkSets.filter((s) => s.setId !== setId));
+  };
+
   const allRequiredUploaded = useMemo(() => {
+    if (isFlexibleCopiesMode) {
+      if (artworkStatus !== 'REQUIRED') return true;
+      if (totalAllocatedCopies !== qty) return false;
+      const requiredSlots = effectiveSlots.filter((s) => s.isRequired);
+      return artworkSets.every((set) => {
+        if (requiredSlots.length === 0) {
+          return Object.values(set.files || {}).some((f) => Boolean(f?.fileUrl));
+        }
+        return requiredSlots.every((s) => Boolean(set.files?.[s.slotKey]?.fileUrl));
+      });
+    }
     const requiredSlots = effectiveSlots.filter((s) => s.isRequired);
     if (requiredSlots.length === 0) {
       return uploadedCount > 0;
     }
     return requiredSlots.every((s) => Boolean(slotFilesMap[s.slotKey]?.fileUrl));
-  }, [effectiveSlots, slotFilesMap, uploadedCount]);
+  }, [isFlexibleCopiesMode, artworkStatus, totalAllocatedCopies, qty, artworkSets, effectiveSlots, slotFilesMap, uploadedCount]);
 
   // Strict condition to decide if the Artwork & Design section should be rendered at all:
   const hasArtworkOrDesignSection = useMemo(() => {
@@ -587,9 +657,32 @@ export function CartDrawer({
     return false;
   }, [artworkStatus, designServiceRequirement, wantsDesignService, activeDesignFee, effectiveSlots]);
 
+  const flexibleValidationMessage = useMemo(() => {
+    if (!isFlexibleCopiesMode || !isArtworkRequired) return null;
+    if (totalAllocatedCopies !== qty) {
+      return remainingCopies > 0
+        ? `Please assign the remaining ${remainingCopies} ${remainingCopies === 1 ? 'copy' : 'copies'}.`
+        : 'Total assigned copies cannot exceed the ordered quantity.';
+    }
+    const requiredSlots = effectiveSlots.filter((s) => s.isRequired);
+    const missingIdx = artworkSets.findIndex((set) => {
+      if (requiredSlots.length === 0) {
+        return !Object.values(set.files || {}).some((f) => Boolean(f?.fileUrl));
+      }
+      return !requiredSlots.every((s) => Boolean(set.files?.[s.slotKey]?.fileUrl));
+    });
+    if (missingIdx >= 0) {
+      return `Please upload artwork for Artwork ${missingIdx + 1}.`;
+    }
+    return null;
+  }, [isFlexibleCopiesMode, isArtworkRequired, totalAllocatedCopies, qty, remainingCopies, effectiveSlots, artworkSets]);
+
   const isArtworkMissing = useMemo(() => {
     if (!item) return false;
     if (!isArtworkRequired) return false;
+    if (isFlexibleCopiesMode) {
+      return !allRequiredUploaded;
+    }
 
     if (effectiveSlots.length > 0) {
       const requiredSlots = effectiveSlots.filter((s) => s.isRequired);
@@ -643,7 +736,11 @@ export function CartDrawer({
 
     try {
       const res = await api.uploadArtwork(file, item.productId);
-      const targetSlot = effectiveSlots.find((s) => s.slotKey === targetSlotKey);
+      const isSetUpload = isFlexibleCopiesMode && targetSlotKey.includes('::');
+      const [setIdPart, realSlotKey] = isSetUpload
+        ? targetSlotKey.split('::')
+        : ['', targetSlotKey];
+      const targetSlot = effectiveSlots.find((s) => s.slotKey === (realSlotKey || targetSlotKey));
 
       const newArtworkFile: CartDrawerArtworkFile = {
         fileUrl: res.fileUrl,
@@ -651,33 +748,42 @@ export function CartDrawer({
         fileSize: file.size,
         mimeType: file.type,
         storageKey: res.storageKey,
-        slotKey: targetSlotKey,
+        slotKey: realSlotKey || targetSlotKey,
         slotLabel: targetSlot?.label || 'Artwork File',
         uploadedAt: new Date().toISOString(),
       };
 
-      const updatedArtworkFiles: Record<string, CartDrawerArtworkFile> = {
-        ...slotFilesMap,
-        [targetSlotKey]: newArtworkFile,
-      };
+      if (isSetUpload) {
+        const nextSets = artworkSets.map((s) =>
+          s.setId === setIdPart
+            ? { ...s, files: { ...(s.files || {}), [realSlotKey]: newArtworkFile } }
+            : s
+        );
+        persistArtworkSets(nextSets);
+      } else {
+        const updatedArtworkFiles: Record<string, CartDrawerArtworkFile> = {
+          ...slotFilesMap,
+          [targetSlotKey]: newArtworkFile,
+        };
 
-      // Keep primary artworkFile synchronized for backward compatibility
-      const primaryFile = updatedArtworkFiles[effectiveSlots[0]?.slotKey] || newArtworkFile;
+        // Keep primary artworkFile synchronized for backward compatibility
+        const primaryFile = updatedArtworkFiles[effectiveSlots[0]?.slotKey] || newArtworkFile;
 
-      const updatedItem: CartDrawerItem = {
-        ...item,
-        artworkFiles: updatedArtworkFiles,
-        artworkFile: primaryFile,
-        artworkUrl: primaryFile?.fileUrl || (item as any).artworkUrl,
-        artworkStorageKey: primaryFile?.storageKey || (item as any).artworkStorageKey,
-      };
+        const updatedItem: CartDrawerItem = {
+          ...item,
+          artworkFiles: updatedArtworkFiles,
+          artworkFile: primaryFile,
+          artworkUrl: primaryFile?.fileUrl || (item as any).artworkUrl,
+          artworkStorageKey: primaryFile?.storageKey || (item as any).artworkStorageKey,
+        };
 
-      if (onUpdateItem) {
-        onUpdateItem(updatedItem);
+        if (onUpdateItem) {
+          onUpdateItem(updatedItem);
+        }
+
+        // Update storage
+        updateCartStorage(updatedItem);
       }
-
-      // Update storage
-      updateCartStorage(updatedItem);
     } catch (err: any) {
       setUploadError(err?.message || 'Failed to upload artwork. Please try again.');
     } finally {
@@ -1053,7 +1159,165 @@ export function CartDrawer({
                         Formats: {formatsDisplayText} · Max {maxFileSizeMb} MB
                       </div>
 
-                      {/* Configured Upload Slots (Dynamic based on selected options / matrix) */}
+                      {/* Configured Upload Slots (Flexible Copies vs Fixed Slots) */}
+                      {isFlexibleCopiesMode ? (
+                        <div className="space-y-3">
+                          <div>
+                            <h5 className="text-[13px] font-bold text-slate-900">
+                              Upload Your Artwork
+                            </h5>
+                            <p className="text-[12px] text-slate-500">
+                              Use the same artwork for all copies or add different artworks.
+                            </p>
+                          </div>
+                          {artworkSets.map((set, setIdx) => (
+                            <div
+                              key={set.setId}
+                              className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2.5"
+                            >
+                              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
+                                <span className="text-xs font-bold text-slate-900">
+                                  Artwork {setIdx + 1}
+                                </span>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[11px] text-slate-500">Print this artwork:</span>
+                                  <div className="inline-flex items-center border border-slate-300 rounded-md overflow-hidden bg-white">
+                                    <button
+                                      type="button"
+                                      disabled={set.copies <= 1}
+                                      onClick={() => handleSetCopiesChange(set.setId, set.copies - 1)}
+                                      className="w-7 h-7 flex items-center justify-center text-xs font-bold text-slate-700 hover:bg-[#FFF9E0] disabled:opacity-40 cursor-pointer border-r border-slate-200"
+                                    >
+                                      −
+                                    </button>
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      value={set.copies}
+                                      onChange={(e) => {
+                                        const val = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10);
+                                        if (Number.isFinite(val)) {
+                                          handleSetCopiesChange(set.setId, val);
+                                        }
+                                      }}
+                                      className="w-10 h-7 text-center text-xs font-bold text-slate-900 focus:outline-none bg-white"
+                                    />
+                                    <button
+                                      type="button"
+                                      disabled={totalAllocatedCopies >= qty}
+                                      onClick={() => handleSetCopiesChange(set.setId, set.copies + 1)}
+                                      className="w-7 h-7 flex items-center justify-center text-xs font-bold text-slate-700 hover:bg-[#FFF9E0] disabled:opacity-40 cursor-pointer border-l border-slate-200"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                  <span className="text-[11px] text-slate-500">
+                                    {set.copies === 1 ? 'copy' : 'copies'}
+                                  </span>
+                                  {artworkSets.length > 1 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveArtworkSet(set.setId)}
+                                      className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                                      title="Remove Artwork"
+                                    >
+                                      <RiDeleteBinLine className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="space-y-2">
+                                {effectiveSlots.map((slot, sIdx) => {
+                                  const file = set.files?.[slot.slotKey];
+                                  const hasFile = Boolean(file?.fileUrl);
+                                  const compositeKey = `${set.setId}::${slot.slotKey}`;
+                                  const isThisSlotUploading = uploadingSlotKey === compositeKey;
+                                  return (
+                                    <div
+                                      key={compositeKey}
+                                      className={`p-2.5 rounded-lg border flex items-center justify-between gap-2 ${
+                                        hasFile
+                                          ? 'bg-emerald-50/40 border-emerald-200'
+                                          : 'bg-white border-slate-200'
+                                      }`}
+                                    >
+                                      <div className="min-w-0">
+                                        <span className="text-xs font-semibold text-slate-900 block truncate">
+                                          {sIdx + 1}. {slot.label}
+                                        </span>
+                                        {hasFile && (
+                                          <span className="text-[11px] text-emerald-700 block truncate">
+                                            {file.originalFileName}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className="flex items-center gap-1.5 shrink-0">
+                                        {hasFile && (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              const nextSets = artworkSets.map((s) => {
+                                                if (s.setId !== set.setId) return s;
+                                                const nextFiles = { ...(s.files || {}) };
+                                                delete nextFiles[slot.slotKey];
+                                                return { ...s, files: nextFiles };
+                                              });
+                                              persistArtworkSets(nextSets);
+                                            }}
+                                            className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                                            title="Remove file"
+                                          >
+                                            <RiDeleteBinLine className="w-3.5 h-3.5" />
+                                          </button>
+                                        )}
+                                        <button
+                                          type="button"
+                                          onClick={() => triggerUploadForSlot(compositeKey)}
+                                          disabled={Boolean(uploadingSlotKey)}
+                                          className="h-8 px-3 bg-white hover:bg-[#FFF9E0] text-slate-900 text-xs font-bold rounded-lg border border-slate-300 cursor-pointer disabled:opacity-50"
+                                        >
+                                          {isThisSlotUploading
+                                            ? 'Uploading...'
+                                            : hasFile
+                                            ? 'Replace'
+                                            : `Upload ${slot.label}`}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))}
+
+                          <div className="flex items-center justify-between text-xs pt-1">
+                            <span
+                              className={`font-semibold ${
+                                totalAllocatedCopies === qty ? 'text-emerald-700' : 'text-amber-800'
+                              }`}
+                            >
+                              Total copies: {totalAllocatedCopies} / {qty}
+                              {remainingCopies > 0
+                                ? ` · ${remainingCopies} more ${remainingCopies === 1 ? 'copy' : 'copies'} to assign.`
+                                : ` · All ${qty} copies assigned.`}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={
+                                qty <= 1 ||
+                                artworkSets.length >= qty ||
+                                (remainingCopies === 0 && !artworkSets.some((s) => s.copies > 1))
+                              }
+                              onClick={handleAddArtworkSet}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FFF9E0] border border-[#F4C41C] text-xs font-bold text-slate-900 hover:bg-[#F4C41C]/30 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              <RiAddLine className="w-3.5 h-3.5" />
+                              <span>Add Different Artwork</span>
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
                       <div className="space-y-2.5">
                         {effectiveSlots.map((slot, index) => {
                           const file = slotFilesMap[slot.slotKey];
@@ -1170,6 +1434,7 @@ export function CartDrawer({
                       );
                     })}
                   </div>
+                  )}
                     </>
                   )}
 
@@ -1319,7 +1584,9 @@ export function CartDrawer({
           {isArtworkMissing && (
             <div className="p-2.5 bg-amber-50 rounded-lg border border-amber-200 text-[12px] text-amber-950 font-medium flex items-center gap-2">
               <RiAlertLine className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>Please upload required artwork above to proceed.</span>
+              <span>
+                {flexibleValidationMessage || 'Please upload required artwork above to proceed.'}
+              </span>
             </div>
           )}
 

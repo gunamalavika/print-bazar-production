@@ -21,6 +21,7 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { JobCardEngineService } from '../job-cards/job-card-engine.service';
 import { WorkflowStateService } from '../workflow/workflow-state.service';
+import { S3StorageService } from '../storage/s3-storage.service';
 import { JwtPayload, UserRole } from '../../common/types/roles';
 
 // ─── DTOs ────────────────────────────────────────────────────────────────
@@ -174,6 +175,7 @@ export class OperationsService {
     private readonly jobCardEngine: JobCardEngineService,
     private readonly workflowState: WorkflowStateService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly s3Storage: S3StorageService,
   ) {}
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -496,6 +498,7 @@ export class OperationsService {
               productName: true,
               quantity: true,
               specifications: true,
+              designBrief: true,
               approvedArtworkVersionId: true,
               artworkVersions: {
                 select: {
@@ -563,7 +566,8 @@ export class OperationsService {
     ]);
 
     // Derive next action and blockers for each order
-    const enrichedOrders = orders.map((order) => {
+    const enrichedOrders = await Promise.all(
+      orders.map(async (order) => {
       const designAssignment =
         order.assignments.find(
           (a) => a.taskType === AssignmentTaskType.DESIGN && a.status === AssignmentStatus.ACTIVE,
@@ -591,12 +595,34 @@ export class OperationsService {
             order.internalNotes?.toLowerCase().includes('defect') ||
             order.internalNotes?.toLowerCase().includes('rework')));
 
+      const resolvedItems = await Promise.all(
+        (order.items || []).map(async (it: any) => {
+          const resolvedArtworkVersions = await Promise.all(
+            (it.artworkVersions || []).map(async (av: any) => {
+              const key = this.s3Storage.extractS3Key(av.storageKey || av.proofUrl);
+              let proofUrl = av.proofUrl;
+              if (key && this.s3Storage.isPrivateKey(key)) {
+                try {
+                  const signed = await this.s3Storage.getPresignedGetUrl(key, { inline: true });
+                  proofUrl = signed.url;
+                } catch {
+                  // Keep existing proofUrl on transient signing failure
+                }
+              }
+              return { ...av, proofUrl };
+            }),
+          );
+          return {
+            ...it,
+            artworkVersions: resolvedArtworkVersions,
+            jobName: (it.specifications as any)?.jobName || null,
+          };
+        }),
+      );
+
       return {
         ...order,
-        items: (order.items || []).map((it: any) => ({
-          ...it,
-          jobName: (it.specifications as any)?.jobName || null,
-        })),
+        items: resolvedItems,
         nextAction: this.getOperationalNextAction(order as any),
         blockers: this.getBlockers(order as any),
         designAssignment,
@@ -613,7 +639,8 @@ export class OperationsService {
         hasQcDefects: Boolean(hasQcDefects),
         latestQcChecklist: latestQc,
       };
-    });
+    }),
+    );
 
     return {
       data: enrichedOrders,
@@ -1078,14 +1105,9 @@ export class OperationsService {
   // ═══════════════════════════════════════════════════════════════════════
 
   async assignProductionOperator(orderId: string, dto: AssignProductionOperatorDto, user: JwtPayload) {
-    // 1. Validate requester
-    if (
-      user.role !== UserRole.OPERATIONAL_MANAGER &&
-      user.role !== UserRole.ADMIN_MANAGER &&
-      user.role !== UserRole.PRODUCTION_HEAD &&
-      user.role !== UserRole.PRODUCTION_OPERATOR
-    ) {
-      throw new ForbiddenException('Only Operational Managers, Production Heads, Administrators, or Production Operators can assign production operators');
+    // 1. Validate requester (Production Head only)
+    if (user.role !== UserRole.PRODUCTION_HEAD) {
+      throw new ForbiddenException('Only the Production Head can assign or reassign production operators');
     }
 
     const resolvedOrderId = await this.resolveOrderId(orderId);
@@ -2057,14 +2079,13 @@ export class OperationsService {
   // ═══════════════════════════════════════════════════════════════════════
 
   async releaseToProduction(orderId: string, dto: ReleaseToProductionDto, user: JwtPayload) {
-    // 1. RBAC Check: OPERATIONAL_MANAGER, ADMIN_MANAGER, PRODUCTION_HEAD, or PRODUCTION_OPERATOR
+    // 1. RBAC Check: OPERATIONAL_MANAGER, ADMIN_MANAGER, or PRODUCTION_HEAD
     if (
       user.role !== UserRole.OPERATIONAL_MANAGER &&
       user.role !== UserRole.ADMIN_MANAGER &&
-      user.role !== UserRole.PRODUCTION_HEAD &&
-      user.role !== UserRole.PRODUCTION_OPERATOR
+      user.role !== UserRole.PRODUCTION_HEAD
     ) {
-      throw new ForbiddenException('Only Operational Managers, Production Heads, Administrators, or Production Operators can release orders to production.');
+      throw new ForbiddenException('Only Operational Managers, Production Heads, or Administrators can release orders to production.');
     }
 
     const resolvedOrderId = await this.resolveOrderId(orderId);

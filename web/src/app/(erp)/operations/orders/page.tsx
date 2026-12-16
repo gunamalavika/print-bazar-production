@@ -32,7 +32,7 @@ import {
   RiImageLine,
   RiShieldCheckLine,
 } from 'react-icons/ri';
-import { api } from '@/lib/api';
+import { api, resolveImageUrl } from '@/lib/api';
 import { useSocket } from '@/lib/socket-context';
 import { formatCurrency, formatDate, resolveArtworkUrl } from '@/lib/utils';
 import { Button, Modal } from '@/components/ui';
@@ -498,8 +498,9 @@ export default function OrderAssignmentCenterPage() {
           };
         });
 
+        const uniqueMapped = Array.from(new Map(mapped.map((o: any) => [o.id, o])).values());
         const finalOrders = isProductionHead
-          ? mapped.filter(
+          ? uniqueMapped.filter(
               (o: any) =>
                 (Boolean(o.assignedProductionHead || o.assignedOperator) ||
                   ['PRODUCTION_QUEUE', 'PRINTING', 'FINISHING'].includes(o.status)) &&
@@ -509,7 +510,7 @@ export default function OrderAssignmentCenterPage() {
                   o.status,
                 ),
             )
-          : mapped;
+          : uniqueMapped;
 
         setOrders(finalOrders);
       } else {
@@ -597,21 +598,38 @@ export default function OrderAssignmentCenterPage() {
   const kpiMetrics = useMemo(() => {
     const total = orders.length;
     // Needs Action: orders where NEITHER Designer NOR Operator is assigned, OR orders flagged for QC rework/defect needing OE triage
-    const needsAction = orders.filter((o) => (!o.assignedDesigner && !o.assignedOperator) || o.hasQcDefect).length;
-    // Design Required: orders without designer or with design required artwork state
-    const designReq = orders.filter((o) => !o.assignedDesigner && (o.artworkState === 'DESIGN_REQUIRED' || o.artworkState === 'NOT_READY')).length;
-    // Ready for Production: artwork ready, not routed through design, assigned to production, and operator not assigned
+    // Needs Action: new orders awaiting routing, designer artwork awaiting OE review, or QC defect returns
+    const needsAction = orders.filter(
+      (o) =>
+        (!o.assignedDesigner && !o.assignedProductionHead && !o.assignedOperator) ||
+        o.artworkState === 'NEEDS_OE_CONFIRMATION' ||
+        o.status === 'ARTWORK_REVIEW' ||
+        o.hasQcDefect,
+    ).length;
+    // Design Required: orders genuinely requiring design work that have not yet been assigned to a Designer
+    const designReq = orders.filter(
+      (o) =>
+        (o.artworkState === 'DESIGN_REQUIRED' || o.artworkState === 'NOT_READY') &&
+        !o.assignedDesigner &&
+        !o.assignedProductionHead &&
+        !o.assignedOperator,
+    ).length;
+    // Ready for Production: artwork ready, not assigned to designer or operator (awaiting OE dispatch or Sent to Production Head)
     const readyProd = isProductionHead
       ? orders.filter(
           (o) =>
             (Boolean(o.assignedProductionHead) || ['PRODUCTION_QUEUE', 'PRINTING', 'FINISHING'].includes(o.status)) &&
             !o.assignedOperator,
         ).length
-      : orders.filter((o) => !o.assignedOperator && !o.assignedDesigner && o.artworkState === 'READY').length;
+      : orders.filter((o) => o.artworkState === 'READY' && !o.assignedDesigner && !o.assignedOperator).length;
     // In Progress: active with either designer or operator (for Production Head: assigned to operator)
     const inProgress = isProductionHead
       ? orders.filter((o) => Boolean(o.assignedOperator) && !['DELIVERED', 'CANCELLED', 'ON_HOLD'].includes(o.status)).length
-      : orders.filter((o) => (o.assignedDesigner || o.assignedOperator) && !['DELIVERED', 'CANCELLED', 'ON_HOLD'].includes(o.status)).length;
+      : orders.filter(
+          (o) =>
+            (Boolean(o.assignedDesigner) || Boolean(o.assignedOperator) || ['PRINTING', 'FINISHING', 'QUALITY_CHECK'].includes(o.status)) &&
+            !['DELIVERED', 'CANCELLED', 'ON_HOLD'].includes(o.status),
+        ).length;
     // Blocked: ON_HOLD, QC defect or blocked
     const blocked = orders.filter((o) => o.artworkState === 'BLOCKED' || o.status === 'ON_HOLD' || o.hasQcDefect).length;
 
@@ -644,13 +662,26 @@ export default function OrderAssignmentCenterPage() {
           if (!o.assignedOperator) return false;
         }
       } else if (activeTab === 'NEEDS_ACTION') {
-        if (!o.hasQcDefect && (o.assignedDesigner || o.assignedOperator)) return false;
+        const needsOeAction =
+          (!o.assignedDesigner && !o.assignedProductionHead && !o.assignedOperator) ||
+          o.artworkState === 'NEEDS_OE_CONFIRMATION' ||
+          o.status === 'ARTWORK_REVIEW' ||
+          o.hasQcDefect;
+        if (!needsOeAction) return false;
       } else if (activeTab === 'DESIGN_REQUIRED') {
-        if (o.artworkState !== 'DESIGN_REQUIRED' && o.artworkState !== 'NOT_READY' && o.assignedDesigner) return false;
+        const isDesignReq =
+          (o.artworkState === 'DESIGN_REQUIRED' || o.artworkState === 'NOT_READY') &&
+          !o.assignedDesigner &&
+          !o.assignedProductionHead &&
+          !o.assignedOperator;
+        if (!isDesignReq) return false;
       } else if (activeTab === 'READY_FOR_PRODUCTION') {
-        if (o.artworkState !== 'READY' || o.assignedDesigner) return false;
+        if (o.artworkState !== 'READY' || o.assignedDesigner || o.assignedOperator) return false;
       } else if (activeTab === 'IN_PROGRESS') {
-        if (!o.assignedDesigner && !o.assignedOperator && !['PRINTING', 'FINISHING', 'QUALITY_CHECK'].includes(o.status)) return false;
+        const isInProg =
+          (Boolean(o.assignedDesigner) || Boolean(o.assignedOperator) || ['PRINTING', 'FINISHING', 'QUALITY_CHECK'].includes(o.status)) &&
+          !['DELIVERED', 'CANCELLED', 'ON_HOLD'].includes(o.status);
+        if (!isInProg) return false;
       } else if (activeTab === 'BLOCKED') {
         if (o.artworkState !== 'BLOCKED' && o.status !== 'ON_HOLD' && !o.hasQcDefect) return false;
       }
@@ -804,7 +835,17 @@ export default function OrderAssignmentCenterPage() {
     if (approvedIds.length > 0) {
       setSelectedCandidateIds(approvedIds);
     } else if (candidates.length > 0) {
-      setSelectedCandidateIds([candidates[0].id]);
+      const hasCopyCounts = candidates.some(
+        (c: any) => Number(c.copies ?? c.printQuantity ?? 0) > 0 || /\(\s*Artwork\s+\d+\s+—\s+\d+\s+cop/i.test(String(c.slotLabel || c.originalFileName || '')),
+      );
+      if (hasCopyCounts) {
+        const eligibleIds = candidates
+          .filter((c: any) => !['REJECTED', 'SUPERSEDED', 'INVALID'].includes(String(c.status || '').toUpperCase()))
+          .map((c: any) => c.id);
+        setSelectedCandidateIds(eligibleIds.length > 0 ? eligibleIds : [candidates[0].id]);
+      } else {
+        setSelectedCandidateIds([candidates[0].id]);
+      }
     } else {
       setSelectedCandidateIds([]);
     }
@@ -1174,7 +1215,7 @@ export default function OrderAssignmentCenterPage() {
             <p className="text-xs sm:text-sm text-slate-500 mt-1 font-sans leading-relaxed">
               {currentUser?.role === 'PRODUCTION_HEAD'
                 ? 'Review incoming print jobs and assign dedicated machine operators.'
-                : 'Assign incoming orders to designers and machine operators.'}
+                : 'Review incoming orders, assign designers and route approved work to production.'}
             </p>
           </div>
 
@@ -1788,14 +1829,14 @@ export default function OrderAssignmentCenterPage() {
                                   ? 'Designer assignment is disabled because a Production Operator is assigned'
                                   : 'Edit Prepress Designer'
                               }
-                              className={`text-[10px] font-bold ${
-                                isDesignerDisabled
-                                  ? 'text-slate-400 cursor-not-allowed'
-                                  : 'text-slate-500 hover:text-slate-900 underline cursor-pointer'
-                              }`}
-                            >
-                              Edit
-                            </button>
+                                className={`text-[10px] font-bold ${
+                                  isDesignerDisabled
+                                    ? 'text-slate-400 cursor-not-allowed'
+                                    : 'text-slate-500 hover:text-slate-900 underline cursor-pointer'
+                                }`}
+                              >
+                                Reassign
+                              </button>
                           </div>
                         ) : isDesignerDisabled ? (
                           <Button
@@ -1878,14 +1919,19 @@ export default function OrderAssignmentCenterPage() {
                               + Reassign Operator
                             </Button>
                           ) : order.artworkState === 'READY' ? (
-                            <Button
-                              variant="primary"
-                              size="xs"
-                              onClick={() => handleOpenDrawer(order, 'PRODUCTION')}
-                              className="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold cursor-pointer"
-                            >
-                              + Assign Operator
-                            </Button>
+                            <div className="inline-flex items-center gap-1.5">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-medium">
+                                Not Assigned
+                              </span>
+                              <Button
+                                variant="primary"
+                                size="xs"
+                                onClick={() => handleOpenDrawer(order, 'PRODUCTION')}
+                                className="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold cursor-pointer"
+                              >
+                                + Assign Operator
+                              </Button>
+                            </div>
                           ) : (order.candidateArtworks && order.candidateArtworks.length > 0) || order.artworkState === 'NEEDS_OE_CONFIRMATION' || order.status === 'ARTWORK_REVIEW' ? (
                             <button
                               type="button"
@@ -2598,33 +2644,53 @@ export default function OrderAssignmentCenterPage() {
             </div>
 
             {/* Instruction banner */}
-            <div className="px-6 py-2.5 bg-amber-50/80 border-b border-amber-200/80 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950 shrink-0">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
-                <span className="font-medium">
-                  The Prepress Designer submitted <strong>{candidateOrder.candidateArtworks?.length || 1} candidate design work(s)</strong>. Select <strong>1 or multiple artworks</strong> to approve and move to production.
-                </span>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {candidateOrder.candidateArtworks && candidateOrder.candidateArtworks.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={handleSelectAllCandidates}
-                    className="text-[11px] font-bold text-amber-950 bg-white hover:bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded transition cursor-pointer"
-                  >
-                    {selectedCandidateIds.length === candidateOrder.candidateArtworks.length
-                      ? 'Clear All'
-                      : `Select All (${candidateOrder.candidateArtworks.length})`}
-                  </button>
-                )}
-                <span className="text-[11px] font-mono font-bold text-emerald-900 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded whitespace-nowrap">
-                  {selectedCandidateIds.length} Selected
-                </span>
-                <span className="text-[11px] font-mono font-bold text-amber-900 bg-amber-200/80 px-2.5 py-0.5 rounded whitespace-nowrap">
-                  Role: {isProductionHead ? 'Production Head' : 'Operations Manager'}
-                </span>
-              </div>
-            </div>
+            {/* Instruction & Summary banner */}
+            {(() => {
+              const cands = candidateOrder.candidateArtworks || [];
+              const getCandCopies = (c: any): number => {
+                const direct = Number(c?.copies ?? c?.printQuantity ?? 0);
+                if (direct > 0) return direct;
+                const match = String(c?.slotLabel || c?.originalFileName || '').match(/(\d+)\s+cop(?:y|ies)/i);
+                return match ? Number(match[1]) : 0;
+              };
+              const isFlexibleOrder = cands.some((c: any) => getCandCopies(c) > 0);
+              const totalOrderQty = Number(candidateOrder.specs?.quantity || 0);
+              const selectedPrintQty = cands
+                .filter((c: any) => selectedCandidateIds.includes(c.id))
+                .reduce((sum: number, c: any) => sum + getCandCopies(c), 0);
+
+              return (
+                <div className="px-6 py-2.5 bg-amber-50/80 border-b border-amber-200/80 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950 shrink-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
+                    <span className="font-medium">
+                      {isFlexibleOrder
+                        ? `Order Quantity: ${totalOrderQty} pcs · Total Artworks: ${cands.length} · Selected Print Quantity: ${selectedPrintQty}/${totalOrderQty} pcs`
+                        : `The Prepress Designer submitted ${cands.length || 1} candidate design work(s). Select 1 or multiple artworks to approve and move to production.`}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {cands.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={handleSelectAllCandidates}
+                        className="text-[11px] font-bold text-amber-950 bg-white hover:bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded transition cursor-pointer"
+                      >
+                        {selectedCandidateIds.length === cands.length
+                          ? 'Clear All'
+                          : `Select All (${cands.length})`}
+                      </button>
+                    )}
+                    <span className="text-[11px] font-mono font-bold text-emerald-900 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded whitespace-nowrap">
+                      {selectedCandidateIds.length} Selected
+                    </span>
+                    <span className="text-[11px] font-mono font-bold text-amber-900 bg-amber-200/80 px-2.5 py-0.5 rounded whitespace-nowrap">
+                      Role: {isProductionHead ? 'Production Head' : 'Operations Manager'}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Scrollable Content: Candidate Cards Grid */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
@@ -2632,7 +2698,9 @@ export default function OrderAssignmentCenterPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {candidateOrder.candidateArtworks.map((cand: any, idx: number) => {
                     const isSelected = selectedCandidateIds.includes(cand.id);
-                    const resolvedUrl = resolveArtworkUrl(cand.proofUrl || cand.storageKey);
+                    const resolvedUrl = resolveImageUrl(
+                      cand.proofUrl || cand.fileUrl || cand.artworkUrl || cand.storageKey,
+                    );
                     const formattedSize = cand.fileSize
                       ? typeof cand.fileSize === 'string' && cand.fileSize.includes('MB')
                         ? cand.fileSize
@@ -2653,15 +2721,33 @@ export default function OrderAssignmentCenterPage() {
                       >
                         {/* Top badges */}
                         <div className="flex items-center justify-between gap-1 mb-2">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10.5px] font-mono font-black ${
-                              isSelected
-                                ? 'bg-amber-500 text-slate-950'
-                                : 'bg-slate-100 text-slate-700 group-hover:bg-slate-200'
-                            }`}
-                          >
-                            Option V{cand.versionNumber || idx + 1}
-                          </span>
+                          {(() => {
+                            const directCopies = Number(cand?.copies ?? cand?.printQuantity ?? 0);
+                            const matchCopies = String(cand?.slotLabel || cand?.originalFileName || '').match(/(\d+)\s+cop(?:y|ies)/i);
+                            const candCopies = directCopies > 0 ? directCopies : matchCopies ? Number(matchCopies[1]) : 0;
+                            const artNumMatch = String(cand?.slotLabel || cand?.originalFileName || '').match(/Artwork\s+(\d+)/i);
+                            const artNum = Number(cand?.artworkNumber ?? cand?.setNumber ?? (artNumMatch ? artNumMatch[1] : idx + 1));
+                            return (
+                              <>
+                                <span
+                                  className={`px-2 py-0.5 rounded text-[10.5px] font-mono font-black ${
+                                    isSelected
+                                      ? 'bg-amber-500 text-slate-950'
+                                      : 'bg-slate-100 text-slate-700 group-hover:bg-slate-200'
+                                  }`}
+                                >
+                                  {candCopies > 0
+                                    ? `Artwork ${artNum}`
+                                    : `Option V${cand.versionNumber || idx + 1}`}
+                                </span>
+                                {candCopies > 0 && (
+                                  <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-[#FFF9E0] text-slate-900 border border-[#F4C41C]">
+                                    Print Quantity: {candCopies} {candCopies === 1 ? 'copy' : 'copies'}
+                                  </span>
+                                )}
+                              </>
+                            );
+                          })()}
                           {cand.isApproved && (
                             <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
                               CURRENT APPROVED

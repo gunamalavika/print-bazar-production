@@ -19,7 +19,9 @@ import {
   X,
   Layers,
   Headphones,
+  FileText,
 } from 'lucide-react';
+import { RequestQuoteModal } from '@/components/store/RequestQuoteModal';
 import { useAuth } from '@/lib/auth-context';
 import { useWishlist } from '@/lib/wishlist';
 import { api, ResolvedNavMenu, ResolvedNavGroup } from '@/lib/api';
@@ -53,6 +55,23 @@ export function Navbar() {
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchDrawerOpen, setSearchDrawerOpen] = useState(false);
+  const [quoteModalOpen, setQuoteModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (sessionStorage.getItem('pb2_quote_popup_shown') === '1') return;
+    const blockedRoutes = ['/checkout', '/login', '/register'];
+    if (blockedRoutes.some((r) => pathname?.startsWith(r))) return;
+
+    const timer = window.setTimeout(() => {
+      if (sessionStorage.getItem('pb2_quote_popup_shown') === '1') return;
+      if (searchDrawerOpen || mobileMenuOpen) return;
+      sessionStorage.setItem('pb2_quote_popup_shown', '1');
+      setQuoteModalOpen(true);
+    }, 10000);
+
+    return () => window.clearTimeout(timer);
+  }, [pathname, searchDrawerOpen, mobileMenuOpen]);
   const [cartCount, setCartCount] = useState<number>(0);
   const { wishlistCount } = useWishlist();
 
@@ -476,6 +495,19 @@ export function Navbar() {
                   <span>Login</span>
                 </Link>
               )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    sessionStorage.setItem('pb2_quote_popup_shown', '1');
+                  }
+                  setQuoteModalOpen(true);
+                }}
+                className="hidden sm:inline-flex items-center px-4 py-1.5 rounded-full bg-[#F4C41C] text-black text-[13px] font-bold border border-black/10 shadow-xs hover:bg-[#E0B212] transition-colors cursor-pointer shrink-0"
+              >
+                <span>Request a Quote</span>
+              </button>
             </div>
           </div>
         </header>
@@ -910,6 +942,17 @@ export function Navbar() {
       <SearchDrawer
         isOpen={searchDrawerOpen}
         onClose={() => setSearchDrawerOpen(false)}
+      />
+
+      {/* 5. REQUEST A QUOTE POPUP */}
+      <RequestQuoteModal
+        isOpen={quoteModalOpen}
+        onClose={() => {
+          setQuoteModalOpen(false);
+          if (typeof window !== 'undefined') {
+            sessionStorage.setItem('pb2_quote_popup_shown', '1');
+          }
+        }}
       />
     </div>
   );

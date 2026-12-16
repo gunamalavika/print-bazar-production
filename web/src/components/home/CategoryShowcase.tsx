@@ -27,8 +27,8 @@ export function CategoryShowcase() {
       .then((data) => {
         if (!isMounted) return;
         const list = Array.isArray(data) ? data : [];
-        // Show only active categories, preserving backend sortOrder
-        const activeList = list.filter((c) => c.isActive !== false);
+        // Show only active main categories, preserving backend sortOrder
+        const activeList = list.filter((c) => c.isActive !== false && !c.parentId);
         setCategories(activeList);
       })
       .catch((err) => {
@@ -132,7 +132,7 @@ export function CategoryShowcase() {
           ) : (
             <div
               ref={scrollRef}
-              className="flex flex-nowrap items-stretch gap-4 overflow-x-auto scroll-smooth py-1 touch-pan-x [&::-webkit-scrollbar]:hidden"
+              className="flex flex-nowrap items-stretch gap-4 overflow-x-auto scroll-smooth py-1 [&::-webkit-scrollbar]:hidden"
               style={{
                 scrollbarWidth: 'none',
                 msOverflowStyle: 'none',

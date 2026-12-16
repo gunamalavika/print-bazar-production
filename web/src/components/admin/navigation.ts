@@ -150,6 +150,17 @@ export const CANONICAL_ADMIN_NAV: AdminNavItem[] = [
     order: 18,
     description: 'Storefront categories & ordering',
   },
+  {
+    id: 'product-badges',
+    label: 'Product Badges',
+    href: '/admin/product-badges',
+    icon: RiListCheck2,
+    requiredPermissions: ['orders.write', 'pricing.write'],
+    matchMode: 'any',
+    section: 'CATALOGUE_INVENTORY',
+    order: 19,
+    description: 'Reusable product badges',
+  },
 
 
   // SECTION: CORE OPERATIONS

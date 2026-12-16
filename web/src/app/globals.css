@@ -49,6 +49,11 @@
     padding: 0;
     overscroll-behavior-x: none;
     -webkit-overflow-scrolling: touch;
+    touch-action: manipulation;
+  }
+  [class*="overflow-x-auto"] {
+    touch-action: pan-x pan-y;
+    -webkit-overflow-scrolling: touch;
   }
   body {
     font-family: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -175,27 +180,57 @@
   border-color: #E5E5E5;
 }
 
-/* Global Customer-Facing Storefront Container (1240px) */
+/* Global Customer-Facing Storefront Container (Responsive Fluid) */
 .store-container {
   width: 100%;
-  max-width: 1240px;
+  max-width: 100%;
   margin-left: auto;
   margin-right: auto;
-  padding-left: 1rem;
-  padding-right: 1rem;
+  padding-left: 16px;
+  padding-right: 16px;
 }
 
 @media (min-width: 640px) {
   .store-container {
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
+    padding-left: 24px;
+    padding-right: 24px;
   }
 }
 
 @media (min-width: 1024px) {
   .store-container {
-    padding-left: 2rem;
-    padding-right: 2rem;
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}
+
+@media (min-width: 1360px) {
+  .store-container {
+    max-width: 1240px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .store-container {
+    max-width: 1344px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .store-container {
+    max-width: 1480px;
+  }
+}
+
+@media (min-width: 1920px) {
+  .store-container {
+    max-width: 1680px;
+  }
+}
+
+@media (min-width: 2560px) {
+  .store-container {
+    max-width: 1920px;
   }
 }
 

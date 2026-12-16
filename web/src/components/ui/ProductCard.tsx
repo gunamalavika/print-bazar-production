@@ -24,6 +24,12 @@ export interface ProductCardProps {
   image?: string | null;
   fallbackImage?: string;
   tag?: string;
+  badge?: {
+    name: string;
+    backgroundColor: string;
+    textColor: string;
+    isActive?: boolean;
+  } | null;
   sku?: string;
   categoryName?: string;
   productionDays?: number | string;
@@ -50,6 +56,7 @@ export function ProductCard({
   href,
   image,
   tag,
+  badge,
   actionText = 'Add to Cart',
   className = '',
   onAddToCart,
@@ -140,12 +147,19 @@ export function ProductCard({
         />
       </button>
 
-      {/* Top-Right Theme Badge */}
-      {topRightBadge && (
+      {/* Top-Right Reusable Product Badge or Theme Badge */}
+      {badge && badge.isActive !== false ? (
+        <span
+          style={{ backgroundColor: badge.backgroundColor, color: badge.textColor }}
+          className="absolute top-2.5 right-2.5 z-10 text-[11px] font-semibold px-2.5 py-1 rounded-full max-w-[130px] truncate pointer-events-none"
+        >
+          {badge.name}
+        </span>
+      ) : topRightBadge ? (
         <span className="absolute top-2.5 right-2.5 z-10 bg-[#F4C41C] text-black text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-black/15 shadow-2xs tracking-tight font-sans uppercase">
           {topRightBadge}
         </span>
-      )}
+      ) : null}
 
       {/* Edge-to-Edge Product Image Container */}
       <div className="w-full h-40 sm:h-44 lg:h-48 flex items-center justify-center overflow-hidden shrink-0">

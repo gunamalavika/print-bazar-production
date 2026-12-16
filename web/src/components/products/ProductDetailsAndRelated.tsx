@@ -487,6 +487,22 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                       </p>
                     )}
                   </div>
+
+                  {Array.isArray(product.keyPoints) && product.keyPoints.length > 0 && (
+                    <div className="pt-2">
+                      <h4 className="text-sm sm:text-base font-bold text-slate-900 mb-2.5 font-sans">
+                        Key Highlights
+                      </h4>
+                      <div className="space-y-2 text-xs sm:text-sm text-slate-700">
+                        {product.keyPoints.map((point, idx) => (
+                          <div key={idx} className="flex items-start gap-2">
+                            <span className="text-[#F4C41C] font-bold leading-snug shrink-0">✓</span>
+                            <span className="leading-snug">{point}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Right Specification Metadata Card */}
@@ -661,7 +677,7 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
               {/* Horizontally scrollable row with touch swipe and snap */}
               <div
                 ref={scrollRef}
-                className="flex flex-nowrap items-stretch gap-3 sm:gap-4 overflow-x-auto scroll-smooth py-1 snap-x snap-mandatory touch-pan-x [&::-webkit-scrollbar]:hidden"
+                className="flex flex-nowrap items-stretch gap-3 sm:gap-4 overflow-x-auto scroll-smooth py-1 snap-x snap-mandatory [&::-webkit-scrollbar]:hidden"
                 style={{
                   scrollbarWidth: 'none',
                   msOverflowStyle: 'none',
@@ -699,6 +715,7 @@ export function ProductDetailsAndRelated({ product }: ProductDetailsAndRelatedPr
                         maxQuantity={item.maxQuantity}
                         href={`/products/${item.slug}`}
                         image={primaryImage}
+                        badge={(item as any).badge || null}
                       />
                     </div>
                   );

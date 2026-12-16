@@ -24,11 +24,17 @@ import {
   Sparkles,
   BookOpen,
   ExternalLink,
+  ListChecks,
+  Plus,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 
 interface StudioTabHowToOrderProps {
   description: string;
   setDescription: (val: string) => void;
+  keyPoints?: string[];
+  setKeyPoints?: (val: string[]) => void;
   designGuidelines: string;
   setDesignGuidelines: (val: string) => void;
   designGuidelinesPdfUrl: string;
@@ -75,6 +81,8 @@ const CTA_ICON_OPTIONS: Array<{ value: HowToOrderCtaIcon; label: string }> = [
 export function StudioTabHowToOrder({
   description,
   setDescription,
+  keyPoints = [],
+  setKeyPoints,
   designGuidelines,
   setDesignGuidelines,
   designGuidelinesPdfUrl,
@@ -89,6 +97,15 @@ export function StudioTabHowToOrder({
   const [thumbError, setThumbError] = useState<string | null>(null);
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
+  const [newKeyPointInput, setNewKeyPointInput] = useState('');
+
+  const handleAddKeyPoint = () => {
+    const trimmed = newKeyPointInput.trim();
+    if (!trimmed || !setKeyPoints) return;
+    setKeyPoints([...keyPoints, trimmed]);
+    setNewKeyPointInput('');
+    onChange();
+  };
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pdfInputRef = useRef<HTMLInputElement>(null);
 
@@ -230,6 +247,175 @@ export function StudioTabHowToOrder({
             placeholder="Detailed commercial print specifications, finishes, and paper quality..."
             className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-black shadow-2xs leading-relaxed"
           />
+        </div>
+      </div>
+
+      {/* SECTION 1B – KEY HIGHLIGHTS & BULLET POINTS */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 rounded-md bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+              <ListChecks className="w-3.5 h-3.5" />
+            </div>
+            <div>
+              <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                Key Highlights & Bullet Points (Storefront Checklist)
+              </h3>
+              <p className="text-xs text-slate-500">
+                These bullet points are displayed below the Product Description inside the storefront Overview tab.
+              </p>
+            </div>
+          </div>
+          <span className="text-[11px] font-mono text-slate-400 self-start sm:self-auto">
+            {keyPoints.length} point{keyPoints.length === 1 ? '' : 's'} configured
+          </span>
+        </div>
+
+        {/* Quick Preset Suggestions */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          <span className="text-[10.5px] font-semibold text-slate-400 mr-1">Quick Add:</span>
+          {[
+            'Calibrated commercial-grade substrates & vibrant inks',
+            'Multiple sizes, styles & customization formats',
+            'Custom finishes: matte, gloss, UV, foil stamping',
+            'Precision die-cut trims & reinforced hardware',
+            'Low MOQ & progressive bulk discounts',
+            'Free pre-flight artwork proofing by experts',
+          ].map((preset, pIdx) => {
+            const alreadyHas = keyPoints.includes(preset);
+            return (
+              <button
+                key={pIdx}
+                type="button"
+                disabled={alreadyHas}
+                onClick={() => {
+                  if (!alreadyHas && setKeyPoints) {
+                    setKeyPoints([...keyPoints, preset]);
+                    onChange();
+                  }
+                }}
+                className={`text-[10.5px] px-2 py-0.5 rounded-full border transition-colors flex items-center gap-1 ${
+                  alreadyHas
+                    ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-default'
+                    : 'bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-900 border-slate-200 hover:border-amber-300 cursor-pointer'
+                }`}
+              >
+                <Plus className="w-3 h-3 text-amber-600" />
+                <span>{preset.length > 32 ? preset.slice(0, 30) + '...' : preset}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Existing Key Points List (Vertical Stack) */}
+        {keyPoints.length > 0 ? (
+          <div className="space-y-2 pt-1">
+            {keyPoints.map((point, idx) => (
+              <div
+                key={idx}
+                className="flex items-center gap-2 p-2 bg-slate-50 hover:bg-slate-100/70 border border-slate-200 rounded-lg group transition-colors"
+              >
+                <span className="w-5 h-5 rounded bg-amber-400/20 text-amber-800 text-[10px] font-mono font-bold flex items-center justify-center flex-shrink-0">
+                  {idx + 1}
+                </span>
+                <input
+                  type="text"
+                  value={point}
+                  onChange={(e) => {
+                    if (setKeyPoints) {
+                      const updated = [...keyPoints];
+                      updated[idx] = e.target.value;
+                      setKeyPoints(updated);
+                      onChange();
+                    }
+                  }}
+                  placeholder={`Key point #${idx + 1}...`}
+                  className="flex-1 bg-white border border-slate-200 focus:border-amber-500 rounded px-2.5 py-1 text-xs text-slate-900 focus:outline-none shadow-2xs"
+                />
+                <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => {
+                      if (idx > 0 && setKeyPoints) {
+                        const updated = [...keyPoints];
+                        const temp = updated[idx - 1];
+                        updated[idx - 1] = updated[idx];
+                        updated[idx] = temp;
+                        setKeyPoints(updated);
+                        onChange();
+                      }
+                    }}
+                    className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                    title="Move Up"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === keyPoints.length - 1}
+                    onClick={() => {
+                      if (idx < keyPoints.length - 1 && setKeyPoints) {
+                        const updated = [...keyPoints];
+                        const temp = updated[idx + 1];
+                        updated[idx + 1] = updated[idx];
+                        updated[idx] = temp;
+                        setKeyPoints(updated);
+                        onChange();
+                      }
+                    }}
+                    className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 disabled:cursor-not-allowed"
+                    title="Move Down"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (setKeyPoints) {
+                        setKeyPoints(keyPoints.filter((_, i) => i !== idx));
+                        onChange();
+                      }
+                    }}
+                    className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
+                    title="Delete point"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="p-3 bg-slate-50 border border-dashed border-slate-200 rounded-lg text-center text-xs text-slate-500">
+            No custom key points yet. Add bullet points above or below to display them under Product Description.
+          </div>
+        )}
+
+        {/* Add New Key Point Input */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+          <input
+            type="text"
+            value={newKeyPointInput}
+            onChange={(e) => setNewKeyPointInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleAddKeyPoint();
+              }
+            }}
+            placeholder="Type a new key highlight and press Enter or click Add..."
+            className="flex-1 bg-white border border-slate-300 focus:border-amber-500 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none shadow-2xs"
+          />
+          <button
+            type="button"
+            onClick={handleAddKeyPoint}
+            disabled={!newKeyPointInput.trim()}
+            className="px-4 py-2 rounded-lg bg-[#F4C41C] hover:bg-[#E0B212] disabled:bg-slate-200 disabled:text-slate-400 text-black font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Point</span>
+          </button>
         </div>
       </div>
 

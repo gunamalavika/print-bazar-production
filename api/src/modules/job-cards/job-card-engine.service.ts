@@ -346,8 +346,32 @@ export class JobCardEngineService {
               },
             },
             statusHistory: {
+              include: {
+                changedBy: {
+                  select: { id: true, fullName: true, role: true },
+                },
+              },
               orderBy: { createdAt: 'desc' },
               take: 20,
+            },
+            assignments: {
+              include: {
+                assignedUser: {
+                  select: { id: true, fullName: true, role: true },
+                },
+                assignedByUser: {
+                  select: { id: true, fullName: true, role: true },
+                },
+              },
+              orderBy: { createdAt: 'desc' },
+            },
+            operationalNotes: {
+              include: {
+                author: {
+                  select: { id: true, fullName: true, role: true },
+                },
+              },
+              orderBy: { createdAt: 'desc' },
             },
           },
         },
@@ -361,6 +385,8 @@ export class JobCardEngineService {
                 },
               },
             },
+            variants: true,
+            personalizationRecords: true,
             artworkVersions: {
               orderBy: { versionNumber: 'desc' },
             },

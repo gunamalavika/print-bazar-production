@@ -646,7 +646,7 @@ export default function OperationalOrderDetailPage({
                     <DesignBriefSummaryCard
                       brief={it.designBrief || it.specifications?.designBrief}
                       title={`Design Brief — ${it.productName}`}
-                      oeEditable={true}
+                      oeEditable={!isProductionHead}
                       onSaveOeConfirmation={async (data) => {
                         await api.oeUpdateOrderItemDesignBrief(order.id, it.id, data);
                         await loadOrderDetail();

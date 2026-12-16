@@ -616,6 +616,10 @@ export class CreateProductDto {
 
   @IsString()
   @IsOptional()
+  badgeId?: string | null;
+
+  @IsString()
+  @IsOptional()
   description?: string;
 
   @IsEnum(ProductStatusDto)
@@ -853,6 +857,10 @@ export class UpdateProductDto {
   @IsString()
   @IsOptional()
   sku?: string;
+
+  @IsString()
+  @IsOptional()
+  badgeId?: string | null;
 
   @IsString()
   @IsOptional()
@@ -1127,6 +1135,10 @@ export class UpdateInventoryItemDto {
   @IsString()
   @IsOptional()
   sku?: string;
+
+  @IsString()
+  @IsOptional()
+  badgeId?: string | null;
 
   @IsEnum(InventoryCategoryDto)
   @IsOptional()

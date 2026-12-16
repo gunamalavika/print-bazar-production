@@ -15,6 +15,11 @@ import {
   Printer,
   ChevronRight,
   ShoppingBag,
+  MapPin,
+  Phone,
+  Mail,
+  Clock,
+  Navigation,
 } from 'lucide-react';
 import {
   RiLoader4Line,
@@ -32,7 +37,13 @@ import {
   RiCheckLine,
 } from 'react-icons/ri';
 import { formatCurrency, getEstimatedDeliveryText } from '@/lib/utils';
-import { api, ShippingTaxCalculationResult } from '@/lib/api';
+import {
+  api,
+  ShippingTaxCalculationResult,
+  CustomerAddress,
+  getCustomerAddresses,
+  createCustomerAddress,
+} from '@/lib/api';
 import { validateDesignBrief } from '@/components/design/CommonDesignBriefForm';
 import { useAuth } from '@/lib/auth-context';
 import { CustomerAuthModal } from '@/components/auth/CustomerAuthModal';
@@ -246,7 +257,24 @@ export default function CheckoutPage() {
     }
   }, [deliveryMethod, paymentMode]);
 
-  // Pre-fill user data
+  // Saved Addresses State
+  const [savedAddresses, setSavedAddresses] = useState<CustomerAddress[]>([]);
+  const [selectedSavedAddressId, setSelectedSavedAddressId] = useState<string | null>(null);
+  const [saveNewAddressForFuture, setSaveNewAddressForFuture] = useState<boolean>(false);
+  const [storePickupInfo, setStorePickupInfo] = useState<any>(null);
+
+  useEffect(() => {
+    api
+      .getSiteSettings()
+      .then((res: any) => {
+        if (res?.storePickup) {
+          setStorePickupInfo(res.storePickup);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Pre-fill user data & saved addresses
   useEffect(() => {
     if (user) {
       setCustomerDetails((prev) => ({
@@ -260,6 +288,29 @@ export default function CheckoutPage() {
         contactName: user.fullName || prev.contactName,
         phone: user.phone || prev.phone,
       }));
+      getCustomerAddresses()
+        .then((list) => {
+          const shippingList = (Array.isArray(list) ? list : []).filter(
+            (a) => a.type === 'SHIPPING' || !a.type,
+          );
+          setSavedAddresses(shippingList);
+          const defaultAddr = shippingList.find((a) => a.isDefault) || shippingList[0];
+          if (defaultAddr) {
+            setSelectedSavedAddressId(defaultAddr.id);
+            setShippingAddress({
+              contactName: defaultAddr.contactName,
+              phone: defaultAddr.phone,
+              street: defaultAddr.street,
+              city: defaultAddr.city,
+              state: defaultAddr.state,
+              postalCode: defaultAddr.postalCode,
+              country: defaultAddr.country || 'India',
+            });
+          }
+        })
+        .catch(() => {
+          setSavedAddresses([]);
+        });
     }
   }, [user]);
 
@@ -438,6 +489,26 @@ export default function CheckoutPage() {
   const isItemMissingArtwork = (item: CheckoutCartItem): boolean => {
     if (!item) return false;
 
+    // 0. Flexible Artwork & Copies mode
+    if (item.artworkConfig?.artworkUploadMode === 'FLEXIBLE_COPIES') {
+      const status = item.artworkConfig?.status || 'DISABLED';
+      if (status !== 'REQUIRED') return false;
+      const sets: any[] = Array.isArray(item.artworkConfig?.artworkSets)
+        ? item.artworkConfig.artworkSets
+        : [];
+      const orderQty = Number(item.quantity) || 1;
+      const totalCopies = sets.reduce((sum, s) => sum + (Number(s?.copies) || 0), 0);
+      if (sets.length === 0 || totalCopies !== orderQty) return true;
+      const requiredSlots = (item.artworkConfig?.slots || []).filter((s: any) => s.isRequired !== false);
+      return !sets.every((s: any) => {
+        const fMap = s?.files || {};
+        if (requiredSlots.length === 0) {
+          return Object.values(fMap).some((f: any) => Boolean(f?.fileUrl || f?.storageKey));
+        }
+        return requiredSlots.every((sl: any) => Boolean(fMap[sl.slotKey]?.fileUrl || fMap[sl.slotKey]?.storageKey));
+      });
+    }
+
     // 1. If the customer hired a designer or design assistance is required, customer file uploads are NOT required
     if (
       item.hasDesignService ||
@@ -536,14 +607,17 @@ export default function CheckoutPage() {
   }, [cartItems]);
 
   const hasMissingDesignBrief = useMemo(() => {
-    return cartItems.some(
-      (item) =>
-        Boolean(
-          item.hasDesignService ||
-            item.selectedDesignService ||
-            item.artworkConfig?.designServiceRequirement === 'REQUIRED'
-        ) && !validateDesignBrief(item.designBrief).isValid
-    );
+    return cartItems.some((item) => {
+      const requiresBrief =
+        item.artworkConfig?.requireDesignBrief !== undefined
+          ? Boolean(item.artworkConfig.requireDesignBrief)
+          : Boolean(
+              item.hasDesignService ||
+                item.selectedDesignService ||
+                item.artworkConfig?.designServiceRequirement === 'REQUIRED'
+            );
+      return requiresBrief && !validateDesignBrief(item.designBrief).isValid;
+    });
   }, [cartItems]);
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
@@ -593,6 +667,25 @@ export default function CheckoutPage() {
     try {
       // Generate client idempotency key to prevent accidental duplicate submission
       const idempotencyKey = `chk_${customerDetails.email.replace(/[^a-zA-Z0-9]/g, '_')}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+      // Optionally save new address for future orders
+      if (deliveryMethod === 'COURIER' && saveNewAddressForFuture && user && !selectedSavedAddressId) {
+        try {
+          await createCustomerAddress({
+            type: 'SHIPPING',
+            contactName: shippingAddress.contactName || customerDetails.fullName,
+            phone: shippingAddress.phone || customerDetails.phone,
+            street: shippingAddress.street,
+            city: shippingAddress.city,
+            state: shippingAddress.state,
+            postalCode: shippingAddress.postalCode,
+            country: 'India',
+            isDefault: savedAddresses.length === 0,
+          });
+        } catch {
+          // Non-blocking: order creation continues even if address-book save fails
+        }
+      }
 
       // 1. Create Master Order Record via Authoritative API preserving EVERY cart item
       const orderPayload = {
@@ -875,11 +968,83 @@ export default function CheckoutPage() {
               {/* Delivery Address Form */}
               {deliveryMethod === 'COURIER' ? (
                 <div className="pt-2 space-y-3">
+                  {savedAddresses.length > 0 && (
+                    <div className="space-y-2 pb-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-900">Saved Addresses</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedSavedAddressId(null);
+                            setShippingAddress({
+                              contactName: customerDetails.fullName,
+                              phone: customerDetails.phone,
+                              street: '',
+                              city: '',
+                              state: '',
+                              postalCode: '',
+                              country: 'India',
+                            });
+                          }}
+                          className="text-xs font-semibold text-black underline cursor-pointer"
+                        >
+                          + Add New Address
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {savedAddresses.map((addr) => {
+                          const isSelected = selectedSavedAddressId === addr.id;
+                          return (
+                            <button
+                              key={addr.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedSavedAddressId(addr.id);
+                                setSaveNewAddressForFuture(false);
+                                setShippingAddress({
+                                  contactName: addr.contactName,
+                                  phone: addr.phone,
+                                  street: addr.street,
+                                  city: addr.city,
+                                  state: addr.state,
+                                  postalCode: addr.postalCode,
+                                  country: addr.country || 'India',
+                                });
+                              }}
+                              className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
+                                isSelected
+                                  ? 'border-[#F4C41C] bg-[#FFF9D6]/40 shadow-2xs'
+                                  : 'border-slate-200 bg-white hover:border-slate-300'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-bold text-slate-900 truncate">
+                                  {addr.contactName}
+                                </span>
+                                {addr.isDefault && (
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#FFF9D6] border border-[#F4C41C] text-black shrink-0">
+                                    Default Address
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-slate-600 mt-1 line-clamp-2">
+                                {addr.street}, {addr.city}, {addr.state} - {addr.postalCode}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   <Input
                     label="Street Address / Building / Area"
                     required
                     value={shippingAddress.street}
-                    onChange={(e) => setShippingAddress({ ...shippingAddress, street: e.target.value })}
+                    onChange={(e) => {
+                      setSelectedSavedAddressId(null);
+                      setShippingAddress({ ...shippingAddress, street: e.target.value });
+                    }}
                     placeholder="House / Flat No., Street, Landmark"
                   />
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -919,6 +1084,20 @@ export default function CheckoutPage() {
                     />
                   </div>
 
+                  {/* Save this address for future orders */}
+                  {user && !selectedSavedAddressId && (
+                    <label className="flex items-center gap-2 pt-1 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={saveNewAddressForFuture}
+                        onChange={(e) => setSaveNewAddressForFuture(e.target.checked)}
+                      />
+                      <span className="text-xs font-medium text-slate-700">
+                        Save this address for future orders
+                      </span>
+                    </label>
+                  )}
+
                   {/* Non-Serviceable Pincode Warning */}
                   {isNonServiceablePincode && (
                     <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-start gap-2">
@@ -936,10 +1115,152 @@ export default function CheckoutPage() {
                   {/* Shipping Partners selection temporarily on hold */}
                 </div>
               ) : (
-                <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-700 space-y-1">
-                  <p className="font-bold text-slate-900">Pickup Location:</p>
-                  <p>Print Bazzar Facility • Mon–Sat 9:00 AM – 8:00 PM</p>
-                  <p className="text-[11px] text-slate-500">You will receive an update as soon as your job completes quality check.</p>
+                <div className="p-5 sm:p-6 bg-white rounded-xl border border-neutral-200 text-xs sm:text-sm text-neutral-700 space-y-4">
+                  {/* Header */}
+                  <div className="flex items-center gap-3">
+                    <span className="w-9 h-9 rounded-lg bg-[#FFF9D6] flex items-center justify-center shrink-0">
+                      <Store className="w-4 h-4 text-black" />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-500 block">
+                        Pickup Location
+                      </span>
+                      {storePickupInfo?.storeName && (
+                        <h3 className="text-sm sm:text-base font-bold text-black truncate">
+                          {storePickupInfo.storeName}
+                        </h3>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Two-Column Info Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Store Address */}
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-7 h-7 rounded-md bg-[#FFF9D6] flex items-center justify-center shrink-0 mt-0.5">
+                        <MapPin className="w-3.5 h-3.5 text-black" />
+                      </span>
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-medium text-neutral-500 block">Store Address</span>
+                        {storePickupInfo?.address ? (
+                          <p className="text-xs sm:text-sm text-black leading-relaxed break-words">
+                            {storePickupInfo.address}
+                          </p>
+                        ) : (
+                          <p className="text-xs text-amber-700">
+                            Store pickup address is not configured yet.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Contact Number */}
+                    {(storePickupInfo?.phone || storePickupInfo?.alternatePhone) && (
+                      <div className="flex items-start gap-2.5">
+                        <span className="w-7 h-7 rounded-md bg-[#FFF9D6] flex items-center justify-center shrink-0 mt-0.5">
+                          <Phone className="w-3.5 h-3.5 text-black" />
+                        </span>
+                        <div className="min-w-0 space-y-0.5">
+                          <span className="text-[11px] font-medium text-neutral-500 block">Contact Number</span>
+                          {storePickupInfo?.phone && (
+                            <a
+                              href={`tel:${storePickupInfo.phone}`}
+                              className="block text-xs sm:text-sm font-medium text-black hover:text-neutral-700"
+                            >
+                              {storePickupInfo.phone}
+                            </a>
+                          )}
+                          {storePickupInfo?.alternatePhone && (
+                            <a
+                              href={`tel:${storePickupInfo.alternatePhone}`}
+                              className="block text-xs text-neutral-600 hover:text-black"
+                            >
+                              {storePickupInfo.alternatePhone}
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Email Address */}
+                    {storePickupInfo?.email && (
+                      <div className="flex items-start gap-2.5">
+                        <span className="w-7 h-7 rounded-md bg-[#FFF9D6] flex items-center justify-center shrink-0 mt-0.5">
+                          <Mail className="w-3.5 h-3.5 text-black" />
+                        </span>
+                        <div className="min-w-0">
+                          <span className="text-[11px] font-medium text-neutral-500 block">Email Address</span>
+                          <a
+                            href={`mailto:${storePickupInfo.email}`}
+                            className="text-xs sm:text-sm font-medium text-black hover:text-neutral-700 break-all"
+                          >
+                            {storePickupInfo.email}
+                          </a>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Opening Hours */}
+                    {(storePickupInfo?.openingDays ||
+                      storePickupInfo?.openingTime ||
+                      storePickupInfo?.closingTime) && (
+                      <div className="flex items-start gap-2.5">
+                        <span className="w-7 h-7 rounded-md bg-[#FFF9D6] flex items-center justify-center shrink-0 mt-0.5">
+                          <Clock className="w-3.5 h-3.5 text-black" />
+                        </span>
+                        <div className="min-w-0">
+                          <span className="text-[11px] font-medium text-neutral-500 block">Opening Hours</span>
+                          <p className="text-xs sm:text-sm font-medium text-black">
+                            {[
+                              storePickupInfo.openingDays,
+                              [storePickupInfo.openingTime, storePickupInfo.closingTime]
+                                .filter(Boolean)
+                                .join(' – '),
+                            ]
+                              .filter(Boolean)
+                              .join(' • ')}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {storePickupInfo?.pickupInstructions && (
+                    <p className="text-xs text-neutral-600 bg-neutral-50 p-3 rounded-lg border border-neutral-200">
+                      {storePickupInfo.pickupInstructions}
+                    </p>
+                  )}
+
+                  {storePickupInfo?.googleMapsEmbedUrl &&
+                    storePickupInfo.googleMapsEmbedUrl.startsWith('https://') && (
+                      <div className="rounded-lg overflow-hidden border border-neutral-200 h-44">
+                        <iframe
+                          src={storePickupInfo.googleMapsEmbedUrl}
+                          title="Store Pickup Location Map"
+                          className="w-full h-full border-0"
+                          loading="lazy"
+                          referrerPolicy="no-referrer-when-downgrade"
+                        />
+                      </div>
+                    )}
+
+                  {/* Bottom Divider & Action Row */}
+                  <div className="pt-3.5 border-t border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p className="text-xs text-neutral-500">
+                      We&apos;ll notify you when your order is ready for pickup.
+                    </p>
+                    {storePickupInfo?.googleMapsUrl && (
+                      <a
+                        href={storePickupInfo.googleMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F4C41C] hover:bg-[#E0B212] text-black font-semibold text-xs transition-colors shrink-0"
+                      >
+                        <Navigation className="w-3.5 h-3.5" />
+                        <span>Get Directions</span>
+                      </a>
+                    )}
+                  </div>
                 </div>
               )}
             </div>

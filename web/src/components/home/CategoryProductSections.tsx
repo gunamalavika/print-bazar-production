@@ -121,7 +121,7 @@ function CategoryCarouselSection({ category }: { category: CategoryRowData }) {
           {/* Single-row Horizontally Scrollable Products */}
           <div
             ref={scrollRef}
-            className="flex flex-nowrap items-stretch gap-3 sm:gap-4 overflow-x-auto scroll-smooth py-1 snap-x snap-mandatory touch-pan-x [&::-webkit-scrollbar]:hidden"
+            className="flex flex-nowrap items-stretch gap-3 sm:gap-4 overflow-x-auto scroll-smooth py-1 snap-x snap-mandatory [&::-webkit-scrollbar]:hidden"
             style={{
               scrollbarWidth: 'none',
               msOverflowStyle: 'none',
@@ -146,6 +146,7 @@ function CategoryCarouselSection({ category }: { category: CategoryRowData }) {
                   maxQuantity={product.maxQuantity}
                   href={`/products/${product.slug}`}
                   image={product.image}
+                  badge={(product as any).badge || null}
                 />
               </div>
             ))}
@@ -270,6 +271,7 @@ export function CategoryProductSections() {
             quantityStep: p.quantityStep,
             maxQuantity: p.maxQuantity,
             image: primaryImage,
+            badge: (p as any).badge || null,
           };
         });
 

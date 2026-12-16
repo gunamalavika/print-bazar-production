@@ -68,6 +68,21 @@ export function ProductSetupStudio({
   const [productId, setProductId] = useState<string>(initialProduct?.id || '');
   const [name, setName] = useState(initialProduct?.name || '');
   const [slug, setSlug] = useState(initialProduct?.slug || '');
+  const [badgeId, setBadgeId] = useState<string | null>(
+    (initialProduct as any)?.badgeId || (initialProduct as any)?.badge?.id || null
+  );
+  const [productBadges, setProductBadges] = useState<import('@/lib/api').ProductBadgeItem[]>([]);
+
+  useEffect(() => {
+    import('@/lib/api')
+      .then((m) => m.adminListProductBadges())
+      .then((list) => {
+        setProductBadges(Array.isArray(list) ? list.filter((b) => b.isActive) : []);
+      })
+      .catch(() => {
+        setProductBadges([]);
+      });
+  }, []);
   const [sku, setSku] = useState(
     initialProduct?.sku || (isNew ? getNextAvailableProductSku(existingProducts) : '')
   );
@@ -344,6 +359,7 @@ export function ProductSetupStudio({
       slug: slug.trim(),
       sku: finalSku,
       categoryId,
+      badgeId: badgeId || null,
       status: intendedStatus,
       basePrice: Number(basePrice) || 0,
       pricingModel,
@@ -692,6 +708,9 @@ export function ProductSetupStudio({
             setCodSurcharge={setCodSurcharge}
             images={images}
             setImages={setImages}
+            badgeId={badgeId}
+            setBadgeId={setBadgeId}
+            productBadges={productBadges}
             isNew={isNew}
             productId={productId}
             artworkRequirement={artworkRequirement}
@@ -813,6 +832,8 @@ export function ProductSetupStudio({
 
         {activeTab === 'HOW_TO_ORDER' && (
           <StudioTabHowToOrder
+            keyPoints={keyPoints}
+            setKeyPoints={setKeyPoints}
             description={description}
             setDescription={setDescription}
             designGuidelines={designGuidelines}

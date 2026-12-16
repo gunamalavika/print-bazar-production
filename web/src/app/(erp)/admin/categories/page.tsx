@@ -547,6 +547,9 @@ export default function AdminCategoriesPage() {
                           <img
                             src={resolveImageUrl(cat.image)}
                             alt={cat.name}
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
                             className="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0 bg-slate-50"
                           />
                         ) : (
@@ -556,9 +559,28 @@ export default function AdminCategoriesPage() {
                         )}
 
                         <div className="min-w-0 flex-1">
-                          <span className="font-bold text-slate-900 text-xs block truncate" title={cat.name}>
-                            {cat.name}
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-bold text-slate-900 text-xs truncate" title={cat.name}>
+                              {cat.name}
+                            </span>
+                            {cat.parentId ? (
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                Subcategory
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-[#FFF9D6] text-slate-900 border border-[#F4C41C]/50">
+                                Main Category
+                              </span>
+                            )}
+                          </div>
+                          {cat.parentId && (() => {
+                            const parentCat = categories.find((p) => p.id === cat.parentId);
+                            return (
+                              <span className="text-[10px] text-slate-500 block mt-0.5 truncate">
+                                Parent: {parentCat ? parentCat.name : 'Missing Parent'}
+                              </span>
+                            );
+                          })()}
                           <span className="font-mono text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 truncate inline-block max-w-[120px] mt-1">
                             /{cat.slug}
                           </span>
@@ -663,6 +685,9 @@ export default function AdminCategoriesPage() {
                               <img
                                 src={resolveImageUrl(cat.image)}
                                 alt={cat.name}
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
                                 className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-50"
                               />
                             ) : (
@@ -671,9 +696,28 @@ export default function AdminCategoriesPage() {
                               </div>
                             )}
                             <div className="min-w-0">
-                              <span className="font-semibold text-slate-900 block truncate group-hover:text-slate-950">
-                                {cat.name}
-                              </span>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-semibold text-slate-900 truncate group-hover:text-slate-950">
+                                  {cat.name}
+                                </span>
+                                {cat.parentId ? (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                    Subcategory
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-[#FFF9D6] text-slate-900 border border-[#F4C41C]/50">
+                                    Main Category
+                                  </span>
+                                )}
+                              </div>
+                              {cat.parentId && (() => {
+                                const parentCat = categories.find((p) => p.id === cat.parentId);
+                                return (
+                                  <p className="text-[11px] text-slate-500 mt-0.5">
+                                    Parent: {parentCat ? parentCat.name : 'Missing Parent'}
+                                  </p>
+                                );
+                              })()}
                               {cat.description ? (
                                 <p className="text-[11px] text-slate-500 truncate max-w-md mt-0.5">
                                   {cat.description}

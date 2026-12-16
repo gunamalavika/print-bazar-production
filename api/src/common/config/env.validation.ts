@@ -148,15 +148,18 @@ export function validateBackendEnv(rawConfig: Record<string, any>): Record<strin
   }
 
   // STORAGE (AWS S3)
-  const storageProvider = String(rawConfig.STORAGE_PROVIDER || 's3').trim().toLowerCase();
-  if (storageProvider !== 's3') {
+  const rawStorageProvider = String(rawConfig.STORAGE_PROVIDER || '').trim().toLowerCase();
+  if (rawStorageProvider && rawStorageProvider !== 's3') {
     errors.push(`Unsupported STORAGE_PROVIDER="${rawConfig.STORAGE_PROVIDER}". Only "s3" is permitted.`);
   }
-  if (!String(rawConfig.AWS_REGION || '').trim()) {
-    errors.push('AWS_REGION is required for S3 storage.');
-  }
-  if (!String(rawConfig.AWS_S3_BUCKET || '').trim()) {
-    errors.push('AWS_S3_BUCKET is required for S3 storage.');
+  const requiresS3Config = nodeEnv === 'production' || rawStorageProvider === 's3';
+  if (requiresS3Config) {
+    if (!String(rawConfig.AWS_REGION || '').trim()) {
+      errors.push('AWS_REGION is required for S3 storage.');
+    }
+    if (!String(rawConfig.AWS_S3_BUCKET || '').trim()) {
+      errors.push('AWS_S3_BUCKET is required for S3 storage.');
+    }
   }
   const signedExpiryRaw = String(rawConfig.AWS_S3_SIGNED_URL_EXPIRY || '').trim();
   if (signedExpiryRaw) {

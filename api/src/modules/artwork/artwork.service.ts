@@ -526,7 +526,7 @@ export class ArtworkService {
    * Process customer reference image upload
    */
   async processReferenceImageUpload(file: Express.Multer.File) {
-    const uploadRes = await this.storageService.uploadFile(file, 'design-files');
+    const uploadRes = await this.storageService.uploadFile(file, 'products');
     return {
       fileUrl: uploadRes.fileUrl,
       storageKey: uploadRes.storageKey,
@@ -852,7 +852,7 @@ export class ArtworkService {
         activeProdAssignment?.assignedUser ||
         anyProdAssignment?.assignedUser ||
         jobCardOperator ||
-        (isPassedToProduction ? defaultProductionOperator : null);
+        null;
 
       // Station / Stage handoff details
       let passedToStation = 'Design Studio';
@@ -1251,24 +1251,8 @@ export class ArtworkService {
         },
       });
 
-      // 4. Route assignment to Production Head for operator allocation
-      const prodHead = await tx.user.findFirst({
-        where: { role: UserRole.PRODUCTION_HEAD, isActive: true },
-        orderBy: { createdAt: 'asc' },
-      });
-
-      if (prodHead) {
-        await tx.orderAssignment.create({
-          data: {
-            orderId: order.id,
-            taskType: AssignmentTaskType.PRODUCTION,
-            assignedUserId: prodHead.id,
-            assignedByUserId: userId,
-            status: AssignmentStatus.ACTIVE,
-            reason: 'Design completed by Prepress Designer and routed to Production Head for operator allocation.',
-          },
-        });
-      }
+      // 4. Do NOT auto-assign any Production Operator or PRODUCTION assignment.
+      // Order transitions to PRODUCTION_QUEUE with operatorId = NULL until Production Head manually assigns.
 
       // 5. Transition Master Order directly to PRODUCTION_QUEUE
       const updatedOrder = await tx.order.update({
@@ -1286,18 +1270,18 @@ export class ArtworkService {
           fromStatus: order.status,
           toStatus: OrderStatus.PRODUCTION_QUEUE,
           changedById: userId,
-          reason: `Design completed by Prepress Designer (v${nextVersion}). Routed to Production Head for operator allocation.`,
+          reason: `Design completed by Prepress Designer (v${nextVersion}). Moved to Production Head queue (Pending Operator Assignment).`,
           notes: dto.prepressNotes,
         },
       });
 
-      return { artwork, order: updatedOrder, operatorId: prodHead?.id || null };
+      return { artwork, order: updatedOrder, operatorId: null };
     });
 
-    // Auto-generate Job Cards directly for production shop-floor
+    // Auto-generate Job Cards directly for production shop-floor (unassigned: operatorId = null)
     if (this.jobCardEngine) {
       try {
-        await this.jobCardEngine.generateJobCardForOrderItem(item.id, userId, result.operatorId || undefined);
+        await this.jobCardEngine.generateJobCardForOrderItem(item.id, userId);
       } catch (err: any) {
         this.logger.warn(`JobCard generation for item ${item.id}: ${err?.message}`);
       }
@@ -1464,24 +1448,8 @@ export class ArtworkService {
         });
       }
 
-      // Route assignment to Production Head for operator allocation
-      const prodHead = await tx.user.findFirst({
-        where: { role: UserRole.PRODUCTION_HEAD, isActive: true },
-        orderBy: { createdAt: 'asc' },
-      });
-
-      if (prodHead) {
-        await tx.orderAssignment.create({
-          data: {
-            orderId: order.id,
-            taskType: AssignmentTaskType.PRODUCTION,
-            assignedUserId: prodHead.id,
-            assignedByUserId: userId,
-            status: AssignmentStatus.ACTIVE,
-            reason: 'Candidate artwork uploaded by Prepress Designer and routed to Production Head for operator allocation.',
-          },
-        });
-      }
+      // Do NOT auto-assign any Production Operator or PRODUCTION assignment.
+      // Order transitions to PRODUCTION_QUEUE with operatorId = NULL until Production Head manually assigns.
 
       // Update Order Status directly to PRODUCTION_QUEUE (bypassing OE confirmation gate)
       const updatedOrder = await tx.order.update({
@@ -1498,18 +1466,18 @@ export class ArtworkService {
           fromStatus: order.status,
           toStatus: OrderStatus.PRODUCTION_QUEUE,
           changedById: userId,
-          reason: `Prepress uploaded ${dto.files.length} candidate artwork file(s). Routed to Production Head for operator allocation.`,
+          reason: `Prepress uploaded ${dto.files.length} candidate artwork file(s). Moved to Production Head queue (Pending Operator Assignment).`,
           notes: dto.prepressNotes,
         },
       });
 
-      return { versions: createdVersions, order: updatedOrder, operatorId: prodHead?.id || null };
+      return { versions: createdVersions, order: updatedOrder, operatorId: null };
     });
 
-    // Auto-generate Job Cards directly for production shop-floor
+    // Auto-generate Job Cards directly for production shop-floor (unassigned: operatorId = null)
     if (this.jobCardEngine) {
       try {
-        await this.jobCardEngine.generateJobCardForOrderItem(item.id, userId, result.operatorId || undefined);
+        await this.jobCardEngine.generateJobCardForOrderItem(item.id, userId);
       } catch (err: any) {
         this.logger.warn(`JobCard generation for item ${item.id}: ${err?.message}`);
       }
@@ -1647,7 +1615,7 @@ export class ArtworkService {
         },
       });
 
-      // 4. Ensure an active PRODUCTION assignment to a Production Operator exists
+      // 4. Preserve existing active PRODUCTION assignment if one was manually set; never auto-assign an operator.
       const existingProdAssignment = await tx.orderAssignment.findFirst({
         where: {
           orderId: order.id,
@@ -1656,27 +1624,7 @@ export class ArtworkService {
         },
       });
 
-      let confirmedOperatorId = existingProdAssignment?.assignedUserId;
-      if (!existingProdAssignment) {
-        const eligibleOperator = await tx.user.findFirst({
-          where: { role: UserRole.PRODUCTION_OPERATOR, isActive: true },
-          orderBy: { createdAt: 'asc' },
-        });
-
-        if (eligibleOperator) {
-          confirmedOperatorId = eligibleOperator.id;
-          await tx.orderAssignment.create({
-            data: {
-              orderId: order.id,
-              taskType: AssignmentTaskType.PRODUCTION,
-              assignedUserId: eligibleOperator.id,
-              assignedByUserId: userId,
-              status: AssignmentStatus.ACTIVE,
-              reason: 'Artwork confirmed and assigned directly to Production Operator.',
-            },
-          });
-        }
-      }
+      const confirmedOperatorId = existingProdAssignment?.assignedUserId || null;
 
       // 5. Update order status directly to PRODUCTION_QUEUE (bypassing OE intermediate queues)
       const updatedOrder = await tx.order.update({
@@ -2067,30 +2015,7 @@ export class ArtworkService {
         },
       });
 
-      // Route order directly to Production Head for operator assignment
-      const existingActiveProd = order.assignments.find(
-        (a) => a.taskType === AssignmentTaskType.PRODUCTION && a.status === AssignmentStatus.ACTIVE,
-      );
-      if (!existingActiveProd) {
-        const prodHead = await this.prisma.user.findFirst({
-          where: { role: UserRole.PRODUCTION_HEAD, isActive: true },
-          orderBy: { createdAt: 'asc' },
-        });
-        if (prodHead) {
-          await this.prisma.orderAssignment.create({
-            data: {
-              orderId: order.id,
-              taskType: AssignmentTaskType.PRODUCTION,
-              assignedUserId: prodHead.id,
-              assignedByUserId: user?.sub || prodHead.id,
-              status: AssignmentStatus.ACTIVE,
-              reason:
-                notes ||
-                'Design completed on Prepress Kanban and moved to Production Head for operator allocation.',
-            },
-          });
-        }
-      }
+      // Do NOT auto-assign any Production Operator or PRODUCTION assignment on Kanban stage transition.
     }
 
     const updated = await this.prisma.order.update({
