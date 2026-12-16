@@ -102,6 +102,7 @@ export interface CartDrawerItem {
   artworkConfig?: CartDrawerArtworkConfig;
   artworkFile?: CartDrawerArtworkFile | null;
   artworkFiles?: Record<string, CartDrawerArtworkFile>;
+  artworkSets?: any[];
   artworkUrl?: string | null;
   artworkStorageKey?: string | null;
   designNotes?: string;

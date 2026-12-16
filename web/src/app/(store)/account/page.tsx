@@ -102,7 +102,7 @@ export default function CustomerAccountPage() {
   const [orders, setOrders] = useState<CustomerOrderItem[]>([]);
   const [loadingOrders, setLoadingOrders] = useState<boolean>(true);
   const [orderSearch, setOrderSearch] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'APPROVAL' | 'DELIVERED'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'APPROVAL' | 'DELIVERED' | 'RETURNED'>('ALL');
 
   // Quick Reorder Modal State
   const [reorderItem, setReorderItem] = useState<{

@@ -175,6 +175,7 @@ export default function CheckoutPage() {
     city: '',
     state: '',
     postalCode: '',
+    country: 'India',
   });
 
   const [isProcessing, setIsProcessing] = useState(false);
